@@ -356,27 +356,41 @@
 ## rather than exact-up-to-a-gap-tolerance.
 ## ---------------------------------------------------------------------------
 .fdh_radial <- function(X, Y, XR, YR, orientation) {
-  n <- nrow(X); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
   eff  <- numeric(n)
   peer <- integer(n)
   for (o in seq_len(n)) {
-    if (orientation == "in") {
-      ok <- .rowsAllGE(YR, Y[o, ])
-      ratio <- do.call(pmax, lapply(seq_len(p), function(i)
-        XR[, i] / max(X[o, i], .DEA_CONSTANTS$MIN_POS)))
-      ratio[!ok] <- Inf
-      if (!any(ok)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
-      peer[o] <- which.min(ratio); eff[o] <- ratio[peer[o]]
-    } else {
-      ok <- .rowsAllLE(XR, X[o, ])
-      ratio <- do.call(pmin, lapply(seq_len(q), function(r)
-        YR[, r] / max(Y[o, r], .DEA_CONSTANTS$MIN_POS)))
-      ratio[!ok] <- -Inf
-      if (!any(ok)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
-      peer[o] <- which.max(ratio); eff[o] <- ratio[peer[o]]
-    }
+    ratio <- .fdh_ratios(X, Y, XR, YR, o, orientation)
+    if (is.null(ratio)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
+    peer[o] <- if (orientation == "in") which.min(ratio) else which.max(ratio)
+    eff[o] <- ratio[peer[o]]
   }
   list(eff = eff, peer = peer)
+}
+
+## The FDH ratio of every reference DMU to DMU o: for input orientation the
+## factor by which o's inputs must be scaled to reach reference DMU j, over the
+## DMUs producing at least as much (Inf for the rest); for output orientation
+## the factor by which o's outputs can be scaled up to j's, over the DMUs using
+## no more (-Inf for the rest). NULL when nothing dominates. Shared by
+## .fdh_radial(), which takes the extreme, and dea_orderm()/dea_orderalpha(),
+## which take an expectation or a quantile -- so the order-m limit as m grows
+## IS the FDH score, zero handling included, rather than a re-derivation of it.
+.fdh_ratios <- function(X, Y, XR, YR, o, orientation) {
+  if (orientation == "in") {
+    ok <- .rowsAllGE(YR, Y[o, ])
+    if (!any(ok)) return(NULL)
+    ratio <- do.call(pmax, lapply(seq_len(ncol(X)), function(i)
+      XR[, i] / max(X[o, i], .DEA_CONSTANTS$MIN_POS)))
+    ratio[!ok] <- Inf
+  } else {
+    ok <- .rowsAllLE(XR, X[o, ])
+    if (!any(ok)) return(NULL)
+    ratio <- do.call(pmin, lapply(seq_len(ncol(Y)), function(r)
+      YR[, r] / max(Y[o, r], .DEA_CONSTANTS$MIN_POS)))
+    ratio[!ok] <- -Inf
+  }
+  ratio
 }
 
 .rowsAllGE <- function(M, v) {

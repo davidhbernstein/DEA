@@ -32,6 +32,15 @@ entries follow this summary, newest first.
   `summary()` prints the top of. Those printed counts used to include each
   efficient DMU referencing itself, so every one was one too high and
   disagreed with the "enveloping no one" flag printed beside it.
+* **Partial frontiers:** `dea_orderm()` and `dea_orderalpha()`, the order-m
+  (Cazals, Florens and Simar 2002) and order-alpha (Aragon, Daouia and
+  Thomas-Agnan 2005) frontiers. A single extreme unit cannot drag them: with
+  one gross outlier in a 150-unit sample, the other units' FDH scores moved by
+  0.68 on average, their order-m scores by 0.22 and their order-alpha scores by
+  0.018. The order-m expectation is computed in closed form over the
+  empirical distribution rather than by Monte Carlo, so there is no simulation
+  noise and no number of draws to choose; tests check it against brute force,
+  and check that the limits equal `dea(rts = "fdh")` exactly.
 * **Robustness to a single observation:** `dea_ladder()`, the efficiency
   ladder. It drops the peer a DMU's score leans on hardest, re-scores against
   what is left, and repeats, so a score that rests on one reference unit is
