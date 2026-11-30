@@ -63,8 +63,8 @@ first;
 \code{slacks} and \code{fitted} return matrices with one row per DMU.
 \code{print} and \code{summary} return their argument invisibly.
 \code{plot()} returns the traced frontier invisibly when there is one input and
-one output, and otherwise a list of the \code{scores} and their
-\code{density} (with its bandwidth \code{bw}).
+one output, and otherwise the plotted scores, with the drawn density (and
+its bandwidth \code{bw}) as attribute \code{"density"}.
 }
 \details{
 \code{efficiency(object, "score")} deliberately \emph{fails} for a directional

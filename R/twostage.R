@@ -125,6 +125,14 @@ dea_reg <- function(object, z, data = NULL,
     fit2 <- fit1
   }
 
+  if (!fit2$converged)
+    warning("The truncated regression did not converge, so the estimates are ",
+            "where the optimiser stopped, not a maximum. This usually means ",
+            "the likelihood has no interior maximum: the inefficiencies look ",
+            "closer to exponential than to the truncated normal the model ",
+            "assumes, and the fit slides toward a very negative intercept and ",
+            "a large sigma. Plot the scores before reading the coefficients.",
+            call. = FALSE)
   boot <- .reg_boot(delta_use[ineff], Z[ineff, , drop = FALSE], fit2, L2,
                     progress)
   est <- c(fit2$beta, sigma = fit2$sigma)
@@ -224,6 +232,15 @@ dea_reg <- function(object, z, data = NULL,
     start <- c(ols$coefficients, log(max(stats::sd(ols$residuals), 1e-4)))
     start[!is.finite(start)] <- 0
   }
+  ## Not restarted when it runs out of iterations, deliberately. The usual
+  ## cause is not a slow optimiser but a likelihood with no interior maximum:
+  ## when the inefficiencies look exponential rather than truncated normal,
+  ## the fit slides down a ridge -- intercept far below the truncation point,
+  ## sigma growing -- along which the log-likelihood gains about 0.01 in
+  ## total. Restarts (tried) do stop eventually, at intercepts anywhere from
+  ## -80 to -400 depending on when the gain drops under reltol, four times
+  ## slower and no more meaningful. Reporting non-convergence is the honest
+  ## answer; the bootstrap's warning says what it usually means.
   o <- stats::optim(start, nll, gr, method = "BFGS",
                     control = list(maxit = 500L, reltol = 1e-12))
   beta <- o$par[seq_len(k)]
@@ -267,7 +284,14 @@ dea_reg <- function(object, z, data = NULL,
   if (sum(keep) < L2)
     warning(L2 - sum(keep), " of ", L2, " bootstrap replication(s) did not ",
             "converge and are dropped. The interval is from the ", sum(keep),
-            " that did.", call. = FALSE)
+            " that did.",
+            ## More than a stray failure is a statement about the model, not
+            ## the optimiser: see the comment in .truncreg().
+            if (sum(!keep) > 0.05 * L2)
+              paste0(" That many failures usually means the truncated ",
+                     "normal fits these scores poorly (they look closer to ",
+                     "exponential), and the interval is then unreliable.")
+            else "", call. = FALSE)
   out[keep, , drop = FALSE]
 }
 

@@ -294,7 +294,9 @@ plot.dea <- function(x, ngrid = 400, ...) {
                  main = paste0(.dea_model_label(x), ", ", toupper(x$rts)), ...)
   graphics::abline(v = bound, lwd = 2, col = "steelblue")
   if (!is.null(dens$x)) graphics::lines(dens$x, dens$y, lwd = 2)
-  invisible(list(scores = e, density = dens))
+  ## The scores, as 1.0.0 returned them, so code that used the value keeps
+  ## working; the density rides along as an attribute.
+  invisible(structure(e, density = dens))
 }
 
 ## Where the frontier sits on each model's scale: 0 for the two inefficiency

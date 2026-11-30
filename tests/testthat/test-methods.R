@@ -291,6 +291,9 @@ test_that("the score density is reflected at the frontier and integrates to 1", 
   expect_equal(d$bw, b$bw)
   ## plot() draws it and returns it.
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
-  out <- plot(dea(s$x, s$y, rts = "vrs"))
-  expect_equal(out$density$bw, d$bw)
+  fv <- dea(s$x, s$y, rts = "vrs")
+  out <- plot(fv)
+  expect_equal(attr(out, "density")$bw, d$bw)
+  ## The value is still the score vector 1.0.0 returned.
+  expect_equal(as.numeric(out), as.numeric(fv$eff[is.finite(fv$eff)]))
 })

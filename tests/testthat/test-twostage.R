@@ -185,3 +185,27 @@ test_that("print, summary and the accessors work", {
   expect_true(all(r$table$lower <= r$table$estimate + 1e-8 |
                   is.na(r$table$lower)))
 })
+
+test_that("a fit with no interior maximum warns, and says why", {
+  ## Exponential inefficiencies: the truncated-normal likelihood slides down a
+  ## ridge instead of converging, which once passed without a warning at fit
+  ## time and dropped a quarter of the bootstrap replications as "failures".
+  set.seed(1); n <- 80
+  X <- matrix(runif(2 * n, 1, 10), n, 2)
+  z <- cbind(z1 = runif(n), z2 = rnorm(n))
+  delta <- 1 + rexp(n, 1 / (0.1 + 0.25 * z[, 1]))
+  y <- matrix(apply(X, 1, function(r) prod(r)^0.45) / delta, ncol = 1)
+  fit <- dea(X, y, rts = "vrs", orientation = "out", slack = FALSE)
+  ww <- testthat::capture_warnings(
+    r <- dea_reg(fit, z, algorithm = "sw1", L2 = 60, seed = 1,
+                 progress = FALSE))
+  expect_false(r$converged[["stage2"]])
+  expect_true(any(grepl("did not converge, so the estimates", ww)))
+  expect_true(any(grepl("closer to exponential", ww)))
+  ## The design the model assumes converges, without a word.
+  d <- sw_dgp(80, c(1.05, 0.5, -0.25), seed = 51)
+  fit2 <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
+  expect_no_warning(r2 <- dea_reg(fit2, d$z, algorithm = "sw1", L2 = 60,
+                                  seed = 1, progress = FALSE))
+  expect_true(all(r2$converged))
+})
