@@ -199,8 +199,13 @@ test_that("a fit with no interior maximum warns, and says why", {
   ww <- testthat::capture_warnings(
     r <- dea_reg(fit, z, algorithm = "sw1", L2 = 60, seed = 1,
                  progress = FALSE))
-  expect_false(r$converged[["stage2"]])
-  expect_true(any(grepl("did not converge, so the estimates", ww)))
+  ## Whether the point fit itself stops by the iteration limit or by reltol
+  ## somewhere on the flat ridge is a floating-point accident: it does not
+  ## converge on Linux and does on Windows. What must hold everywhere is that
+  ## a non-converged fit says so, and that the bootstrap, where a quarter of
+  ## the replications fail, says what that means.
+  expect_identical(any(grepl("did not converge, so the estimates", ww)),
+                   !r$converged[["stage2"]])
   expect_true(any(grepl("closer to exponential", ww)))
   ## The design the model assumes converges, without a word.
   d <- sw_dgp(80, c(1.05, 0.5, -0.25), seed = 51)
