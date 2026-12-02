@@ -2,10 +2,10 @@
 
 This is an update of `DEA` from 1.0.0, on CRAN since September 2026, to 1.1.0.
 
-It adds seventeen exported functions, listed in `NEWS.md`. The main ones are
+It adds nineteen exported functions, listed in `NEWS.md`. The main ones are
 inference (a test of returns to scale, m out of n subsampling intervals, a
 two-stage efficiency regression), panel data with the Malmquist index and
-window analysis, weight restrictions, models for environmental, categorical and
+window analysis, order-m and order-alpha partial frontiers, weight restrictions, models for environmental, categorical and
 undesirable variables, and an efficiency ladder reporting how much of a score
 rests on any one peer. It also hardens the linear-programming layer against
 numerical failures that previously left estimates silently missing.

@@ -17,7 +17,9 @@ jobs:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,  r: 'release'}
+          ## Builds the PDF manual too; the other jobs pass --no-manual, so
+          ## without this no Rd file meets LaTeX before CRAN's check does.
+          - {os: ubuntu-latest,  r: 'release', manual: true}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
 
     env:
@@ -36,6 +38,14 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+      - name: Install LaTeX for the PDF manual
+        if: matrix.config.manual
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base \
+            texlive-latex-recommended texlive-fonts-recommended \
+            texlive-fonts-extra qpdf
       - uses: r-lib/actions/check-r-package@v2
         with:
+          args: ${{ matrix.config.manual && 'c("--as-cran")' || 'c("--no-manual", "--as-cran")' }}
           upload-snapshots: true

@@ -74,6 +74,19 @@ As in \code{\link{dea_boot}}, the pseudo-sample is the \emph{technology} and
 the points \emph{evaluated} against it are the originals. Getting that
 backwards produces a number for every DMU and measures nothing.
 
+\strong{When the truncated regression does not converge.} The model needs the
+inefficiencies to look like a truncated normal. When they look exponential
+instead --- a mode at 1 and a long right tail --- the likelihood can have no
+maximum: the fit slides toward a very negative intercept and a growing
+\eqn{\sigma} along a ridge where the log-likelihood gains about 0.01 in
+total, and the optimiser stops wherever the gain drops below its tolerance.
+\code{dea_reg()} warns when the reported fit did not converge, and when more
+than 5\% of the bootstrap replications fail to; the dropped replications are
+not a random subset, so the interval is then unreliable too. On 80 DMUs with
+exponential inefficiencies a quarter of the replications failed; on the
+truncated normal design of the examples, none did. Restarting the optimiser
+does not help: it stops eventually, at intercepts from about -80 to -400.
+
 \strong{On a design whose \eqn{\beta} is known}, 200 replications at
 \eqn{n = 150}, against a nominal 95\% interval:
 
@@ -135,7 +148,13 @@ set.seed(1)
 n <- 80
 X <- matrix(runif(2 * n, 1, 10), n, 2)
 z <- cbind(z1 = runif(n), z2 = rnorm(n))
-delta <- 1 + rexp(n, 1 / (0.1 + 0.25 * z[, 1]))
+## The model Simar and Wilson assume: delta = z'beta + e >= 1, with e normal
+## and truncated so that delta never falls below 1. Here beta = (1, 0.8, -0.3)
+## and sigma = 0.5. Inefficiencies drawn some other way -- exponential, say --
+## can leave the likelihood with no maximum; dea_reg() then warns.
+mu <- 1 + 0.8 * z[, 1] - 0.3 * z[, 2]
+lo <- pnorm((1 - mu) / 0.5)
+delta <- mu + 0.5 * qnorm(lo + (1 - lo) * runif(n))
 y <- matrix(apply(X, 1, function(r) prod(r)^0.45) / delta, ncol = 1)
 
 fit <- dea(X, y, rts = "vrs", orientation = "out", slack = FALSE)

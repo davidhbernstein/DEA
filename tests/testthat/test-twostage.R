@@ -158,9 +158,15 @@ test_that("dea_reg refuses fits it has no procedure for", {
                "free disposal")
   expect_error(dea_reg(dea(d$x, d$y, super = TRUE, slack = FALSE), d$z),
                "super-efficiency")
+  ## An external reference set: the pseudo-technology would be the wrong one.
+  ext <- dea(d$x, d$y, rts = "crs", slack = FALSE,
+             xref = d$x[1:30, , drop = FALSE], yref = d$y[1:30, , drop = FALSE])
+  expect_error(dea_reg(ext, d$z), "reference set IS the sample")
   fit <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
   expect_error(dea_reg(fit, d$z[-1, ]), "rows but the fit has")
   expect_error(dea_reg(fit, d$z, alpha = 0), "in \\(0, 1\\)")
+  expect_error(dea_reg(fit, d$z, L1 = 0), "`L1` must be")
+  expect_error(dea_reg(fit, d$z, L2 = 0), "`L2` must be")
   ## a sample with too few inefficient DMUs cannot support the regression
   eff_only <- dea(d$x, d$x, rts = "crs", slack = FALSE)
   expect_error(dea_reg(eff_only, d$z), "inefficient")
@@ -178,4 +184,33 @@ test_that("print, summary and the accessors work", {
   expect_equal(coef(r), r$coefficients)
   expect_true(all(r$table$lower <= r$table$estimate + 1e-8 |
                   is.na(r$table$lower)))
+})
+
+test_that("a fit with no interior maximum warns, and says why", {
+  ## Exponential inefficiencies: the truncated-normal likelihood slides down a
+  ## ridge instead of converging, which once passed without a warning at fit
+  ## time and dropped a quarter of the bootstrap replications as "failures".
+  set.seed(1); n <- 80
+  X <- matrix(runif(2 * n, 1, 10), n, 2)
+  z <- cbind(z1 = runif(n), z2 = rnorm(n))
+  delta <- 1 + rexp(n, 1 / (0.1 + 0.25 * z[, 1]))
+  y <- matrix(apply(X, 1, function(r) prod(r)^0.45) / delta, ncol = 1)
+  fit <- dea(X, y, rts = "vrs", orientation = "out", slack = FALSE)
+  ww <- testthat::capture_warnings(
+    r <- dea_reg(fit, z, algorithm = "sw1", L2 = 60, seed = 1,
+                 progress = FALSE))
+  ## Whether the point fit itself stops by the iteration limit or by reltol
+  ## somewhere on the flat ridge is a floating-point accident: it does not
+  ## converge on Linux and does on Windows. What must hold everywhere is that
+  ## a non-converged fit says so, and that the bootstrap, where a quarter of
+  ## the replications fail, says what that means.
+  expect_identical(any(grepl("did not converge, so the estimates", ww)),
+                   !r$converged[["stage2"]])
+  expect_true(any(grepl("closer to exponential", ww)))
+  ## The design the model assumes converges, without a word.
+  d <- sw_dgp(80, c(1.05, 0.5, -0.25), seed = 51)
+  fit2 <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
+  expect_no_warning(r2 <- dea_reg(fit2, d$z, algorithm = "sw1", L2 = 60,
+                                  seed = 1, progress = FALSE))
+  expect_true(all(r2$converged))
 })

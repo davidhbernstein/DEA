@@ -58,12 +58,29 @@ dea_reg <- function(object, z, data = NULL,
     stop("A super-efficiency score is not an estimator of a distance to the ",
          "true frontier, so there is nothing here for this procedure to ",
          "regress or to bias-correct.", call. = FALSE)
+  ## As in dea_boot() and dea_subsample(): the procedure's pseudo-technology
+  ## is built from the evaluated sample, so a score measured against some
+  ## other reference set would be bias-corrected against the wrong frontier.
+  ## This was once accepted without a word and returned estimates.
+  if (!isTRUE(object$self_ref))
+    stop("The Simar-Wilson procedure resamples the technology, so it needs a ",
+         "fit whose reference set IS the sample. This fit was scored against ",
+         "an explicit `xref`/`yref`.", call. = FALSE)
   if (identical(object$rts, "fdh"))
     stop("The pseudo-sample step assumes the convex estimator; under free ",
          "disposal the relevant resampling scheme is a different one and is ",
          "not implemented here.", call. = FALSE)
   if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1)
     stop("`alpha` must be one number in (0, 1).", call. = FALSE)
+  ## Checked here because a zero once reached the procedure: L2 = 0 reported
+  ## that every replication "failed to converge" when there were none, and
+  ## L1 = 0 failed inside the bias correction with no hint of the cause.
+  for (a in c("L1", "L2")) {
+    v <- get(a)
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 2)
+      stop("`", a, "` must be a single number of replications, at least 2.",
+           call. = FALSE)
+  }
   L1 <- as.integer(L1); L2 <- as.integer(L2)
   if (!is.null(seed)) set.seed(seed)
 
@@ -108,6 +125,14 @@ dea_reg <- function(object, z, data = NULL,
     fit2 <- fit1
   }
 
+  if (!fit2$converged)
+    warning("The truncated regression did not converge, so the estimates are ",
+            "where the optimiser stopped, not a maximum. This usually means ",
+            "the likelihood has no interior maximum: the inefficiencies look ",
+            "closer to exponential than to the truncated normal the model ",
+            "assumes, and the fit slides toward a very negative intercept and ",
+            "a large sigma. Plot the scores before reading the coefficients.",
+            call. = FALSE)
   boot <- .reg_boot(delta_use[ineff], Z[ineff, , drop = FALSE], fit2, L2,
                     progress)
   est <- c(fit2$beta, sigma = fit2$sigma)
@@ -207,6 +232,15 @@ dea_reg <- function(object, z, data = NULL,
     start <- c(ols$coefficients, log(max(stats::sd(ols$residuals), 1e-4)))
     start[!is.finite(start)] <- 0
   }
+  ## Not restarted when it runs out of iterations, deliberately. The usual
+  ## cause is not a slow optimiser but a likelihood with no interior maximum:
+  ## when the inefficiencies look exponential rather than truncated normal,
+  ## the fit slides down a ridge -- intercept far below the truncation point,
+  ## sigma growing -- along which the log-likelihood gains about 0.01 in
+  ## total. Restarts (tried) do stop eventually, at intercepts anywhere from
+  ## -80 to -400 depending on when the gain drops under reltol, four times
+  ## slower and no more meaningful. Reporting non-convergence is the honest
+  ## answer; the bootstrap's warning says what it usually means.
   o <- stats::optim(start, nll, gr, method = "BFGS",
                     control = list(maxit = 500L, reltol = 1e-12))
   beta <- o$par[seq_len(k)]
@@ -250,7 +284,14 @@ dea_reg <- function(object, z, data = NULL,
   if (sum(keep) < L2)
     warning(L2 - sum(keep), " of ", L2, " bootstrap replication(s) did not ",
             "converge and are dropped. The interval is from the ", sum(keep),
-            " that did.", call. = FALSE)
+            " that did.",
+            ## More than a stray failure is a statement about the model, not
+            ## the optimiser: see the comment in .truncreg().
+            if (sum(!keep) > 0.05 * L2)
+              paste0(" That many failures usually means the truncated ",
+                     "normal fits these scores poorly (they look closer to ",
+                     "exponential), and the interval is then unreliable.")
+            else "", call. = FALSE)
   out[keep, , drop = FALSE]
 }
 
