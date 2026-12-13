@@ -27,8 +27,12 @@ output slack only. All three return a score in \eqn{(0, 1]}.}
 \value{
 An object of class \code{"dea"}, with the same components as
 \code{\link{dea}}'s return value; \code{eff} holds \eqn{\rho} and
-\code{model} is \code{"sbm"}. Slacks are always computed, so
-\code{efficient} is \code{eff == 1}.
+\code{model} is \code{"sbm"}. Slacks are always computed. \code{efficient}
+is Pareto-Koopmans efficiency: the same thing as \code{eff == 1} for the
+non-oriented measure, and stricter for an oriented one, which can score 1
+while slack remains on the side it does not measure. For an oriented fit the
+DMUs scoring 1 are checked against the non-oriented measure, and only the
+slacks on the measured side are reported.
 }
 \details{
 The non-oriented measure is

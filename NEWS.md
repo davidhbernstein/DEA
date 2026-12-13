@@ -37,7 +37,14 @@ inferred from the changelog.
     (a 30-DMU fit came back with 29); it is now an error;
   * DMUs the solver **failed on** came back as `NA` and are now recovered, and
     `dea_cross()` no longer loses raters that way;
-  * `summary()`'s **peer counts** were one too high for every efficient DMU.
+  * `summary()`'s **peer counts** were one too high for every efficient DMU;
+  * the **`efficient` flag** depended on the units of the data, was `FALSE`
+    for every DMU under `super = TRUE`, and could mark a dominated DMU
+    efficient under FDH ties and in an oriented `dea_sbm()`;
+  * an **FDH score against a zero input** came back near 1e12 rather than
+    infeasible, and `plot()`'s **frontier line** was drawn `mean(y)` times too
+    high (all under "Reliability" below).
+  Scores are otherwise unchanged by these fixes.
 * `plot()` on a fit with more than one input or output returns the scores, as
   before, and now also carries the drawn density as attribute `"density"`.
 
@@ -88,6 +95,59 @@ inferred from the changelog.
 
 ## Reliability
 
+* **`efficient` no longer depends on the units of the data.** The slack
+  tolerance was applied after slacks were converted back to the caller's
+  units, so multiplying every column by 1000 turned 2 of 50 DMUs from
+  efficient to not. It is now applied in the solver's scaled units, in
+  `dea()`, `dea_nd()`, `dea_categorical()` and `dea_sbm()`.
+* **`super = TRUE` marks the efficient DMUs.** `efficient` was `eff == 1`, and
+  a super-efficient DMU scores past 1, so it was `FALSE` for every DMU. It is
+  now the radial judgement on the super-efficiency scale, and `TRUE` where the
+  program is infeasible, which under super-efficiency only an efficient DMU
+  can be.
+* **Super-efficiency multipliers are bounded.** The DMU's own constraint was
+  relaxed by a right-hand side of 1e30, and on a degenerate optimum the solver
+  could stop at that vertex: one DMU of a 40-DMU vrs fit got u = 8.8e13 and
+  u0 = 3.0e14. Scores were right. The constraint is now removed outright.
+* **FDH ties no longer hide a dominating peer.** Among peers tied at the
+  optimal ratio the first was taken, and when that was the DMU itself it
+  reported zero slack: `dea(c(1, 1, 2, 3), c(1, 2, 1, 3), rts = "fdh")`
+  marked DMU 1 efficient beside DMU 2, which uses the same input and makes
+  more. The peer leaving the most slack is now taken.
+* **FDH reads a zero input as out of reach.** A zero was floored at 1e-12, so
+  a DMU with a zero input scored against peers using some of it got a score
+  near 1e12. Those peers are now unreachable and, with none other, the DMU is
+  reported infeasible. `dea_orderm()` and `dea_orderalpha()` share the change.
+* **`plot()` draws the right frontier.** The line was `mean(y)` times too high
+  on every 1-input 1-output fit since 1.0.0, and was built from the evaluated
+  DMUs rather than `xref`/`yref`.
+* **An oriented `dea_sbm()` checks both sides' slacks.** It sees only its own
+  side, so a DMU with output slack scored 1 input-oriented and was marked
+  efficient. DMUs scoring 1 are now checked against the non-oriented measure.
+* **`dea_subsample()` on an FDH fit subsamples FDH.** It solved the convex vrs
+  program on every subsample instead.
+* **`seed` reproduces a parallel run.** With `ncores > 1`, `dea_boot()`,
+  `dea_subsample()` and `dea_rts_test()` gave different numbers at the same
+  seed. Parallel streams now start from the seed, so a run is reproducible for
+  a given seed and `ncores`.
+* **`dea_reg(seed = )` restores the caller's random stream**, as the other
+  functions taking `seed` already did.
+* **`dea_cone()` takes `xref`, `yref` and `dataref`.** Passed through `...`,
+  they reached `dea()` untransformed, so the evaluated DMUs were in cone units
+  and the reference set was not, and every score was wrong.
+* **A string in the `data` position is an error in every function.**
+  `dea_rts(x, y, "out")` used to put `"out"` in `data`, ignore it, and run the
+  input orientation.
+* **`dea_ddf()` and `dea_profit()` check that `x` and `y` have the same
+  number of rows.** The check was skipped with the sign checks they do not
+  need.
+* **An unbounded program is reported as unbounded.** lpSolve's status 3 was
+  reported as a numerical failure with advice to rescale; the usual cause is
+  an evaluated DMU with zero in every output, scored output-oriented against an
+  external reference set.
+* **`dea_add(measure = "ram")` warns when a score falls below 0**, which
+  happens under `rts` other than `"vrs"`, where a slack can exceed its
+  variable's range. The help page said RAM was always in `[0, 1]`.
 * **`dea_boot()`, `dea_subsample()`, `dea_reg()` and `dea_ladder()` refuse
   fits from `dea_nd()`, `dea_wr()` and `dea_categorical()`.** All four re-solve
   the fit as plain radial DEA, and these fits also carry model `"radial"`, so

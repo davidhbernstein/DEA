@@ -38,7 +38,8 @@ use, applied to the reflected sample; the others are \code{\link[stats]{bw.nrd0}
 afterwards.}
 \item{ncores}{Replications run in parallel through \code{parallel::mclapply}
 when this exceeds 1. Not available on Windows; a request there runs serially
-with a message.}
+with a message. A parallel run is reproducible for a given \code{seed} and
+\code{ncores}, but does not give the same draws as a serial one.}
 \item{progress}{Print a counter while running serially.}
 \item{x}{An object of class \code{"dea_boot"}.}
 \item{sort}{For \code{plot}, order the DMUs by their bias-corrected

@@ -22,9 +22,11 @@ be strictly positive, because it divides each slack by the DMU's own level.}
 \describe{
   \item{\code{"ram"}}{Range Adjusted Measure (Cooper, Park and Pastor 1999).
   Each slack is divided by the range of its variable across the reference set,
-  and by \eqn{p + q}. Units invariant, and the reported score
-  \eqn{\rho = 1 - \mbox{objective}} lies in \eqn{[0, 1]}, because no slack
-  can exceed its variable's range. The default.}
+  and by \eqn{p + q}. Units invariant, and under \code{rts = "vrs"} the
+  reported score \eqn{\rho = 1 - \mbox{objective}} lies in \eqn{[0, 1]},
+  because no slack can exceed its variable's range. Under the other
+  technologies a scaled peer can lie outside the observed ranges, so a score
+  can fall below 0; \code{dea_add()} warns when one does. The default.}
   \item{\code{"mip"}}{Measure of Inefficiency Proportions. Each slack is
   divided by the evaluated DMU's own level of that variable, and by
   \eqn{p + q}. Units invariant, and at most 1 --- but \strong{not bounded

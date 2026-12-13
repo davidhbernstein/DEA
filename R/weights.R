@@ -356,14 +356,22 @@ slacks.dea_wr <- function(object, ...) {
 
 dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
                      rts = c("crs", "vrs", "nirs", "ndrs"),
-                     orientation = c("in", "out"), ...) {
+                     orientation = c("in", "out"),
+                     xref = NULL, yref = NULL, dataref = NULL, ...) {
   call <- match.call()
   rts <- .match_arg_ci(rts, c("crs", "vrs", "nirs", "ndrs"), "rts")
-  d <- .dea_data(x, y, data, NULL, NULL, NULL, FALSE, "dea_cone")
+  ## xref/yref are arguments here, not left to `...`: passed through to dea()
+  ## they reached it UNTRANSFORMED, so the evaluated DMUs were in cone units
+  ## and the reference set in the original ones, and the scores were wrong.
+  d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_cone")
   A <- .cone_matrix(A, ncol(d$X), "A", "input")
   B <- .cone_matrix(B, ncol(d$Y), "B", "output")
-  fit <- dea(d$X %*% t(A), d$Y %*% t(B), rts = rts, orientation = orientation,
-             ...)
+  fit <- if (d$self) {
+    dea(d$X %*% t(A), d$Y %*% t(B), rts = rts, orientation = orientation, ...)
+  } else {
+    dea(d$X %*% t(A), d$Y %*% t(B), rts = rts, orientation = orientation,
+        xref = d$XR %*% t(A), yref = d$YR %*% t(B), ...)
+  }
   fit$cone <- list(A = A, B = B)
   fit$call <- call
   fit

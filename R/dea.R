@@ -132,10 +132,13 @@ dea <- function(x, y, data = NULL,
 
   sx <- out$sx; sy <- out$sy
   if (!is.null(sx)) {
-    sx <- sweep(sx, 2L, sc$sx, "*")   ## back into the caller's units
-    sy <- sweep(sy, 2L, sc$sy, "*")
+    ## The tolerance is applied in the SOLVER's units, before unscaling. Applied
+    ## after, it made `efficient` depend on the units of the data: multiplying
+    ## every column by 1000 turned 2 of 50 DMUs from efficient to not.
     sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
     sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sx <- sweep(sx, 2L, sc$sx, "*")   ## back into the caller's units
+    sy <- sweep(sy, 2L, sc$sy, "*")
     dimnames(sx) <- list(d$dmu, colnames(X)); dimnames(sy) <- list(d$dmu, colnames(Y))
   }
   L <- out$lambda
@@ -150,9 +153,17 @@ dea <- function(x, y, data = NULL,
     lambda = L, sum_lambda = out$sum_lambda,
     slack_x = sx, slack_y = sy,
     ## Pareto-Koopmans efficiency: radially on the frontier AND no slack left.
-    efficient = if (is.null(sx)) eff == 1 else
-                  eff == 1 & rowSums(sx) <= .DEA_CONSTANTS$TOL_SLACK &
-                  rowSums(sy) <= .DEA_CONSTANTS$TOL_SLACK,
+    ## The slacks were zeroed in the solver's units above, so "no slack" is an
+    ## exact test here and does not move with the units of the data.
+    ## Under super-efficiency an efficient DMU scores past 1 (or its program is
+    ## infeasible), so eff == 1 marked none of them; there it is the radial
+    ## judgement, since no slacks are computed.
+    efficient = if (super) {
+                  e <- if (orientation == "in") eff >= 1 else eff <= 1
+                  e[is.na(eff) & out$status == 2L] <- TRUE
+                  e
+                } else if (is.null(sx)) eff == 1 else
+                  eff == 1 & rowSums(sx != 0) == 0 & rowSums(sy != 0) == 0,
     status = out$status,
     ## The multiplier form: v on the inputs, u on the outputs, u0 the
     ## returns-to-scale intercept. NULL unless multipliers = TRUE.
@@ -405,6 +416,12 @@ dea <- function(x, y, data = NULL,
   if (!allow_negative) {
     .dea_check(XR, YR, require_positive, model)
     if (!self) .dea_check_eval(X, Y, require_positive, model)
+  } else {
+    ## The sign checks do not apply here, but the shape checks do. They lived
+    ## only in .dea_check(), so dea_ddf(x[1:9, ], y) with 10 rows of y ran on
+    ## mismatched rows instead of stopping.
+    .dea_check_rows(XR, YR, "xref", "yref")
+    if (!self) .dea_check_rows(X, Y, "x", "y")
   }
   list(X = X, Y = Y, XR = XR, YR = YR, self = self,
        dmu = .dea_dmu_names(X, Y), ref = .dea_dmu_names(XR, YR))

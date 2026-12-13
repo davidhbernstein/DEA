@@ -206,7 +206,16 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
             "available here; running serially.")
   }
   if (use_par) {
-    return(parallel::mclapply(seq_len(B), fn, mc.cores = ncores))
+    ## Forked workers used to inherit the parent's stream and reseed it from
+    ## the clock and their process ids, so `seed` gave different numbers on
+    ## every run once ncores > 1. Draw one integer from the caller's stream --
+    ## which `seed` has fixed -- and start the parallel streams from it, so a
+    ## run is reproducible for a given seed and ncores.
+    s <- sample.int(.Machine$integer.max, 1L)
+    old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
+    set.seed(s, kind = "L'Ecuyer-CMRG")
+    return(parallel::mclapply(seq_len(B), fn, mc.cores = ncores,
+                              mc.set.seed = TRUE))
   }
   out <- vector("list", B)
   for (b in seq_len(B)) {

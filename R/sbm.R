@@ -87,10 +87,29 @@ dea_sbm <- function(x, y, data = NULL,
   ## more use than reporting a solver code.
   .dea_report_unsolved(res$status, n, d$self, "The slacks-based measure")
 
-  sx <- sweep(res$sx, 2L, sc$sx, "*")
-  sy <- sweep(res$sy, 2L, sc$sy, "*")
+  ## Non-oriented, rho = 1 if and only if every slack is zero. An ORIENTED
+  ## measure sees only its own side's slacks, and leaves the other side's at
+  ## whatever the solver returned, so a DMU can score 1 while dominated:
+  ## input-oriented, (x, y) = (2, 1) scored 1 next to (2, 2) and was marked
+  ## efficient. For an oriented fit the DMUs scoring 1 are therefore checked
+  ## against the non-oriented measure, which is 1 exactly when no slack is
+  ## left on either side.
+  efficient <- eff == 1
+  if (orientation != "none" && any(efficient, na.rm = TRUE)) {
+    ## Over every DMU, not only those scoring 1, so that the solver sees the
+    ## same evaluated set -- and so the same self-referenced or external
+    ## treatment of an infeasible program -- as the oriented solve did.
+    chk <- .sbm_nonoriented(Xs, Ys, XRs, YRs, rts, FALSE, n, nr, p, q)$eff
+    efficient <- efficient & is.finite(chk) &
+      abs(chk - 1) < .DEA_CONSTANTS$TOL_EFF
+  }
+
+  ## Zeroed in the solver's units, before unscaling, as in dea().
+  sx <- res$sx; sy <- res$sy
   sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
   sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+  sx <- sweep(sx, 2L, sc$sx, "*")
+  sy <- sweep(sy, 2L, sc$sy, "*")
   dimnames(sx) <- list(dmu, colnames(X)); dimnames(sy) <- list(dmu, colnames(Y))
   L <- res$lambda
   if (!is.null(L)) { L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(L) <- list(dmu, d$ref) }
@@ -99,9 +118,7 @@ dea_sbm <- function(x, y, data = NULL,
     eff = eff, model = "sbm", rts = rts, orientation = orientation, super = FALSE,
     lambda = L, sum_lambda = if (is.null(L)) NULL else rowSums(L),
     slack_x = sx, slack_y = sy,
-    ## For the SBM the two notions coincide by construction: rho = 1 if and
-    ## only if every slack is zero.
-    efficient = eff == 1,
+    efficient = efficient,
     status = res$status,
     x = X, y = Y, xref = XR, yref = YR, self_ref = d$self,
     dmu = dmu, ref = d$ref, n = n, nref = nr, p = p, q = q,

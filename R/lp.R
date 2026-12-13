@@ -362,8 +362,23 @@
   for (o in seq_len(n)) {
     ratio <- .fdh_ratios(X, Y, XR, YR, o, orientation)
     if (is.null(ratio)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
-    peer[o] <- if (orientation == "in") which.min(ratio) else which.max(ratio)
-    eff[o] <- ratio[peer[o]]
+    best <- if (orientation == "in") min(ratio) else max(ratio)
+    if (!is.finite(best)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
+    ## Ties are common under free disposal -- equal data, or a DMU and a peer
+    ## that dominates it at the same ratio -- and which.min() used to take the
+    ## first. When that was the DMU itself it reported zero slack and marked a
+    ## dominated DMU efficient. Among the tied peers take the one leaving the
+    ## most slack, which is what the second-stage program of the mixed-integer
+    ## formulation does.
+    tie <- which(abs(ratio - best) <= 1e-12 * max(1, abs(best)))
+    if (length(tie) > 1L) {
+      projx <- if (orientation == "in") best * X[o, ] else X[o, ]
+      projy <- if (orientation == "in") Y[o, ] else best * Y[o, ]
+      slk <- vapply(tie, function(j)
+        sum(projx - XR[j, ]) + sum(YR[j, ] - projy), numeric(1))
+      peer[o] <- tie[which.max(slk)]
+    } else peer[o] <- tie
+    eff[o] <- best
   }
   list(eff = eff, peer = peer)
 }
@@ -380,17 +395,29 @@
   if (orientation == "in") {
     ok <- .rowsAllGE(YR, Y[o, ])
     if (!any(ok)) return(NULL)
+    ## A zero input of o cannot be scaled up to a positive one: a peer that
+    ## uses some of it is out of reach (Inf), one that uses none of it ties at
+    ## 0. A 1e-12 floor used to stand in for the zero, and scored such a DMU
+    ## at about 1e12 instead of reporting it infeasible.
     ratio <- do.call(pmax, lapply(seq_len(ncol(X)), function(i)
-      XR[, i] / max(X[o, i], .DEA_CONSTANTS$MIN_POS)))
+      .fdh_div(XR[, i], X[o, i])))
     ratio[!ok] <- Inf
   } else {
     ok <- .rowsAllLE(XR, X[o, ])
     if (!any(ok)) return(NULL)
+    ## A zero output of o places no limit on its expansion (Inf), the same
+    ## reading the linear program gives it.
     ratio <- do.call(pmin, lapply(seq_len(ncol(Y)), function(r)
-      YR[, r] / max(Y[o, r], .DEA_CONSTANTS$MIN_POS)))
+      .fdh_div(YR[, r], Y[o, r])))
     ratio[!ok] <- -Inf
   }
   ratio
+}
+
+## num / den for a non-negative column and a non-negative scalar, with the
+## zero denominator read as a limit: 0 when num is 0 too, Inf otherwise.
+.fdh_div <- function(num, den) {
+  if (den > 0) num / den else ifelse(num > 0, Inf, 0)
 }
 
 .rowsAllGE <- function(M, v) {
@@ -526,13 +553,22 @@
 
   ## Super-efficiency drops DMU o from its own reference set. In the
   ## envelopment form that is a bound on a column; here it is the CONSTRAINT
-  ## contributed by o, relaxed by pushing its right-hand side out of reach.
+  ## contributed by o, removed by zeroing its row (0 <= 0) and restored after.
+  ## It used to be relaxed by pushing its right-hand side to 1e30 instead. That
+  ## left a vertex where the row binds at 1e30, and on a degenerate optimum the
+  ## solver could stop there: the score was right, but a 40-DMU vrs fit
+  ## returned u = 8.8e13 and u0 = 3.0e14 for one DMU.
   if (!is.null(exclude)) {
-    lpSolveAPI::set.rhs(lp, if (M$orientation == "in") .LP_INF else -.LP_INF,
-                        exclude + 1L)
+    row_ex <- vapply(seq_len(nv), function(j)
+      lpSolveAPI::get.mat(lp, exclude + 1L, j), numeric(1))
+    for (j in seq_len(nv)) lpSolveAPI::set.mat(lp, exclude + 1L, j, 0)
   }
+  ## Restored on exit, AFTER the solution is read: changing the matrix drops
+  ## lpSolve's stored solution.
+  if (!is.null(exclude))
+    on.exit(for (j in seq_len(nv))
+      lpSolveAPI::set.mat(lp, exclude + 1L, j, row_ex[j]), add = TRUE)
   st <- solve(lp)
-  if (!is.null(exclude)) lpSolveAPI::set.rhs(lp, 0, exclude + 1L)
 
   if (!st %in% c(0L, 1L)) {
     return(list(status = st, eff = NA_real_, sum_lambda = NA_real_,
