@@ -189,6 +189,9 @@ inferred from the changelog.
   its labels; a formula with a factor quietly added 0/1 dummy inputs. Such a
   column is now refused by name. In `dea_reg()`, a factor in a `z` formula
   still enters as dummy variables.
+* **Repeated unit names now warn.** Scores, peers and lambdas label units by
+  name, so two units with the same row name could not be told apart. Fits are
+  unchanged; the warning names the repeats and suggests `make.unique()`.
 * **Numerical failures are recovered:** reused, fresh, rescaled and finally
   primal-simplex solves, in every sweep. Any unsolved DMU is reported, never
   returned as a silent `NA`. On a self-referenced fit, a false "infeasible"

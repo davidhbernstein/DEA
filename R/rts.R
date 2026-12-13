@@ -68,7 +68,7 @@ dea_rts <- function(x, y, data = NULL,
   X <- .dea_matrix(x, data, "x")
   Y <- .dea_matrix(y, data, "y")
   .dea_check(X, Y)
-  dmu <- .dea_dmu_names(X, Y)
+  dmu <- .dea_dmu_names(X, Y, "x")
   n <- nrow(X); p <- ncol(X); q <- ncol(Y)
   sc <- .dea_scale(X, Y, scaling)
 

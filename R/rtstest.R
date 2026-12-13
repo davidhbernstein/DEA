@@ -255,7 +255,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   X <- .dea_matrix(x, data, "x")
   Y <- .dea_matrix(y, data, "y")
   .dea_check(X, Y)
-  dmu <- .dea_dmu_names(X, Y)
+  dmu <- .dea_dmu_names(X, Y, "x")
   n <- nrow(X); p <- ncol(X); q <- ncol(Y)
   if (!is.null(m) && (!is.numeric(m) || length(m) != 1L || !is.finite(m) ||
                       m < 3 || m >= n)) {
