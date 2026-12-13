@@ -164,6 +164,25 @@ inferred from the changelog.
   `dea_nd()` fit jumped on its first rung to the unrestricted score, and
   `dea_boot()` reported negative bias for some DMUs. A categorical fit was
   refused before, but with a message about `xref`/`yref` it never had.
+* **`xref` and `yref` columns are matched by name.** They were matched by
+  position alone, so a data frame `xref` holding the same inputs in another
+  order was read with its columns swapped: on a 30-DMU example every score
+  changed, by up to 2.3, and nothing warned. Names that are the same variables
+  in another order are now lined up, names that only partly match are an
+  error, and unnamed or unrelated names keep the positional reading.
+* **`fitted()` on a `dea_nd()` fit keeps the fixed variables fixed.** It
+  scaled every input by the score, non-discretionary ones included, and then
+  took off their slack, which is measured from the observed level: 21 of 30
+  projected inputs came out negative on one example.
+* **`fitted()` works on a `dea_weak()` fit**, where it stopped with a
+  `dimnames` error. It returns the point along the direction, with a column
+  for each bad output. On a `dea_undesirable()` fit by translation it reports
+  the bad output in the caller's units instead of `trans - bad`.
+* **`slacks()` and `multipliers()` give a usable reason.** They told the
+  caller of `dea_sbm()`, `dea_add()`, `dea_nd()` and others to refit with
+  `multipliers = TRUE`, an argument those functions do not have; told a
+  super-efficiency fit to refit with `slack = TRUE`, which super-efficiency
+  ignores; and told a `dea_weak()` fit to refit `dea()`.
 * **Numerical failures are recovered:** reused, fresh, rescaled and finally
   primal-simplex solves, in every sweep. Any unsolved DMU is reported, never
   returned as a silent `NA`. On a self-referenced fit, a false "infeasible"

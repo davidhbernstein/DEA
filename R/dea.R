@@ -406,6 +406,14 @@ dea <- function(x, y, data = NULL,
            ". They must describe the same variables in the same order.",
            call. = FALSE)
     }
+    ## Columns are matched by name when both sides are named after the same
+    ## variables, as prices and directions are. They were matched by position
+    ## alone, so a data frame `xref` with the same columns in another order
+    ## scored every DMU against a technology with its inputs swapped, and
+    ## nothing warned. Names that share nothing (or none at all) keep the
+    ## positional reading.
+    XR <- .align_by_name(XR, colnames(X), "xref", "inputs in `x`")
+    YR <- .align_by_name(YR, colnames(Y), "yref", "outputs in `y`")
   }
   if (super && !self) {
     stop("super = TRUE removes each DMU from its own reference set, which is ",

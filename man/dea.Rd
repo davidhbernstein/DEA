@@ -64,7 +64,9 @@ slacks are returned in the original units either way.}
 \item{xref, yref}{An explicit reference technology: the DMUs that SPAN the
 frontier, where \code{x} and \code{y} are the DMUs SCORED against it. Both must
 be given together. Default \code{NULL} uses \code{x} and \code{y} themselves,
-which is ordinary DEA.}
+which is ordinary DEA. Columns are matched to \code{x} and \code{y} by name
+when their names are the same variables in another order, and by position
+when they share no names.}
 \item{dataref}{Data frame for \code{xref}/\code{yref} when those are given as
 names or formulas. Defaults to \code{data}.}
 }

@@ -208,7 +208,11 @@ slacks.dea <- function(object, ...) {
     stop("This fit carries no slacks. ",
          if (identical(object$model, "ddf"))
            "The directional model projects onto the frontier along g and does not run a second-stage slack program."
-         else "Refit dea() with slack = TRUE.", call. = FALSE)
+         else if (identical(object$model, "weak"))
+           "The weak-disposability model projects onto the frontier along its direction and does not run a second-stage slack program."
+         else if (isTRUE(object$super))
+           "Super-efficiency fits skip the slack stage, so refitting with slack = TRUE would not add them; refit with super = FALSE for slacks."
+         else "Refit with slack = TRUE.", call. = FALSE)
   }
   out <- cbind(object$slack_x, object$slack_y)
   colnames(out) <- c(paste0("sx_", colnames(object$slack_x)),
@@ -221,20 +225,51 @@ slacks.dea <- function(object, ...) {
 ## is a Pareto-Koopmans point whenever slacks were computed.
 fitted.dea <- function(object, ...) {
   X <- object$x; Y <- object$y
+  if (identical(object$model, "weak")) return(.dea_fitted_weak(object))
   if (identical(object$model, "ddf")) {
     px <- X - object$eff * object$g[, seq_len(object$p), drop = FALSE]
     py <- Y + object$eff * object$g[, object$p + seq_len(object$q), drop = FALSE]
   } else if (identical(object$model, "additive")) {
     px <- X - object$slack_x; py <- Y + object$slack_y
   } else if (identical(object$model, "radial")) {
-    px <- if (object$orientation == "in") X * object$eff else X
-    py <- if (object$orientation == "in") Y else Y * object$eff
+    ## Only the discretionary side is scaled. A dea_nd() fit holds its fixed
+    ## variables at their observed levels -- their slack is measured from
+    ## there -- and contracting them as well drove projected inputs negative.
+    kx <- if (is.null(object$nd_x)) rep(TRUE, ncol(X)) else !object$nd_x
+    ky <- if (is.null(object$nd_y)) rep(TRUE, ncol(Y)) else !object$nd_y
+    px <- X; py <- Y
+    if (object$orientation == "in") {
+      px[, kx] <- X[, kx, drop = FALSE] * object$eff
+    } else {
+      py[, ky] <- Y[, ky, drop = FALSE] * object$eff
+    }
     if (!is.null(object$slack_x)) { px <- px - object$slack_x; py <- py + object$slack_y }
   } else {
     px <- X - object$slack_x; py <- Y + object$slack_y
   }
   out <- cbind(px, py)
   colnames(out) <- c(colnames(X), colnames(Y))
+  ## Seiford-Zhu: the fit's outputs include trans - bad. Report the bad
+  ## itself, which is what the caller supplied and the slack is a cut in.
+  if (inherits(object, "dea_undesirable") &&
+      identical(object$bad_method, "translate")) {
+    j <- ncol(X) + ncol(Y) - object$nbad + seq_len(object$nbad)
+    out[, j] <- sweep(-out[, j, drop = FALSE], 2L, object$bad_trans, "+")
+    colnames(out)[j] <- colnames(object$bad)
+  }
+  rownames(out) <- object$dmu
+  out
+}
+
+## The weak-disposability projection: along the direction, bads included.
+.dea_fitted_weak <- function(object) {
+  G <- object$direction; p <- object$p; q <- object$q; nb <- object$nbad
+  b <- object$eff
+  out <- cbind(object$x - b * G[, seq_len(p), drop = FALSE],
+               object$y + b * G[, p + seq_len(q), drop = FALSE],
+               object$bad - b * G[, p + q + seq_len(nb), drop = FALSE])
+  colnames(out) <- c(colnames(object$x), colnames(object$y),
+                     colnames(object$bad))
   rownames(out) <- object$dmu
   out
 }
@@ -365,6 +400,17 @@ multipliers <- function(object, ...) UseMethod("multipliers")
 
 multipliers.dea <- function(object, ...) {
   if (is.null(object$v)) {
+    ## Only dea() (and dea_cone() and dea_undesirable(), which pass `...` on
+    ## to it) takes multipliers = TRUE. Telling the caller of dea_sbm() or
+    ## dea_nd() to set an argument their function does not have sent them to
+    ## an "unused argument" error.
+    radial <- identical(object$model, "radial") &&
+      !inherits(object, c("dea_nd", "dea_categorical")) &&
+      !identical(object$rts, "fdh")
+    if (!radial) {
+      stop("This fit has no multipliers: only radial fits from dea() compute ",
+           "the multiplier form (with multipliers = TRUE).", call. = FALSE)
+    }
     stop("This fit carries no multipliers. Refit with multipliers = TRUE. ",
          "(They are off by default because the multiplier form is a second ",
          "linear program per DMU, and most callers want the score.)",
