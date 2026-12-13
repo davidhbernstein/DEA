@@ -57,7 +57,7 @@
 ## formula.  The formula/character forms exist so that a call reads like the
 ## rest of R's modelling code; the matrix form exists because that is what the
 ## DEA literature and every other DEA package use.
-.dea_matrix <- function(arg, data, what) {
+.dea_matrix <- function(arg, data, what, factors = FALSE) {
   ## Checked here as well as in .dea_data(), so that every entry point that
   ## reads x/y gets it: dea_rts(x, y, "out") used to put "out" in `data`,
   ## ignore it, and silently run the input orientation.
@@ -76,6 +76,12 @@
     ## below is where missing values are refused, with the reason.
     mf <- stats::model.frame(tt, data = as.data.frame(data),
                              na.action = stats::na.pass)
+    ## model.matrix() turns a factor or character variable into 0/1 dummy
+    ## columns, which DEA would then read as inputs or outputs in their own
+    ## right: ~ labor + region gave an input "regionWest" without a word.
+    ## Covariates for the second-stage regression are the exception: there
+    ## dummies are exactly what a factor should become.
+    if (!factors) .dea_refuse_nonnumeric(mf, what)
     m  <- stats::model.matrix(tt, data = mf)
     m  <- m[, colnames(m) != "(Intercept)", drop = FALSE]
     if (!ncol(m)) stop("`", what, "` selected no variables.", call. = FALSE)
@@ -91,9 +97,9 @@
       stop("`", what, "`: column(s) not found in `data`: ",
            paste(miss, collapse = ", "), call. = FALSE)
     }
-    return(.dea_num(as.matrix(data[, arg, drop = FALSE]), what))
+    return(.dea_num(data[, arg, drop = FALSE], what))
   }
-  if (is.data.frame(arg)) return(.dea_num(as.matrix(arg), what))
+  if (is.data.frame(arg)) return(.dea_num(arg, what))
   if (is.vector(arg) && is.numeric(arg)) {
     return(.dea_num(matrix(arg, ncol = 1L, dimnames = list(names(arg), what)), what))
   }
@@ -103,6 +109,21 @@
 }
 
 .dea_num <- function(m, what) {
+  ## A data frame is converted column by column. as.matrix() on one with a
+  ## factor or character column makes the whole matrix character, formatting
+  ## the numeric columns to 7 significant digits on the way -- 2.123456789
+  ## became 2.123457 -- and a factor of codes became its labels.
+  if (is.data.frame(m)) {
+    .dea_refuse_nonnumeric(m, what)
+    ## Row names kept exactly as as.matrix() keeps them: DMU names when the
+    ## data frame has real ones, none when they are the automatic 1..n.
+    rn <- if (.row_names_info(m) > 0L) row.names(m) else NULL
+    m <- matrix(as.double(unlist(m, use.names = FALSE)), nrow(m), ncol(m),
+                dimnames = list(rn, names(m)))
+  } else if (!is.numeric(m) && !is.logical(m)) {
+    stop("`", what, "` is ", typeof(m), ", not numeric. Inputs and outputs ",
+         "must be numbers.", call. = FALSE)
+  }
   storage.mode(m) <- "double"
   if (!is.numeric(m) || any(!is.finite(m))) {
     stop("`", what, "` contains missing or non-finite values. DEA has no ",
@@ -113,6 +134,29 @@
     colnames(m) <- paste0(what, seq_len(ncol(m)))
   }
   m
+}
+
+## Every column must be a number. A factor, a character column or a date is
+## refused by name rather than coerced: coercion either fails later with a
+## message about missing values, or succeeds and gives the wrong data.
+.dea_refuse_nonnumeric <- function(df, what) {
+  ok <- vapply(df, function(v) (is.numeric(v) || is.logical(v)) &&
+                 !is.factor(v) && !inherits(v, c("Date", "POSIXt", "difftime")),
+               logical(1))
+  if (!all(ok)) {
+    bad <- names(df)[!ok]
+    stop("`", what, "` has non-numeric column(s): ",
+         paste(bad, collapse = ", "), " (",
+         paste(vapply(df[!ok], function(v) class(v)[1L], ""), collapse = ", "),
+         "). ",
+         if (identical(what, "z"))
+           "Pass `z` as a one-sided formula to enter a factor as dummy variables."
+         else
+           paste0("Inputs and outputs must be numbers; a factor or character ",
+                  "column is not turned into codes or dummy variables. Convert ",
+                  "it explicitly or leave it out."), call. = FALSE)
+  }
+  invisible(TRUE)
 }
 
 ## Shared validation for every entry point.  `require_positive` is model

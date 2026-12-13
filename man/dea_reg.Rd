@@ -22,7 +22,9 @@ dea_reg(object, z, data = NULL,
 without their restrictions.}
 \item{z}{The covariates, in any of the forms \code{\link{dea}} accepts for
 \code{x}: a matrix, a data frame, column names or a one-sided formula. An
-intercept is added unless a constant column is already present.}
+intercept is added unless a constant column is already present. A factor
+enters as dummy variables when \code{z} is a formula; given as a data frame or
+column names, \code{z} must be numeric.}
 \item{data}{Optional data frame the names or formula refer to.}
 \item{algorithm}{\code{"sw2"} for the double bootstrap of Algorithm #2, the
 default and the one the paper recommends; \code{"sw1"} for the single

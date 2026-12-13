@@ -176,7 +176,7 @@ dea_reg <- function(object, z, data = NULL,
 }
 
 .reg_z <- function(z, data, n) {
-  Z <- .dea_matrix(z, data, "z")
+  Z <- .dea_matrix(z, data, "z", factors = TRUE)
   if (nrow(Z) != n)
     stop("`z` has ", nrow(Z), " rows but the fit has ", n, " DMUs.",
          call. = FALSE)
