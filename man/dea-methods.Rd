@@ -75,7 +75,12 @@ number that looks comparable to a Farrell score and is not.
 
 \code{fitted()} returns the frontier projection: where each DMU would sit if it
 were efficient. For a radial fit with slacks that is the radial projection with
-the remaining slack removed, so the result is a Pareto-Koopmans point.
+the remaining slack removed, so the result is a Pareto-Koopmans point. For a
+\code{\link{dea_nd}} fit only the discretionary variables are scaled, and the
+fixed ones move by their slack alone. For a \code{\link{dea_weak}} fit it is
+the point along the direction, with a column for each bad output; for a
+\code{\link{dea_undesirable}} fit by translation the bad output is reported
+in the caller's units rather than translated.
 
 \code{plot()} draws the estimated frontier when there is one input and one
 output, and the distribution of scores otherwise: a histogram with a kernel
