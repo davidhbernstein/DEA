@@ -14,8 +14,9 @@ library(DEA)
 
 Data envelopment analysis estimates a production frontier as the smallest set
 containing the data that satisfies whichever axioms you are willing to assume,
-and measures each unit's distance to it. This vignette fits the four estimators
-in the package to one simulated data set and shows what each of them answers.
+and measures each unit's distance to it. This vignette fits the main estimators
+in the package to one simulated data set and one real one, and shows what each
+of them answers.
 
 ## The data the model was introduced on
 
@@ -205,6 +206,55 @@ correction removes a bias and adds the variance of the estimate of that bias,
 so it is a net loss where the bias is small relative to the noise. It is
 reported rather than applied silently.
 
+### Subsampling instead of the bootstrap
+
+`dea_boot()` resamples all *n* observations, and for a boundary estimator that
+is a known weak point: a resample of size *n* reproduces the sample's own
+boundary rather than the population's. `dea_subsample()` draws *m < n*
+observations without replacement instead, rescales by the estimator's
+convergence rate, and inverts (Simar and Wilson 2011). It also covers free
+disposal hull fits, which the bootstrap refuses.
+
+```{r}
+s <- dea_subsample(fit, m = 50, B = 200, seed = 1, progress = FALSE)
+s
+```
+
+Choosing *m* is the hard part, and the theory says nothing about which *m* to
+use at a given *n*. Left out, `m` is chosen by the minimum-volatility rule: the
+interval is computed across a grid and the *m* whose neighbourhood moves the
+endpoints least is taken. That is the recommended use. It is fixed here only
+because the search re-runs the procedure for every candidate and would slow
+this vignette down.
+
+## Explaining the scores
+
+The common next step is to regress the scores on something outside the model:
+ownership, age, regulation. Ordinary least squares and Tobit both get this
+wrong, because the scores share one estimated frontier and are correlated by
+construction. `dea_reg()` runs the truncated regression and bootstrap of Simar
+and Wilson (2007). To see it recover a known effect, the next block builds a
+sample whose inefficiency depends on a covariate `z` exactly as that model
+assumes: Shephard's output distance is 1 plus a normal draw, truncated at 0,
+with mean `0.1 + 0.6 z`.
+
+```{r}
+set.seed(3)
+z  <- runif(150)
+mu <- 0.1 + 0.6 * z
+e  <- vapply(mu, function(m) { repeat { v <- rnorm(1, m, 0.15); if (v > 0) return(v) } },
+             numeric(1))
+y_obs <- sim$y * sim$phi / (1 + e)   # frontier output, pulled back by 1 + e
+
+fo <- dea(sim$x, y_obs, rts = "vrs", orientation = "out", slack = FALSE)
+dea_reg(fo, data.frame(z = z), L1 = 50, L2 = 200, seed = 1, progress = FALSE)
+```
+
+The coefficient on `z` is close to the 0.6 the data was built with. Read its
+sign with care: the response is Shephard's distance, which is at least 1, so a
+**positive** coefficient means *less* efficiency. `L1 = 50, L2 = 200` keeps
+this quick; the paper uses 100 and 2000, which are the defaults.
+
 ## How fast can any of this converge?
 
 Slowly, and more slowly with every variable you add. `dea_rate()` gives the
@@ -274,6 +324,51 @@ data. One that does not was in the solver. Reporting a single cross-efficiency
 without saying which secondary goal produced it is the common practice and it
 is not a defensible one.
 
+## How much of a score one peer is worth
+
+A DEA score has no residual and no standard error, and it can rest heavily on
+a single reference unit. `dea_ladder()` measures how heavily. It drops the peer
+the DMU's score leans on most, scores the DMU again against what is left, and
+repeats. Here it is for the lowest-scoring Program Follow Through site:
+
+```{r}
+fr  <- dea(x, y, rts = "crs", orientation = "in")
+lad <- dea_ladder(fr, which.min(fr$eff))
+summary(lad)
+```
+
+The score can only rise as peers go, and the DMU stays in its own reference
+set, so the ladder always ends at 1. The useful reading is how many rungs that
+takes, and whether one rung carries most of the move. A score that jumps when
+one peer is removed was set by that peer. This one does not: the largest single
+rung is under a tenth of the climb. `plot(lad)` draws it.
+
+## A frontier one unit cannot drag
+
+DEA and free disposal envelop *every* observation, so one mismeasured unit far
+out on the frontier moves the score of everyone it dominates. Partial
+frontiers compare each unit with something less extreme. `dea_orderm()` uses
+the *expected* best of *m* comparable units, and `dea_orderalpha()` uses a
+quantile of them. Both converge at the parametric rate, unlike DEA.
+
+To see the difference, add one unit to the simulated sample that uses almost
+no input and produces as much as the best:
+
+```{r}
+x_out <- rbind(sim$x, c(0.05, 0.05))
+y_out <- rbind(sim$y, max(sim$y))
+moved <- function(f) mean(abs(f(x_out, y_out)$eff[1:150] - f(sim$x, sim$y)$eff))
+
+c(fdh         = moved(function(x, y) dea(x, y, rts = "fdh", slack = FALSE)),
+  order_m     = moved(function(x, y) dea_orderm(x, y, m = 25)),
+  order_alpha = moved(function(x, y) dea_orderalpha(x, y, alpha = 0.95)))
+```
+
+These are the average moves in the other 150 units' scores. A partial score
+above 1 is a normal result: the unit does better than the expected best of
+*m*. A few units far beyond the partial frontier are the outlier candidates to
+check. `?dea_orderm` has advice on choosing `m` and `alpha`.
+
 ## When prices are known
 
 Everything above measures distance to the frontier without asking what anything
@@ -324,5 +419,22 @@ round(head(multipliers(fit), 4), 4)
 Each row satisfies $v'x_o = 1$ in the caller's own units, and values no site
 above break-even. Zeros are common and are the substantive finding: a zero
 weight is an input the site has chosen to declare irrelevant to its own
-assessment. Restricting that freedom is what assurance regions are for, and
-they are not in this version.
+assessment. Restricting that freedom is what `dea_wr()` is for. Its
+constructors `wr_bound()`, `wr_ratio()` and `wr_linear()` build bounds on single
+weights, assurance regions on ratios of weights, and general linear
+restrictions. Here every input has a floor: at the sample's average input level,
+it must carry at least 5% of the virtual input.
+
+```{r}
+floors <- do.call(c, lapply(1:5, function(i)
+  wr_bound("v", i, lower = 0.05 / mean(x[[i]]))))
+restricted <- dea_wr(x, y, floors, rts = "crs")
+c(free = sum(fit$eff == 1), restricted = sum(restricted$eff == 1))
+all(restricted$eff <= fit$eff + 1e-9)
+```
+
+Restricting the weights can only cost a site ground, and five of the nineteen
+efficient sites lose that status once no input can be valued at almost nothing. The
+bounds are in the inputs' own units, which is why each floor above is divided
+by that input's mean. `dea_cone()` is the cone-ratio alternative, which works
+by transforming the data.

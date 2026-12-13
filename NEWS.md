@@ -93,6 +93,14 @@ inferred from the changelog.
 * **The directional distance function** gains the range direction
   (`direction = "range"`).
 
+## Documentation
+
+* **The vignette covers the 1.1.0 additions:** subsampling intervals, the
+  two-stage regression on a sample with a known effect, the efficiency ladder,
+  partial frontiers against an added outlier, and weight restrictions on the
+  Program Follow Through data. It previously said weight restrictions were
+  not in this version.
+
 ## Reliability
 
 * **`efficient` no longer depends on the units of the data.** The slack
