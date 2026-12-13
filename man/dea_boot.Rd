@@ -19,7 +19,9 @@ dea_boot(object, B = 2000, alpha = 0.05,
 }
 \arguments{
 \item{object}{A fit from \code{\link{dea}}, scored against its own sample
-(no \code{xref}), not a super-efficiency or free-disposal-hull fit. For the
+(no \code{xref}), not a super-efficiency or free-disposal-hull fit. Fits from \code{\link{dea_nd}}, \code{\link{dea_wr}} and
+\code{\link{dea_categorical}} are refused: this procedure would re-solve them
+without their restrictions. For the
 \code{print} method, an object of class \code{"dea_boot"}.}
 \item{B}{Bootstrap replications. 2000 is the usual recommendation; each one
 costs a full DEA sweep. The run is not quite \code{B} times the cost of the

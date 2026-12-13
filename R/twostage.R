@@ -54,6 +54,7 @@ dea_reg <- function(object, z, data = NULL,
     stop("`object` is a ", object$model, " fit; the Simar-Wilson two-stage ",
          "procedure is defined for the radial efficiency estimator.",
          call. = FALSE)
+  .dea_require_plain_radial(object, "dea_reg")
   if (isTRUE(object$super))
     stop("A super-efficiency score is not an estimator of a distance to the ",
          "true frontier, so there is nothing here for this procedure to ",

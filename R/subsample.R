@@ -92,6 +92,7 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
          "non-radial measures have rates of their own and are not covered.",
          call. = FALSE)
   }
+  .dea_require_plain_radial(object, "dea_subsample")
   if (isTRUE(object$super)) {
     stop("The Andersen-Petersen super-efficiency score is not an estimator of ",
          "a distance to the true frontier, so there is no sampling ",

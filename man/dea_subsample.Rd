@@ -19,7 +19,9 @@ dea_subsample(object, m = NULL, B = 2000, alpha = 0.05,
 }
 \arguments{
 \item{object}{A self-referenced radial fit from \code{\link{dea}}. Unlike
-\code{\link{dea_boot}}, \code{rts = "fdh"} is accepted.}
+\code{\link{dea_boot}}, \code{rts = "fdh"} is accepted. Fits from \code{\link{dea_nd}}, \code{\link{dea_wr}} and
+\code{\link{dea_categorical}} are refused: this procedure would re-solve them
+without their restrictions.}
 \item{m}{Subsample size. \code{NULL} chooses it by minimum volatility.}
 \item{B}{Replications at the chosen \code{m}.}
 \item{alpha}{Interval level.}
