@@ -30,7 +30,8 @@ dea_wr(x, y, restrictions, data = NULL,
 
 dea_cone(x, y, A = NULL, B = NULL, data = NULL,
          rts = c("crs", "vrs", "nirs", "ndrs"),
-         orientation = c("in", "out"), ...)
+         orientation = c("in", "out"),
+         xref = NULL, yref = NULL, dataref = NULL, ...)
 }
 \arguments{
 \item{on}{Which family of weights the restriction is about: \code{"v"} for the

@@ -83,7 +83,13 @@ dea_reg <- function(object, z, data = NULL,
            call. = FALSE)
   }
   L1 <- as.integer(L1); L2 <- as.integer(L2)
-  if (!is.null(seed)) set.seed(seed)
+  ## The caller's random-number stream is put back afterwards, as in
+  ## dea_boot() and dea_subsample(): seed = fixes this call's draws without
+  ## also resetting the session's.
+  if (!is.null(seed)) {
+    old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
+    set.seed(seed)
+  }
 
   n <- object$n
   Z <- .reg_z(z, data, n)

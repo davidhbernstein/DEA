@@ -58,6 +58,10 @@
 ## rest of R's modelling code; the matrix form exists because that is what the
 ## DEA literature and every other DEA package use.
 .dea_matrix <- function(arg, data, what) {
+  ## Checked here as well as in .dea_data(), so that every entry point that
+  ## reads x/y gets it: dea_rts(x, y, "out") used to put "out" in `data`,
+  ## ignore it, and silently run the input orientation.
+  .dea_check_data_arg(data)
   if (inherits(arg, "formula")) {
     if (is.null(data)) {
       stop("`", what, "` was given as a formula, which needs `data`.", call. = FALSE)
@@ -114,6 +118,17 @@
 ## Shared validation for every entry point.  `require_positive` is model
 ## specific: radial DEA tolerates zeros, the slacks-based measure divides by
 ## the DMU's own levels and does not.
+## The shape half of .dea_check(), for the entry points that allow data of
+## either sign and so skip the rest.
+.dea_check_rows <- function(X, Y, xname = "x", yname = "y") {
+  if (nrow(X) != nrow(Y)) {
+    stop("`", xname, "` and `", yname, "` describe different numbers of DMUs (",
+         nrow(X), " vs ", nrow(Y), ").", call. = FALSE)
+  }
+  if (nrow(X) < 1L) stop("No DMUs supplied.", call. = FALSE)
+  invisible(TRUE)
+}
+
 .dea_check <- function(X, Y, require_positive = FALSE, model = "dea") {
   model <- if (is.null(model)) "dea" else model
   if (nrow(X) != nrow(Y)) {
@@ -273,7 +288,8 @@
 .dea_report_unsolved <- function(status, n, self_ref, model,
                                  requires = "some convex combination of the reference DMUs") {
   n_inf <- sum(status == 2L)
-  n_num <- sum(!status %in% c(0L, 1L, 2L))
+  n_unb <- sum(status == 3L)
+  n_num <- sum(!status %in% c(0L, 1L, 2L, 3L))
   if (n_inf > 0L) {
     warning(n_inf, " of ", n, " DMU(s) gave an INFEASIBLE program and are ",
             "reported as NA. ", model, " needs ", requires,
@@ -285,9 +301,21 @@
             else "On a self-referenced fit this is unusual -- check `status`.",
             call. = FALSE)
   }
+  ## Status 3 is lpSolve's UNBOUNDED, a statement about the data rather than
+  ## a conditioning problem. It used to be reported as a numerical failure,
+  ## which sent the user to rescale columns: the usual cause is an evaluated
+  ## DMU with zero in every output, scored output-oriented against an external
+  ## reference set, whose outputs can be scaled up without limit.
+  if (n_unb > 0L) {
+    warning(n_unb, " of ", n, " DMU(s) gave an UNBOUNDED program (lpSolve ",
+            "status 3) and are reported as NA. The score can grow without ",
+            "limit; the usual cause is an evaluated DMU with zero in every ",
+            "output, scored output-oriented, so no expansion of its outputs ",
+            "ever reaches the frontier.", call. = FALSE)
+  }
   if (n_num > 0L) {
     warning(n_num, " of ", n, " DMU(s) FAILED NUMERICALLY (lpSolve status ",
-            paste(sort(unique(status[!status %in% c(0L, 1L, 2L)])), collapse = "/"),
+            paste(sort(unique(status[!status %in% c(0L, 1L, 2L, 3L)])), collapse = "/"),
             ") and are reported as NA. This is a conditioning problem, not a ",
             "statement about the data: it means the linear program could not ",
             "be solved reliably at these magnitudes. Rescale the columns, or ",

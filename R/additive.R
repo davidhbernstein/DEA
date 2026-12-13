@@ -91,6 +91,17 @@ dea_add <- function(x, y, data = NULL,
   eff[is.finite(eff) & abs(eff - res$efficient_at) < .DEA_CONSTANTS$TOL_EFF] <-
     res$efficient_at
   names(eff) <- dmu
+  ## RAM's [0, 1] bound rests on no slack exceeding its variable's range, which
+  ## convexity guarantees and the crs, nirs and ndrs technologies do not: a
+  ## scaled-up peer can lie outside the observed range. A crs fit on three
+  ## DMUs scored -7.5 and -7.8 with nothing to say so.
+  if (identical(measure, "ram") && !identical(rts, "vrs") &&
+      any(eff < 0, na.rm = TRUE)) {
+    warning(sum(eff < 0, na.rm = TRUE), " DMU(s) have a RAM score below 0. ",
+            "RAM is bounded in [0, 1] only under rts = \"vrs\": under \"", rts,
+            "\" a slack can exceed its variable's range. Use rts = \"vrs\", ",
+            "or read these scores as a ranking only.", call. = FALSE)
+  }
 
   sx <- sweep(res$sx, 2L, sc$sx, "*")
   sy <- sweep(res$sy, 2L, sc$sy, "*")

@@ -129,8 +129,9 @@ dea_categorical <- function(x, y, category, data = NULL,
     lambda = L, sum_lambda = if (is.null(L)) NULL else rowSums(L),
     slack_x = sx, slack_y = sy,
     efficient = if (is.null(sx)) eff == 1 else
-      eff == 1 & rowSums(sx) <= .DEA_CONSTANTS$TOL_SLACK &
-      rowSums(sy) <= .DEA_CONSTANTS$TOL_SLACK,
+      ## The per-category dea() fits zeroed their slacks in the solver's
+      ## units, so "no slack" is exact here and independent of the data's units.
+      eff == 1 & rowSums(sx != 0) == 0 & rowSums(sy != 0) == 0,
     status = st,
     ## The categorical layer's own output.
     category = factor(lev[k], levels = lev, ordered = TRUE),

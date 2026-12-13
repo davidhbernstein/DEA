@@ -80,7 +80,10 @@ scale.}
 \code{NULL} when \code{slack = FALSE}.}
 \item{efficient}{Logical. Pareto-Koopmans efficiency when slacks were computed
 -- on the frontier radially AND with no slack left -- and radial efficiency
-otherwise.}
+otherwise. Under \code{super = TRUE}, where no slacks are computed, it is the
+radial judgement on the super-efficiency scale (\code{eff >= 1} input-oriented,
+\code{eff <= 1} output-oriented), and \code{TRUE} where the program is
+infeasible, which there only an efficient DMU can be.}
 \item{status}{Per-DMU solver code: 0 an optimal solve, 2 an infeasible
 program, anything else a numerical failure. The three call for different
 responses -- nothing, a statement about the data, and a conditioning problem --

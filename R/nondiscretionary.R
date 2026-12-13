@@ -132,9 +132,10 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
 
   sx <- out$sx; sy <- out$sy
   if (!is.null(sx)) {
-    sx <- sweep(sx, 2L, sc$sx, "*"); sy <- sweep(sy, 2L, sc$sy, "*")
+    ## Zeroed in the solver's units, before unscaling, as in dea().
     sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
     sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sx <- sweep(sx, 2L, sc$sx, "*"); sy <- sweep(sy, 2L, sc$sy, "*")
     dimnames(sx) <- list(d$dmu, colnames(X)); dimnames(sy) <- list(d$dmu, colnames(Y))
   }
   L <- out$lambda
@@ -149,8 +150,8 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
     ## on a fixed variable is not something the DMU failed to do.
     efficient = if (is.null(sx)) eff == 1 else
       eff == 1 &
-      rowSums(sx[, !ndx, drop = FALSE]) <= .DEA_CONSTANTS$TOL_SLACK &
-      rowSums(sy[, !ndy, drop = FALSE]) <= .DEA_CONSTANTS$TOL_SLACK,
+      rowSums(sx[, !ndx, drop = FALSE] != 0) == 0 &
+      rowSums(sy[, !ndy, drop = FALSE] != 0) == 0,
     status = out$status,
     nd_x = ndx, nd_y = ndy,
     n_fixed = c(x = sum(ndx), y = sum(ndy)),

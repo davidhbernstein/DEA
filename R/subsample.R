@@ -138,7 +138,12 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
   ## with replacement is the n-out-of-n bootstrap this exists to replace.
   one_rep <- function(mm) function(b) {
     idx <- sample.int(n, mm, replace = FALSE)
-    .dea_radial(Xs, Ys, Xs[idx, , drop = FALSE], Ys[idx, , drop = FALSE],
+    XR <- Xs[idx, , drop = FALSE]; YR <- Ys[idx, , drop = FALSE]
+    ## FDH has its own estimator. Passed to .dea_radial(), "fdh" fell through
+    ## to the convex vrs program, so an FDH fit was subsampled as a vrs one.
+    if (identical(rts, "fdh"))
+      return(.dea_fdh(Xs, Ys, XR, YR, ori, FALSE, n, mm, p, q)$eff)
+    .dea_radial(Xs, Ys, XR, YR,
                 rts, ori, super = FALSE, slack = FALSE, peers = FALSE,
                 n, mm, p, q)$eff
   }

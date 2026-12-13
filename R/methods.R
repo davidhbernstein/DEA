@@ -258,22 +258,30 @@ plot.dea <- function(x, ngrid = 400, ...) {
 
 .dea_plot_frontier <- function(x, ngrid, ...) {
   X <- x$x; Y <- x$y
-  sc <- .dea_scale(X, Y, x$scaling)
-  xg <- seq(min(X), max(X), length.out = ngrid)
+  ## The frontier is the REFERENCE technology's. Built from the evaluated
+  ## DMUs, as it used to be, it drew the wrong frontier for any fit with an
+  ## external `xref`/`yref`.
+  XR <- if (is.null(x$xref)) X else x$xref
+  YR <- if (is.null(x$yref)) Y else x$yref
+  sc <- .dea_scale(XR, YR, x$scaling)
+  xg <- seq(min(X, XR), max(X, XR), length.out = ngrid)
   Xg <- matrix(xg / sc$sx[1], ncol = 1L)
   Yg <- matrix(1 / sc$sy[1],  nrow = ngrid, ncol = 1L)
   rts <- if (identical(x$rts, "fdh")) "fdh" else x$rts
   if (identical(rts, "fdh")) {
     ## Free disposal: the frontier at any x is the largest output among DMUs
     ## with no more input, which is a step function.
-    yg <- vapply(xg, function(v) { ok <- X[, 1L] <= v + 1e-12
-                                   if (any(ok)) max(Y[ok, 1L]) else NA_real_ }, numeric(1))
+    yg <- vapply(xg, function(v) { ok <- XR[, 1L] <= v + 1e-12
+                                   if (any(ok)) max(YR[ok, 1L]) else NA_real_ }, numeric(1))
   } else {
     B <- .lp_radial_build(sc$X, sc$Y, rts, "out")
     yg <- vapply(seq_len(ngrid), function(i) .lp_radial_at(B, Xg, Yg, i)$eff, numeric(1))
-    yg <- yg * sc$sy[1]                     ## phi at y = 1 IS the frontier level
+    ## phi is a pure scale factor and the grid point sits at y = 1 in the
+    ## caller's units, so phi IS the frontier level. It used to be multiplied
+    ## by the column mean as well, which drew the line mean(y) times too high.
   }
   graphics::plot(X[, 1L], Y[, 1L], xlab = colnames(X)[1L], ylab = colnames(Y)[1L],
+                 xlim = range(X, XR), ylim = range(Y, YR, yg[is.finite(yg)]),
                  pch = 16, col = ifelse(x$efficient, "black", "grey55"),
                  main = paste0(toupper(x$rts), " frontier"), ...)
   graphics::lines(xg, yg, lwd = 2, col = "steelblue")

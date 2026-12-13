@@ -91,6 +91,8 @@ dea_orderalpha <- function(x, y, data = NULL, alpha = 0.95,
     r <- .fdh_ratios(Xs, Ys, sc$X, sc$Y, o, orientation)
     if (is.null(r)) next
     r <- sort(r[is.finite(r)])
+    ## Empty when every comparable peer is out of reach through a zero input.
+    if (!length(r)) next
     kk <- length(r); k[o] <- kk
     fdh[o] <- if (inp) r[1L] else r[kk]
     eff[o] <- if (identical(type, "orderm")) .orderm_value(r, par, inp)

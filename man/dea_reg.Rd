@@ -31,7 +31,8 @@ bootstrap of Algorithm #1.}
 one is a full DEA sweep, so this is where the time goes.}
 \item{L2}{Replications in the bootstrap of the coefficients.}
 \item{alpha}{One minus the nominal coverage of the intervals.}
-\item{seed}{Passed to \code{set.seed()} for reproducibility.}
+\item{seed}{Passed to \code{set.seed()} for reproducibility. The caller's
+random-number stream is restored afterwards.}
 \item{progress}{Print a counter.}
 }
 \value{
