@@ -17,7 +17,9 @@ dea_reg(object, z, data = NULL,
         seed = NULL, progress = interactive())
 }
 \arguments{
-\item{object}{A radial fit from \code{\link{dea}}.}
+\item{object}{A radial fit from \code{\link{dea}}. Fits from \code{\link{dea_nd}}, \code{\link{dea_wr}} and
+\code{\link{dea_categorical}} are refused: this procedure would re-solve them
+without their restrictions.}
 \item{z}{The covariates, in any of the forms \code{\link{dea}} accepts for
 \code{x}: a matrix, a data frame, column names or a one-sided formula. An
 intercept is added unless a constant column is already present.}

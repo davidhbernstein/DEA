@@ -48,6 +48,7 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
     stop("`object` is a ", object$model, " fit; dea_boot() needs a radial ",
          "fit from dea().", call. = FALSE)
   }
+  .dea_require_plain_radial(object, "dea_boot")
   if (isTRUE(object$super)) {
     stop("The bootstrap does not apply to a super-efficiency fit: the ",
          "Andersen-Petersen score is not an estimator of a distance to the ",

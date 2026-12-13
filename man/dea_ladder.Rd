@@ -16,7 +16,9 @@ dea_ladder(object, dmu, max_steps = NULL, threshold = 1e-8)
 \arguments{
 \item{object}{A fit from \code{\link{dea}}: the radial model, scored against
 itself, with \code{peers = TRUE} and \code{super = FALSE}. See
-\strong{Details} for why it takes a fit rather than data.}
+\strong{Details} for why it takes a fit rather than data. Fits from \code{\link{dea_nd}}, \code{\link{dea_wr}} and
+\code{\link{dea_categorical}} are refused: this procedure would re-solve them
+without their restrictions.}
 \item{dmu}{The DMU to audit, by name or by position. One DMU.}
 \item{max_steps}{Stop after this many rungs. The default runs the ladder out.}
 \item{threshold}{A \code{lambda} above this makes a reference DMU a peer, as in

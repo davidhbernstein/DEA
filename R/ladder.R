@@ -58,6 +58,7 @@ dea_ladder <- function(object, dmu, max_steps = NULL, threshold = 1e-8) {
          "refit needs the arguments that define the model -- a direction, a ",
          "measure -- and the fit does not carry them.", call. = FALSE)
   }
+  .dea_require_plain_radial(object, "dea_ladder")
   if (isTRUE(object$super)) {
     stop("This fit is a super-efficiency fit, which already excludes each DMU ",
          "from its own reference set. Refit with super = FALSE to audit the ",

@@ -88,6 +88,14 @@ inferred from the changelog.
 
 ## Reliability
 
+* **`dea_boot()`, `dea_subsample()`, `dea_reg()` and `dea_ladder()` refuse
+  fits from `dea_nd()`, `dea_wr()` and `dea_categorical()`.** All four re-solve
+  the fit as plain radial DEA, and these fits also carry model `"radial"`, so
+  they were accepted and their non-discretionary variables, weight
+  restrictions or category nesting were silently dropped: the ladder of a
+  `dea_nd()` fit jumped on its first rung to the unrestricted score, and
+  `dea_boot()` reported negative bias for some DMUs. A categorical fit was
+  refused before, but with a message about `xref`/`yref` it never had.
 * **Numerical failures are recovered:** reused, fresh, rescaled and finally
   primal-simplex solves, in every sweep. Any unsolved DMU is reported, never
   returned as a silent `NA`. On a self-referenced fit, a false "infeasible"

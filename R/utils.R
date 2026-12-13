@@ -317,3 +317,30 @@
   }
   M
 }
+
+## Refuse a fit whose model the procedure would silently re-specify.
+##
+## dea_nd(), dea_wr() and dea_categorical() return class "dea" with model
+## "radial", so they passed the model check of every procedure that resamples
+## or re-solves a fit. But those procedures re-solve with the plain radial
+## program, which drops the non-discretionary marks, the weight restrictions or
+## the category nesting: the ladder of a dea_nd() fit started at its own score
+## and jumped on rung 1 to the UNRESTRICTED score, and dea_boot() bias-corrected
+## a dea_nd() score against a plain-DEA pseudo-frontier. Called after the model
+## check, before the self-reference check, so a categorical fit -- whose
+## self_ref is FALSE -- is told the real reason instead of being sent to drop
+## an `xref` it never had.
+.dea_require_plain_radial <- function(object, fn) {
+  kind <- if (inherits(object, "dea_nd")) "dea_nd" else
+          if (inherits(object, "dea_wr")) "dea_wr" else
+          if (inherits(object, "dea_categorical")) "dea_categorical" else NULL
+  if (is.null(kind)) return(invisible(NULL))
+  what <- switch(kind,
+    dea_nd = "non-discretionary variables",
+    dea_wr = "weight restrictions",
+    dea_categorical = "categorical reference sets")
+  stop(fn, "() supports fits from dea() only; this is a ", kind, "() fit. ",
+       "It would re-solve the model as plain radial DEA, dropping the ", what,
+       ", and report numbers for a different model than the one fitted.",
+       call. = FALSE)
+}
