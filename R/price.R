@@ -323,7 +323,7 @@ dea_profit <- function(x, y, w, r, data = NULL,
   if (inherits(arg, "formula") || is.character(arg)) {
     M <- .dea_matrix(arg, data, what)
   } else if (is.data.frame(arg) || is.matrix(arg)) {
-    M <- .dea_num(as.matrix(arg), what)
+    M <- .dea_num(if (is.data.frame(arg)) arg else as.matrix(arg), what)
   } else if (is.numeric(arg) && is.vector(arg)) {
     if (length(arg) == k && (n != k || k == 1L)) {
       M <- matrix(arg, nrow = n, ncol = k, byrow = TRUE,

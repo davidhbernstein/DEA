@@ -183,6 +183,12 @@ inferred from the changelog.
   `multipliers = TRUE`, an argument those functions do not have; told a
   super-efficiency fit to refit with `slack = TRUE`, which super-efficiency
   ignores; and told a `dea_weak()` fit to refit `dea()`.
+* **Inputs and outputs must be numbers.** A data frame with a factor or
+  character column used to be converted as text, which cut every number to 7
+  significant digits (2.123456789 became 2.123457) and replaced a factor with
+  its labels; a formula with a factor quietly added 0/1 dummy inputs. Such a
+  column is now refused by name. In `dea_reg()`, a factor in a `z` formula
+  still enters as dummy variables.
 * **Numerical failures are recovered:** reused, fresh, rescaled and finally
   primal-simplex solves, in every sweep. Any unsolved DMU is reported, never
   returned as a silent `NA`. On a self-referenced fit, a false "infeasible"
