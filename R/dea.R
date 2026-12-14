@@ -432,5 +432,6 @@ dea <- function(x, y, data = NULL,
     if (!self) .dea_check_rows(X, Y, "x", "y")
   }
   list(X = X, Y = Y, XR = XR, YR = YR, self = self,
-       dmu = .dea_dmu_names(X, Y), ref = .dea_dmu_names(XR, YR))
+       dmu = .dea_dmu_names(X, Y, "x"),
+       ref = .dea_dmu_names(XR, YR, if (self) NULL else "xref"))
 }

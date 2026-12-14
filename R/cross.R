@@ -64,8 +64,9 @@ dea_cross <- function(x, y, data = NULL,
   ## The RATERS are the reference DMUs and the RATED are the evaluated ones.
   ## They coincide in ordinary use, and separating them is what lets a fixed
   ## panel of raters score newcomers.
-  fit <- dea(XR, YR, rts = rts, orientation = "in", slack = FALSE,
-             peers = FALSE, scaling = scaling, multipliers = TRUE)
+  fit <- .dea_quiet_dup_names(
+    dea(XR, YR, rts = rts, orientation = "in", slack = FALSE,
+        peers = FALSE, scaling = scaling, multipliers = TRUE))
   V <- fit$v; U <- fit$u; u0 <- fit$u0 %||% rep(0, nr)
 
   if (secondary != "none") {

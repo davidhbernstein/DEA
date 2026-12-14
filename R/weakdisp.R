@@ -102,7 +102,7 @@ dea_weak <- function(x, y, bad, data = NULL,
          "technology is defined on non-negative quantities.", call. = FALSE)
   }
   n <- nrow(X); p <- ncol(X); q <- ncol(Y); nb <- ncol(B)
-  dmu <- .dea_dmu_names(X, Y)
+  dmu <- .dea_dmu_names(X, Y, "x")
   d <- p + q + nb
   if (n < 3 * d) {
     warning("Only ", n, " DMUs for ", p, " inputs, ", q, " good and ", nb,

@@ -58,7 +58,7 @@ dea_categorical <- function(x, y, category, data = NULL,
   X <- .dea_matrix(x, data, "x")
   Y <- .dea_matrix(y, data, "y")
   .dea_check(X, Y)
-  dmu <- .dea_dmu_names(X, Y)
+  dmu <- .dea_dmu_names(X, Y, "x")
   n <- nrow(X); p <- ncol(X); q <- ncol(Y)
 
   cat_in <- .cat_resolve(category, data, n)

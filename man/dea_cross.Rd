@@ -103,7 +103,7 @@ Society} 45, 567--578.
 \examples{
 X <- as.matrix(charnes1981[, paste0("x", 1:5)])
 Y <- as.matrix(charnes1981[, paste0("y", 1:3)])
-rownames(X) <- rownames(Y) <- charnes1981$site
+rownames(X) <- rownames(Y) <- make.unique(charnes1981$site)
 
 ben <- dea_cross(X, Y, secondary = "benevolent")
 agg <- dea_cross(X, Y, secondary = "aggressive")

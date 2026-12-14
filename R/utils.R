@@ -231,10 +231,34 @@
   list(X = sweep(X, 2L, sx, "/"), Y = sweep(Y, 2L, sy, "/"), sx = sx, sy = sy)
 }
 
-.dea_dmu_names <- function(X, Y) {
+.dea_dmu_names <- function(X, Y, what = NULL) {
   nm <- rownames(X) %||% rownames(Y)
-  if (is.null(nm)) as.character(seq_len(nrow(X))) else nm
+  if (is.null(nm)) return(as.character(seq_len(nrow(X))))
+  if (!is.null(what)) .dea_warn_dup_names(nm, what)
+  nm
 }
+
+## Every table a fit returns (scores, peers, lambdas, slacks, targets) labels
+## units by name, so two units with one name cannot be told apart in them.
+## The fit itself is unaffected, so this warns rather than stops.
+.dea_warn_dup_names <- function(nm, what) {
+  dup <- unique(nm[duplicated(nm)])
+  if (!length(dup)) return(invisible(NULL))
+  shown <- utils::head(dup, 3L)
+  more <- if (length(dup) > 3L) paste0(" and ", length(dup) - 3L, " more") else ""
+  warning(warningCondition(paste0(
+    "Unit names repeat in `", what, "`: ",
+    paste0("\"", shown, "\"", collapse = ", "), more,
+    ". Results label units by name, so units that share a name cannot ",
+    "be told apart in the scores, peers or lambdas. Give each unit its ",
+    "own name, for example with make.unique()."), class = "dea_dup_names"))
+  invisible(NULL)
+}
+
+## For a refit on data the caller has already checked (and warned about).
+.dea_quiet_dup_names <- function(expr)
+  withCallingHandlers(expr, dea_dup_names = function(w)
+    invokeRestart("muffleWarning"))
 
 
 ## The evaluated set faces a weaker standard than the reference set: it does
