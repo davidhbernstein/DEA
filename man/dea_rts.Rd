@@ -12,7 +12,7 @@ scale.
 }
 \usage{
 dea_rts(x, y, data = NULL, orientation = c("in", "out"), tol = 1e-6,
-        scaling = TRUE)
+        scaling = TRUE, \dots)
 
 \method{print}{dea_rts}(x, \dots)
 \method{summary}{dea_rts}(object, \dots)
@@ -29,7 +29,7 @@ a tolerance; \code{1e-6} is loose relative to the solver and tight relative to
 any economically meaningful difference.}
 \item{scaling}{As in \code{\link{dea}}.}
 \item{object}{An object of class \code{"dea_rts"}.}
-\item{\dots}{Ignored.}
+\item{\dots}{In the methods, ignored. In the fitting functions, not used: present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{W} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{"dea_rts"} whose \code{table} component is a data

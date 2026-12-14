@@ -17,7 +17,7 @@ dea_cross(x, y, data = NULL,
           secondary = c("benevolent", "aggressive", "none"),
           rts = c("crs", "vrs"),
           self = TRUE, scaling = TRUE,
-          xref = NULL, yref = NULL, dataref = NULL)
+          xref = NULL, yref = NULL, dataref = NULL, \dots)
 
 \method{plot}{dea_cross}(x, sort = TRUE, \dots)
 }
@@ -35,7 +35,7 @@ not the default.}
 drops the diagonal, which is Doyle and Green's convention.}
 \item{sort}{For \code{plot}, order the DMUs by their cross-efficiency.
 \code{FALSE} keeps the data order.}
-\item{\dots}{Passed to the underlying plotting call.}
+\item{\dots}{In \code{plot()}, passed to the underlying plotting call. In the fitting functions, not used: present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{W} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 \item{scaling, xref, yref, dataref}{As in \code{\link{dea}}. The reference set
 is the panel of \emph{raters}; separating it from \code{x}/\code{y} lets a
 fixed panel score newcomers.}

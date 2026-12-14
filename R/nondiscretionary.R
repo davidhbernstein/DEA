@@ -73,7 +73,8 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
                    rts = c("vrs", "crs", "nirs", "ndrs"),
                    orientation = c("in", "out"),
                    slack = TRUE, peers = TRUE, scaling = TRUE,
-                   xref = NULL, yref = NULL, dataref = NULL) {
+                   xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_nd", parent.frame())
 
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")

@@ -303,7 +303,7 @@
   hit <- match(a, tolower(choices))
   if (is.na(hit)) {
     stop("`", what, "` must be one of ", paste0("\"", choices, "\"", collapse = ", "),
-         "; got \"", arg, "\".", call. = FALSE)
+         "; got \"", arg, "\".", .dea_value_hint(arg, choices, what), call. = FALSE)
   }
   choices[hit]
 }

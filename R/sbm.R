@@ -57,7 +57,8 @@ dea_sbm <- function(x, y, data = NULL,
                     orientation = c("none", "in", "out"),
                     peers = TRUE,
                     scaling = TRUE,
-                    xref = NULL, yref = NULL, dataref = NULL) {
+                    xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_sbm", parent.frame())
 
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")

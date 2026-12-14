@@ -88,20 +88,56 @@ mean(fit$eff - sim$phi)   # the bias, against a truth written down first
 plot(fit)
 ```
 
+## Common tasks
+
+With `x` and `y` as in Quick start, and `fit <- dea(x, y)`:
+
+| task | call |
+|---|---|
+| technical efficiency, input-oriented, variable returns | `efficiency(dea(x, y, rts = "vrs", orientation = "in"))` (theta in (0, 1]) |
+| output expansion under constant returns | `dea(x, y, rts = "crs", orientation = "out")` (phi >= 1; phi - 1 is the expansion) |
+| scale efficiency and returns to scale per DMU | `dea_rts(x, y)$table` |
+| peers, slacks and targets | `peers(fit)`, `slacks(fit)`, `fitted(fit)` |
+| rank the efficient DMUs | `dea(x, y, super = TRUE)` or `dea_cross(x, y)` |
+| slacks-based measure (non-radial) | `dea_sbm(x, y)` |
+| directional distance function | `dea_ddf(x, y, direction = "both")` (beta >= 0, **0 is efficient**) |
+| no convexity | `dea(x, y, rts = "fdh")` |
+| optimal weights (multiplier form) | `multipliers(dea(x, y, multipliers = TRUE))` |
+| bias-corrected scores and confidence intervals | `dea_boot(fit, B = 2000)` |
+| test constant against variable returns | `dea_rts_test(x, y, h0 = "crs")` |
+| cost efficiency = technical x allocative | `dea_cost(x, y, w = prices)` |
+| second-stage regression on environmental variables | `dea_reg(dea(x, y, orientation = "out", slack = FALSE), z)` (Simar-Wilson 2007, not Tobit) |
+| non-discretionary input | `dea_nd(x, y, nd_x = "x5")` |
+| bad outputs (pollution, infections) | `dea_undesirable(x, y, bad = b)` |
+| weight restrictions | `dea_wr(x, y, wr_ratio("v", 1, 2, lower = 0.5, upper = 2))` |
+| robustness to outliers | `dea_orderm(x, y, m = 25)`, `dea_ladder(fit, dmu = 1)`, `peers(fit, count = TRUE)` |
+| Malmquist productivity index on a panel | `dea_malmquist(~ x1 + x2, ~ y1 + y2, id = "id", period = "year", data = panel)` |
+| window analysis on a short panel | `dea_window(~ x1 + x2, ~ y1 + y2, id = "id", period = "year", data = panel, width = 3)` |
+
 ## What is here
 
 | function | what it estimates |
 |---|---|
 | `dea()` | radial Debreu–Farrell efficiency: CCR, BCC, non-increasing and non-decreasing returns, and the free disposal hull; either orientation; second-stage slacks; Andersen–Petersen super-efficiency |
 | `dea_sbm()` | the slacks-based measure of Tone (2001), non-oriented or oriented |
-| `dea_ddf()` | the directional distance function of Chambers, Chung and Färe (1996), which handles zero and negative data |
+| `dea_ddf()` | the directional distance function of Chambers, Chung and Färe (1996), which handles zero and negative data; including the range direction |
 | `dea_add()` | the additive model of Charnes et al. (1985), unweighted or as the Range Adjusted Measure |
+| `dea_mult()` | the multiplicative (piecewise Cobb–Douglas) model |
 | `dea_rts()` | scale efficiency and the returns-to-scale classification |
+| `dea_rts_test()` | a test of returns to scale for the sample as a whole (Simar and Wilson 2002, 2011) |
 | `dea_cost()`, `dea_revenue()` | cost and revenue efficiency, each factoring exactly into technical × allocative |
 | `dea_profit()` | Nerlovian profit inefficiency, which decomposes by addition rather than multiplication |
 | `dea_cross()` | cross-efficiency, with the Doyle–Green benevolent and aggressive secondary goals |
 | `multipliers()` | the optimal weights `v`, `u`, `u0` from the multiplier form of any radial fit |
+| `dea_wr()`, `dea_cone()` | weight restrictions: assurance regions (`wr_bound()`, `wr_ratio()`, `wr_linear()`) and cone ratios |
+| `dea_nd()`, `dea_categorical()` | non-discretionary and categorical variables |
+| `dea_undesirable()`, `dea_weak()` | undesirable outputs, by translation, as inputs, or under weak disposability |
 | `dea_boot()` | bias correction and confidence intervals, by the Simar–Wilson (1998) smoothed homogeneous bootstrap |
+| `dea_subsample()` | m out of n subsampling intervals (Simar and Wilson 2011) |
+| `dea_reg()` | the two-stage efficiency regression of Simar and Wilson (2007) |
+| `dea_panel()`, `dea_malmquist()`, `dea_window()` | panel data: the Malmquist productivity index and window analysis |
+| `dea_orderm()`, `dea_orderalpha()` | order-m and order-alpha partial frontiers, which one extreme unit cannot drag |
+| `dea_ladder()` | the efficiency ladder: how much of a score rests on any one peer |
 | `dea_sim()` | a technology with a closed-form answer, for testing an estimator against a truth |
 | `dea_rate()` | the rate at which any of this can converge |
 | `charnes1981` | the Program Follow Through data the CCR model was introduced on |
@@ -130,6 +166,34 @@ same score of 1 but giving everyone else different ones, so a single
 cross-efficiency number is an artefact of the vertex a solver stopped at. The
 benevolent and aggressive answers bracket it: a ranking that survives from one
 to the other is in the data, and one that does not was in the solver.
+
+## Coming from Benchmarking, rDEA or deaR
+
+`DEA` is not `Benchmarking::dea()` or `rDEA::dea()`. All three packages export
+a function called `dea()`, with different arguments, so code written for one
+does not run in another. Arguments from those packages (`RTS =`,
+`ORIENTATION =`, `SLACK =`, `DUAL =`, `model =`, `maxslack =`) stop with an
+error that gives the spelling here.
+
+| elsewhere | here |
+|---|---|
+| `Benchmarking::dea(X, Y, RTS = "vrs", ORIENTATION = "in")` | `dea(X, Y, rts = "vrs", orientation = "in")`; `RTS = "drs"`/`"irs"` are `"nirs"`/`"ndrs"` (both spellings are accepted) |
+| `eff(e)`, `peers(e)`, `e$sx`, `e$sy` | `efficiency(fit)`, `peers(fit)` (a data frame of `dmu`, `peer`, `lambda`), `slacks(fit)` |
+| `sdea()` | `dea(..., super = TRUE)` |
+| `dea.direct()` | `dea_ddf()` |
+| `dea.boot()` | `dea_boot(fit)` |
+| `malmq()` | `dea_malmquist()`; its output-oriented index is the reciprocal of this one (see `?dea_malmquist`) |
+| `rDEA::dea(XREF, YREF, X, Y, model = "input", RTS = "variable")` | `dea(X, Y, rts = "vrs", orientation = "in", xref = XREF, yref = YREF)` |
+| `deaR::make_deadata()` then `model_basic(d, orientation = "io")` | `dea(~ x1 + x2, ~ y1 + y2, data = dat, orientation = "in")`: no data-preparation step |
+| `efficiencies(res)`, `targets(res)` | `efficiency(fit)`, `fitted(fit)` |
+
+**Load one of them, not both.** `Benchmarking` also exports `peers()`, and
+`deaR` exports `slacks()` and `multipliers()`; whichever package is attached
+last masks the other's functions of the same name. Code that has to use both
+should call them as `DEA::dea()` and `Benchmarking::dea()`.
+
+The 2008 package of the same name (see **On the name** above) had a different
+API, such as `dea.ccr.io.env()`; none of those functions exists in this one.
 
 ## Four things this package insists on
 

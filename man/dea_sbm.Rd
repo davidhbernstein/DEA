@@ -11,7 +11,7 @@ dea_sbm(x, y, data = NULL,
         rts = c("vrs", "crs", "nirs", "ndrs"),
         orientation = c("none", "in", "out"),
         peers = TRUE, scaling = TRUE,
-        xref = NULL, yref = NULL, dataref = NULL)
+        xref = NULL, yref = NULL, dataref = NULL, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs, in any of the forms accepted by
@@ -23,6 +23,7 @@ option -- the measure is defined on a convex technology.}
 together, as a ratio; \code{"in"} scores input slack only and \code{"out"}
 output slack only. All three return a score in \eqn{(0, 1]}.}
 \item{peers, scaling, xref, yref, dataref}{As in \code{\link{dea}}.}
+\item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{"dea"}, with the same components as

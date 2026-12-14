@@ -12,7 +12,7 @@ dea_ddf(x, y, data = NULL,
         direction = c("both", "in", "out", "unit", "mean", "range"),
         rts = c("vrs", "crs", "nirs", "ndrs"),
         peers = TRUE, scaling = TRUE,
-        xref = NULL, yref = NULL, dataref = NULL)
+        xref = NULL, yref = NULL, dataref = NULL, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs, in any of the forms accepted by
@@ -39,6 +39,7 @@ column names) that are the input and output names in any order are matched by
 name; names that match only some of them are an error.}
 \item{rts}{Returns to scale, as in \code{\link{dea}}.}
 \item{peers, scaling, xref, yref, dataref}{As in \code{\link{dea}}.}
+\item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{"dea"} with \code{model = "ddf"}. Note that

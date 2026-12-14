@@ -12,7 +12,7 @@ dea(x, y, data = NULL,
     orientation = c("in", "out"),
     slack = TRUE, super = FALSE, multipliers = FALSE,
     peers = TRUE, scaling = TRUE,
-    xref = NULL, yref = NULL, dataref = NULL)
+    xref = NULL, yref = NULL, dataref = NULL, \dots)
 }
 \arguments{
 \item{x}{Inputs, one row per decision-making unit (DMU) and one column per
@@ -69,6 +69,7 @@ when their names are the same variables in another order, and by position
 when they share no names.}
 \item{dataref}{Data frame for \code{xref}/\code{yref} when those are given as
 names or formulas. Defaults to \code{data}.}
+\item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{"dea"}: a list whose components are

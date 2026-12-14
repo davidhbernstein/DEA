@@ -39,7 +39,8 @@ dea_cross <- function(x, y, data = NULL,
                       rts = c("crs", "vrs"),
                       self = TRUE,
                       scaling = TRUE,
-                      xref = NULL, yref = NULL, dataref = NULL) {
+                      xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_cross", parent.frame())
 
   call <- match.call()
   secondary <- .match_arg_ci(secondary, c("benevolent", "aggressive", "none"),

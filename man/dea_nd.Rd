@@ -12,7 +12,7 @@ dea_nd(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
        rts = c("vrs", "crs", "nirs", "ndrs"),
        orientation = c("in", "out"),
        slack = TRUE, peers = TRUE, scaling = TRUE,
-       xref = NULL, yref = NULL, dataref = NULL)
+       xref = NULL, yref = NULL, dataref = NULL, \dots)
 
 \method{print}{dea_nd}(x, \dots)
 }
@@ -25,7 +25,7 @@ mask, column positions, or column names. \code{NULL} means none, and the fit is
 then exactly \code{\link{dea}}'s.}
 \item{rts, orientation, slack, peers, scaling, xref, yref, dataref}{As in
 \code{\link{dea}}.}
-\item{\dots}{Ignored.}
+\item{\dots}{In the methods, ignored. In the fitting functions, not used: present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{W} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{c("dea_nd", "dea")}, with \code{nd_x} and \code{nd_y}

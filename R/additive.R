@@ -45,7 +45,8 @@ dea_add <- function(x, y, data = NULL,
                     rts = c("vrs", "crs", "nirs", "ndrs"),
                     peers = TRUE,
                     scaling = TRUE,
-                    xref = NULL, yref = NULL, dataref = NULL) {
+                    xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_add", parent.frame())
 
   call <- match.call()
   measure <- .match_arg_ci(measure, c("ram", "mip", "unweighted"), "measure")

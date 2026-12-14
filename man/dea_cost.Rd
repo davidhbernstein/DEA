@@ -20,18 +20,18 @@ the prices it faces, and only a price-based measure sees that.
 dea_cost(x, y, w, data = NULL,
          rts = c("vrs", "crs", "nirs", "ndrs"),
          peers = TRUE, scaling = TRUE,
-         xref = NULL, yref = NULL, dataref = NULL)
+         xref = NULL, yref = NULL, dataref = NULL, \dots)
 
 dea_revenue(x, y, r, data = NULL,
             rts = c("vrs", "crs", "nirs", "ndrs"),
             peers = TRUE, scaling = TRUE,
-            xref = NULL, yref = NULL, dataref = NULL)
+            xref = NULL, yref = NULL, dataref = NULL, \dots)
 
 dea_profit(x, y, w, r, data = NULL,
            direction = c("both", "in", "out", "unit", "mean", "range"),
            rts = c("vrs", "nirs"),
            peers = TRUE, scaling = TRUE,
-           xref = NULL, yref = NULL, dataref = NULL)
+           xref = NULL, yref = NULL, dataref = NULL, \dots)
 
 \method{plot}{dea_price}(x, \dots)
 }
@@ -58,7 +58,7 @@ point. The one direction it cannot use is a zero one: the gap is divided by
 zero by construction, is an error here where \code{\link{dea_ddf}} answers it
 with \eqn{\beta = 0}.}
 \item{peers, scaling, xref, yref, dataref}{As in \code{\link{dea}}.}
-\item{\dots}{Passed to the underlying plotting call.}
+\item{\dots}{In \code{plot()}, passed to the underlying plotting call. In the fitting functions, not used: present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{W} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{"dea_price"}, a list whose components include:

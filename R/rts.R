@@ -59,7 +59,8 @@
 dea_rts <- function(x, y, data = NULL,
                     orientation = c("in", "out"),
                     tol = 1e-6,
-                    scaling = TRUE) {
+                    scaling = TRUE, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_rts", parent.frame())
 
   call <- match.call()
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")

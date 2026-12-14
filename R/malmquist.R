@@ -51,7 +51,8 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
                           rts = c("crs", "vrs", "nirs", "ndrs"),
                           orientation = c("in", "out"),
                           scale_decomposition = TRUE,
-                          scaling = TRUE) {
+                          scaling = TRUE, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_malmquist", parent.frame())
   call <- match.call()
   rts <- .match_arg_ci(rts, c("crs", "vrs", "nirs", "ndrs"), "rts")
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")

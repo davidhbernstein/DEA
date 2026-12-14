@@ -36,7 +36,8 @@ dea_cost <- function(x, y, w, data = NULL,
                      rts = c("vrs", "crs", "nirs", "ndrs"),
                      peers = TRUE,
                      scaling = TRUE,
-                     xref = NULL, yref = NULL, dataref = NULL) {
+                     xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_cost", parent.frame())
   .dea_price_fit("cost", x, y, w, NULL, data, rts, peers, scaling,
                  xref, yref, dataref, match.call())
 }
@@ -45,7 +46,8 @@ dea_revenue <- function(x, y, r, data = NULL,
                         rts = c("vrs", "crs", "nirs", "ndrs"),
                         peers = TRUE,
                         scaling = TRUE,
-                        xref = NULL, yref = NULL, dataref = NULL) {
+                        xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_revenue", parent.frame())
   .dea_price_fit("revenue", x, y, NULL, r, data, rts, peers, scaling,
                  xref, yref, dataref, match.call())
 }
@@ -84,7 +86,8 @@ dea_profit <- function(x, y, w, r, data = NULL,
                        rts = c("vrs", "nirs"),
                        peers = TRUE,
                        scaling = TRUE,
-                       xref = NULL, yref = NULL, dataref = NULL) {
+                       xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_profit", parent.frame())
   call <- match.call()
   ## Catch the two refused technologies BEFORE the match, so that asking for
   ## one gets the reason rather than a list of the two that remain.

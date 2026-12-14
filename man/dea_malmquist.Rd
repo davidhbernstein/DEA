@@ -21,7 +21,7 @@ dea_malmquist(x, y = NULL, id = NULL, period = NULL, data = NULL,
               rts = c("crs", "vrs", "nirs", "ndrs"),
               orientation = c("in", "out"),
               scale_decomposition = TRUE,
-              scaling = TRUE)
+              scaling = TRUE, \dots)
 }
 \arguments{
 \item{x, y}{Inputs and outputs, stacked over DMU-periods, in any of the forms
@@ -42,6 +42,7 @@ growth.}
 part. Defined only for the \code{"crs"} index and ignored, with a warning if it
 was asked for explicitly, otherwise.}
 \item{scaling}{As in \code{\link{dea}}.}
+\item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 \code{dea_panel()} returns an object of class \code{"dea_panel"} with the

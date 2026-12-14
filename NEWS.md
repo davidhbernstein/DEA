@@ -52,6 +52,27 @@ inferred from the changelog.
 * `plot()` on a fit with more than one input or output returns the scores, as
   before, and now also carries the drawn density as attribute `"density"`.
 
+## Arguments from other packages
+
+* `dea()`, `dea_sbm()`, `dea_ddf()`, `dea_add()`, `dea_rts()`, `dea_cost()`,
+  `dea_revenue()`, `dea_profit()`, `dea_cross()`, `dea_malmquist()` and
+  `dea_nd()` now take `...`, solely to catch arguments written for
+  Benchmarking, rDEA or deaR and stop with this package's spelling:
+  `RTS = "drs"` -> `rts = "nirs"`, `ORIENTATION = "in"` -> `orientation = "in"`,
+  `SLACK` -> `slack`, `DUAL` -> `multipliers = TRUE`, `DIRECT` -> `direction`,
+  `XREF`/`YREF` -> `xref`/`yref`, rDEA's `model = "input"`, deaR's `maxslack`,
+  `dmu_ref` and `make_deadata()` columns, and so on. Tuning arguments with no
+  counterpart say so. Any other unknown argument is still an error. Calls that
+  ran before give the same results.
+* An `rts` or `orientation` VALUE spelled as another package spells it
+  (`"variable"`, `"constant"`, `"io"`, `"oo"`, `"output"`) is still an error, and
+  the error now names the value to write.
+* The README gains a "Common tasks" table, a function table covering
+  everything in this release, and "Coming from Benchmarking, rDEA or deaR",
+  which maps their calls onto these and says that the packages share the names
+  `dea()`, `peers()`, `slacks()` and `multipliers()`, so loading two of them
+  masks one with the other.
+
 ## New functions
 
 * **Inference:** `dea_rts_test()`, the test of returns to scale for the sample as
