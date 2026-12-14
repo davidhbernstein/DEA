@@ -297,3 +297,28 @@ test_that("the score density is reflected at the frontier and integrates to 1", 
   ## The value is still the score vector 1.0.0 returned.
   expect_equal(as.numeric(out), as.numeric(fv$eff[is.finite(fv$eff)]))
 })
+
+test_that("peers() labels unnamed DMUs by row number, named ones by name", {
+  ## Assistants write data$id[peers(fit)$peer]. With character labels "1".."n"
+  ## that indexes by NAME and returns NA, which the AI-assistant evaluation
+  ## (P04) found; integer labels index the right rows.
+  set.seed(3)
+  x <- matrix(runif(30, 1, 5), 15)
+  y <- matrix(runif(15, 1, 5), 15)
+  id <- paste0("h", 1:15)
+  p <- peers(dea(x, y, rts = "vrs"))
+  expect_type(p$dmu, "integer")
+  expect_type(p$peer, "integer")
+  expect_false(anyNA(id[p$peer]))
+  expect_false(anyNA(id[p$dmu]))
+  pc <- peers(dea(x, y, rts = "vrs"), count = TRUE)
+  expect_type(pc$peer, "integer")
+
+  rownames(x) <- id
+  pn <- peers(dea(x, y, rts = "vrs"))
+  expect_type(pn$peer, "character")
+  expect_true(all(pn$peer %in% id))
+  ## Same peer structure either way.
+  expect_identical(id[p$peer], pn$peer)
+  expect_equal(p$lambda, pn$lambda)
+})

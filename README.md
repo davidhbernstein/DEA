@@ -17,9 +17,10 @@ By David H. Bernstein, Zuleyka Díaz-Martínez and José Fernández-Menéndez.
 A companion to [`sfa`](https://github.com/davidhbernstein/sfa), which does the
 parametric half of the same problem.
 
-> **On the name.** This package succeeds `DEA` 0.1-2, published in 2008 by
-> Zuleyka Díaz-Martínez and José Fernández-Menéndez and archived shortly
-> afterwards; both are authors here. It covers the same models, but no code is
+> **On the name.** This `DEA` is a new implementation, on CRAN since version
+> 1.0.0 (2026). It replaces an earlier `DEA`, version 0.1-2, published in 2008
+> by Zuleyka Díaz-Martínez and José Fernández-Menéndez and later archived on
+> CRAN; both are authors here. It covers the same models, but no code is
 > carried over — the 2008 package bundled a GLPK simplex in C, this one has no
 > compiled code at all, and the API is entirely different. See
 > [`NEWS.md`](NEWS.md) for a table mapping the old function names onto the new

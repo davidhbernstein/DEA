@@ -93,7 +93,10 @@ dea_ladder <- function(object, dmu, max_steps = NULL, threshold = 1e-8) {
   ## digit.
   keep <- rep(TRUE, nref)
   lam  <- object$lambda[o, ]
-  steps <- list(.ladder_row(0L, NA_character_, NA_real_, nref,
+  ## Peers are labelled as peers() labels them: row numbers for unnamed data,
+  ## names otherwise. labs[NA] is an NA of the same type for rung 0.
+  labs <- .dea_unit_labels(object$ref)
+  steps <- list(.ladder_row(0L, labs[NA_integer_], NA_real_, nref,
                             object$eff[o], object$status[o]))
 
   for (k in seq_len(max_steps)) {
@@ -117,7 +120,7 @@ dea_ladder <- function(object, dmu, max_steps = NULL, threshold = 1e-8) {
     lam <- rep(0, nref)
     lam[keep] <- re$lambda
     steps[[length(steps) + 1L]] <-
-      .ladder_row(k, object$ref[drop_at], dropped_lambda,
+      .ladder_row(k, labs[drop_at], dropped_lambda,
                   sum(keep), re$eff, re$status)
   }
 

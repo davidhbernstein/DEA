@@ -12,6 +12,13 @@ entries follow this summary, newest first.
   Subsampling stayed at or below nominal in every design measured.
   `method = "bootstrap"` restores the old behaviour. See "Behaviour change"
   under 1.0.3 below for exactly what changes for existing code.
+* **`peers()` labels unnamed DMUs by row number.** With no row names on the
+  data, its `dmu` and `peer` columns (and `dea_ladder()`'s `dropped`) were the
+  strings `"1"`, `"2"`, ...; they are now integers, so `data$id[peers(fit)$peer]`
+  picks the right rows instead of returning `NA` (indexing by a string looks
+  the string up as a name). Named data keeps its names. Comparisons such as
+  `p$peer == "3"` give the same answer as before. Found by the AI-assistant
+  evaluation, where a correct-looking answer indexed by the old labels.
 
 ## What changes for code written against 1.0.0
 
@@ -25,7 +32,8 @@ inferred from the changelog.
   `peers()`. The exception: a factor, character or date column among the
   inputs, outputs or prices is now an error. 1.0.0 accepted it and gave wrong
   numbers (see "Inputs and outputs must be numbers" below). Repeated row
-  names now draw a warning; the fit is unchanged.
+  names now draw a warning; the fit is unchanged. The peer labels of unnamed
+  data change type, from character to integer (above).
 * **The same calls give the same numbers.** Every model in 1.0.0, in both
   orientations, with slacks, peers and multipliers, the three price models,
   cross-efficiency, the simulator and the bootstrap at a fixed seed: 28
@@ -120,6 +128,10 @@ inferred from the changelog.
 
 ## Documentation
 
+* **The Description no longer reads as if this package were archived.** It said
+  the package "succeeds the archived 'DEA' package", which an AI assistant read
+  as `DEA` itself being archived. It now says this is a new implementation
+  replacing version 0.1-2, which had been archived.
 * **The vignette covers the 1.1.0 additions:** subsampling intervals, the
   two-stage regression on a sample with a known effect, the efficiency ladder,
   partial frontiers against an added outlier, and weight restrictions on the

@@ -27,7 +27,7 @@ without their restrictions.}
 \value{
 An object of class \code{"dea_ladder"}. Its \code{table} has one row per rung:
 \code{step} (0 is the fit as reported), \code{dropped} (the peer removed at
-that rung), \code{lambda} (the weight that peer carried \emph{in the reference
+that rung, labelled as \code{\link{peers}} labels it), \code{lambda} (the weight that peer carried \emph{in the reference
 set it was dropped from}, not in the original fit), \code{n_ref} (reference
 DMUs remaining), \code{eff} and \code{status}. \code{print()} shows the first
 ten rungs, \code{summary()} adds the single largest move and its share of the

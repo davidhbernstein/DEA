@@ -59,7 +59,9 @@ than the long table of peers.}
 a data frame with columns \code{dmu}, \code{peer} and \code{lambda}, or with
 \code{count = TRUE} one with columns \code{peer}, \code{referenced_by} and
 \code{share} (\code{referenced_by} over the number of DMUs), most-referenced
-first;
+first. The \code{dmu} and \code{peer} columns hold the DMUs' names when the
+data had row names, and their row numbers (integers) when it did not, so
+\code{data$id[peers(fit)$peer]} indexes the right rows either way;
 \code{slacks} and \code{fitted} return matrices with one row per DMU.
 \code{print} and \code{summary} return their argument invisibly.
 \code{plot()} returns the traced frontier invisibly when there is one input and

@@ -33,8 +33,9 @@ Description: Nonparametric efficiency measurement by data envelopment analysis.
     they are not, cross-efficiency with the secondary goals of Doyle and Green
     (1994) ranks units that a self-appraisal leaves tied.  A simulator with
     closed-form true efficiencies lets every estimator be checked against the
-    truth.  This package succeeds the archived 'DEA' package of
-    Diaz-Martinez and Fernandez-Menendez (2008).
+    truth.  This is a new implementation that replaces version 0.1-2 of 'DEA'
+    (Diaz-Martinez and Fernandez-Menendez, 2008), which had been archived on
+    CRAN; no code is shared with it.
 Suggests: knitr, rmarkdown, testthat (>= 3.0.0), parallel, grDevices
 Imports: lpSolveAPI, stats, graphics, utils
 Depends: R (>= 4.0.0)

@@ -196,7 +196,7 @@ peers.dea <- function(object, threshold = 1e-8, count = FALSE, ...) {
   }
   cnt <- colSums(M)
   o <- order(-cnt, seq_along(cnt))
-  data.frame(peer = object$ref[o], referenced_by = as.integer(cnt[o]),
+  data.frame(peer = .dea_unit_labels(object$ref)[o], referenced_by = as.integer(cnt[o]),
              share = cnt[o] / object$n, row.names = NULL,
              stringsAsFactors = FALSE)
 }
@@ -612,14 +612,25 @@ nobs.dea_cross <- function(object, ...) object$n
 ## ---------------------------------------------------------------------------
 ## Shared by every peers() method: one row per (DMU, peer) pair.
 ## ---------------------------------------------------------------------------
+## Unit labels for the peer tables. When the data had no row names, the labels
+## are the generated "1", "2", ..., "n", and a caller holding an id column
+## naturally writes dat$id[p$dmu] -- which indexes by NAME and silently gives
+## NA. So positional labels come back as the integers they stand for, which
+## index the same rows either way. Any other names (supplied ids, or a subset
+## whose row names are "3", "7", ...) are returned unchanged.
+.dea_unit_labels <- function(nm) {
+  if (length(nm) && identical(nm, as.character(seq_along(nm)))) seq_along(nm) else nm
+}
+
 .dea_peer_table <- function(L, dmu, ref, threshold, who) {
+  dmu <- .dea_unit_labels(dmu); ref <- .dea_unit_labels(ref)
   if (is.null(L)) {
     stop("This fit was made with peers = FALSE, so the lambda matrix was not ",
          "kept. Refit ", who, " with peers = TRUE.", call. = FALSE)
   }
   idx <- which(L > threshold, arr.ind = TRUE)
   if (!nrow(idx)) {
-    return(data.frame(dmu = character(0), peer = character(0),
+    return(data.frame(dmu = dmu[0], peer = ref[0],
                       lambda = numeric(0), stringsAsFactors = FALSE))
   }
   idx <- idx[order(idx[, 1L], -L[idx]), , drop = FALSE]
