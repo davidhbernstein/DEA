@@ -103,7 +103,7 @@ With `x` and `y` as in Quick start, and `fit <- dea(x, y)`:
 | slacks-based measure (non-radial) | `dea_sbm(x, y)` |
 | directional distance function | `dea_ddf(x, y, direction = "both")` (beta >= 0, **0 is efficient**) |
 | no convexity | `dea(x, y, rts = "fdh")` |
-| optimal weights (multiplier form) | `multipliers(dea(x, y, multipliers = TRUE))` |
+| optimal weights (multiplier form) | `multipliers(dea(x, y, multipliers = TRUE))`, a matrix with columns `v_x1`, ..., `u_y1`, ..., `u0` |
 | bias-corrected scores and confidence intervals | `dea_boot(fit, B = 2000)` |
 | test constant against variable returns | `dea_rts_test(x, y, h0 = "crs")` |
 | cost efficiency = technical x allocative | `dea_cost(x, y, w = prices)` |
@@ -129,7 +129,7 @@ With `x` and `y` as in Quick start, and `fit <- dea(x, y)`:
 | `dea_cost()`, `dea_revenue()` | cost and revenue efficiency, each factoring exactly into technical × allocative |
 | `dea_profit()` | Nerlovian profit inefficiency, which decomposes by addition rather than multiplication |
 | `dea_cross()` | cross-efficiency, with the Doyle–Green benevolent and aggressive secondary goals |
-| `multipliers()` | the optimal weights `v`, `u`, `u0` from the multiplier form of any radial fit |
+| `multipliers()` | the optimal weights of the multiplier form of any radial fit, as one matrix: a row per DMU, columns `v_<input>`, `u_<output>` and, where the technology has one, `u0` |
 | `dea_wr()`, `dea_cone()` | weight restrictions: assurance regions (`wr_bound()`, `wr_ratio()`, `wr_linear()`) and cone ratios |
 | `dea_nd()`, `dea_categorical()` | non-discretionary and categorical variables |
 | `dea_undesirable()`, `dea_weak()` | undesirable outputs, by translation, as inputs, or under weak disposability |

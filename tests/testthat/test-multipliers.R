@@ -263,3 +263,27 @@ test_that("the dual-only path agrees with the envelopment program", {
   expect_identical(dual$status, env$status)
   expect_equal(dual$eff, env$eff, tolerance = 1e-9)
 })
+
+test_that("multipliers() is one matrix with the documented column names", {
+  ## The help page, README and NEWS say: one matrix, a row per DMU, columns
+  ## v_<input>, u_<output>, and u0 where the technology has one. The AI
+  ## evaluation found assistants reading "returns v, u and u0" as a list and
+  ## writing multipliers(fit)$v, so the documented layout is pinned here.
+  set.seed(1)
+  d <- data.frame(staff = runif(12, 1, 5), beds = runif(12, 1, 5),
+                  days = runif(12, 1, 5))
+  w <- multipliers(dea(~ staff + beds, ~ days, data = d, rts = "crs",
+                       multipliers = TRUE))
+  expect_true(is.matrix(w))
+  expect_equal(nrow(w), 12L)
+  expect_identical(colnames(w), c("v_staff", "v_beds", "u_days"))
+
+  w <- multipliers(dea(~ staff + beds, ~ days, data = d, rts = "vrs",
+                       multipliers = TRUE))
+  expect_identical(colnames(w), c("v_staff", "v_beds", "u_days", "u0"))
+
+  ## Unnamed matrices get x1, x2, ... and y1, ..., as the docs' example uses.
+  w <- multipliers(dea(unname(as.matrix(d[, 1:2])), unname(as.matrix(d[, 3, drop = FALSE])),
+                       rts = "vrs", multipliers = TRUE))
+  expect_identical(colnames(w)[1:3], c("v_x1", "v_x2", "u_y1"))
+})

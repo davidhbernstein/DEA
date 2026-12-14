@@ -128,6 +128,12 @@ inferred from the changelog.
 
 ## Documentation
 
+* **`multipliers()` is described as what it is: one matrix.** The README,
+  this file's map of the old API and the hints for Benchmarking and deaR
+  arguments said it "returns `v`, `u` and `u0`", which an AI assistant read as
+  a list and wrote `multipliers(fit)$v`. They, and the help page, now say one
+  matrix with a row per DMU and columns `v_<input>`, `u_<output>` and `u0`.
+  The function is unchanged.
 * **The Description no longer reads as if this package were archived.** It said
   the package "succeeds the archived 'DEA' package", which an AI assistant read
   as `DEA` itself being archived. It now says this is a new implementation
@@ -1491,7 +1497,7 @@ different:
 | `DEA` 0.1-2 | here |
 |---|---|
 | `dea.ccr.io.env()`, `dea.ccr.oo.env()`, `dea.bcc.io.env()`, `dea.bcc.oo.env()` | `dea(rts = "crs" / "vrs", orientation = "in" / "out")` |
-| `dea.ccr.io.mul()`, `dea.ccr.oo.mul()`, `dea.bcc.io.mul()`, `dea.bcc.oo.mul()` | `dea(..., multipliers = TRUE)`, then `multipliers(fit)` for `v` and `u` |
+| `dea.ccr.io.mul()`, `dea.ccr.oo.mul()`, `dea.bcc.io.mul()`, `dea.bcc.oo.mul()` | `dea(..., multipliers = TRUE)`, then `multipliers(fit)`: one matrix, columns `v_<input>` and `u_<output>` |
 | `dea.sbm.ccr()`, `dea.sbm.ccr.io()`, `dea.sbm.ccr.oo()`, `dea.sbm.bcc()`, `dea.sbm.bcc.io()`, `dea.sbm.bcc.oo()` | `dea_sbm(rts = "crs" / "vrs", orientation = "none" / "in" / "out")` |
 | `dea.add.env()` | `dea_add(measure = "unweighted")`, plus the normalized RAM and MIP measures |
 | `dea.add.mul()` | `dea_add()` for the slacks; `dea(..., multipliers = TRUE)` for the supporting weights |

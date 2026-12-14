@@ -72,11 +72,11 @@
     else "Remove it; slacks(fit) returns the slacks where the model has them."
   }),
   DUAL = list(pkg = "Benchmarking", f = function(v, fun, has) {
-    if (fun == "dea") "In DEA write multipliers = TRUE; multipliers(fit) then returns v, u and u0."
+    if (fun == "dea") "In DEA write multipliers = TRUE; multipliers(fit) then returns one matrix with columns v_<input>, u_<output> and u0."
     else "The weights come from dea(..., multipliers = TRUE) and multipliers(fit)."
   }),
   compute_multiplier = list(pkg = "deaR", f = function(v, fun, has) {
-    if (fun == "dea") "In DEA write multipliers = TRUE; multipliers(fit) then returns v, u and u0."
+    if (fun == "dea") "In DEA write multipliers = TRUE; multipliers(fit) then returns one matrix with columns v_<input>, u_<output> and u0."
     else "The weights come from dea(..., multipliers = TRUE) and multipliers(fit)."
   }),
   DIRECT = list(pkg = "Benchmarking", f = function(v, fun, has)

@@ -120,8 +120,14 @@ it. Note that \dQuote{its own optimal \eqn{\lambda} is \eqn{e_o}} would be a
 different and empty statement: that is true of every efficient DMU.
 }
 \section{The multiplier form}{
-\code{multipliers()} returns one row per DMU: the weights \eqn{v} on the
-inputs, \eqn{u} on the outputs, and \eqn{u_0} where the technology has one.
+\code{multipliers()} returns one matrix, not a list: one row per DMU, and one
+column per weight, named \code{v_} followed by the input's name for the weights
+\eqn{v} on the inputs, \code{u_} followed by the output's name for the weights
+\eqn{u} on the outputs, and \code{u0} where the technology has an intercept. So
+with inputs \code{x1}, \code{x2} and outputs \code{y1}, \code{y2}, the columns
+are \code{v_x1}, \code{v_x2}, \code{u_y1}, \code{u_y2}, and
+\code{multipliers(fit)[, "v_x1"]} is the weight on \code{x1}. (The fit itself
+also keeps them as the fields \code{fit$v}, \code{fit$u} and \code{fit$u0}.)
 They are the prices that make the DMU look as good as it possibly can while
 valuing no reference DMU above break-even, and they satisfy \eqn{v'x_o = 1}
 (input orientation) in the caller's own units.
