@@ -18,10 +18,14 @@ entries follow this summary, newest first.
 Checked by running 1.0.0 (from CRAN) and this version side by side, not
 inferred from the changelog.
 
-* **Every 1.0.0 call still runs.** No argument of the sixteen 1.0.0 functions
-  was removed, renamed, reordered or given a new default. The additions are
-  `direction = "range"` in `dea_ddf()` and `dea_profit()`, `frontier` and
-  `frontier_par` in `dea_sim()`, and `count` in `peers()`.
+* **Every 1.0.0 call still runs, with one exception.** No argument of the
+  sixteen 1.0.0 functions was removed, renamed, reordered or given a new
+  default. The additions are `direction = "range"` in `dea_ddf()` and
+  `dea_profit()`, `frontier` and `frontier_par` in `dea_sim()`, and `count` in
+  `peers()`. The exception: a factor, character or date column among the
+  inputs, outputs or prices is now an error. 1.0.0 accepted it and gave wrong
+  numbers (see "Inputs and outputs must be numbers" below). Repeated row
+  names now draw a warning; the fit is unchanged.
 * **The same calls give the same numbers.** Every model in 1.0.0, in both
   orientations, with slacks, peers and multipliers, the three price models,
   cross-efficiency, the simulator and the bootstrap at a fixed seed: 28

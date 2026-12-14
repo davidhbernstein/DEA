@@ -1,6 +1,6 @@
 Package: DEA
 Version: 1.1.0
-Date: 2026-11-06
+Date: 2026-12-13
 Title: Data Envelopment Analysis
 Type: Package
 Authors@R: c(person("David", "Bernstein",

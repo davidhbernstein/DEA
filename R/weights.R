@@ -366,12 +366,14 @@ dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_cone")
   A <- .cone_matrix(A, ncol(d$X), "A", "input")
   B <- .cone_matrix(B, ncol(d$Y), "B", "output")
-  fit <- if (d$self) {
+  ## .dea_data() above has already warned about repeated unit names; the
+  ## transformed matrices keep the same row names, so dea() would warn again.
+  fit <- .dea_quiet_dup_names(if (d$self) {
     dea(d$X %*% t(A), d$Y %*% t(B), rts = rts, orientation = orientation, ...)
   } else {
     dea(d$X %*% t(A), d$Y %*% t(B), rts = rts, orientation = orientation,
         xref = d$XR %*% t(A), yref = d$YR %*% t(B), ...)
-  }
+  })
   fit$cone <- list(A = A, B = B)
   fit$call <- call
   fit
