@@ -57,6 +57,15 @@
 ## when it could not be evaluated; `fun` the entry point; `has` whether that
 ## entry point has a given argument.
 .DEA_FOREIGN_ARGS <- list(
+  ## R matches argument names case-sensitively, so Benchmarking's and rDEA's
+  ## X = and Y = land in `...` rather than in x and y. Untranslated, they were
+  ## the one part of a Benchmarking-style call left as a bare "unused
+  ## arguments (X = X, Y = Y)": the AI-assistant evaluation's Gemini run wrote
+  ## exactly dea(X = X, Y = Y, RTS = "vrs", ORIENTATION = "out").
+  X = list(pkg = "Benchmarking or rDEA", f = function(v, fun, has)
+    .dea_rename("x", fun, has, "inputs go to x =.")),
+  Y = list(pkg = "Benchmarking or rDEA", f = function(v, fun, has)
+    .dea_rename("y", fun, has, "outputs go to y =.")),
   RTS = list(pkg = "Benchmarking or rDEA", f = .dea_rts_advice),
   ORIENTATION = list(pkg = "Benchmarking", f = .dea_orient_advice),
   model = list(pkg = "rDEA", f = function(v, fun, has) {

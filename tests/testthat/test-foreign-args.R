@@ -20,6 +20,14 @@ test_that("Benchmarking's dea() arguments are translated", {
   expect_match(msg(dea(X, Y, DUAL = TRUE)), "multipliers = TRUE", fixed = TRUE)
   expect_match(msg(dea(X, Y, XREF = X)), "xref = X", fixed = TRUE)
   expect_match(msg(dea(X, Y, LP = TRUE)), "no DEA equivalent", fixed = TRUE)
+  ## Upper-case X and Y, as Benchmarking and rDEA name them. The Gemini run of
+  ## the AI-assistant evaluation wrote exactly this call.
+  m <- msg(dea(X = X, Y = Y, RTS = "vrs", ORIENTATION = "out"))
+  expect_match(m, "In DEA write x = X.", fixed = TRUE)
+  expect_match(m, "In DEA write y = Y.", fixed = TRUE)
+  expect_match(m, 'rts = "vrs"', fixed = TRUE)
+  expect_false(grepl("unused argument", m, fixed = TRUE))
+  expect_match(msg(dea_sbm(X = X, Y = Y)), "In DEA write x = X.", fixed = TRUE)
 })
 
 test_that("rDEA and deaR arguments are translated", {

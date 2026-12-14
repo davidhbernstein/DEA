@@ -68,7 +68,7 @@ inferred from the changelog.
   Benchmarking, rDEA or deaR and stop with this package's spelling:
   `RTS = "drs"` -> `rts = "nirs"`, `ORIENTATION = "in"` -> `orientation = "in"`,
   `SLACK` -> `slack`, `DUAL` -> `multipliers = TRUE`, `DIRECT` -> `direction`,
-  `XREF`/`YREF` -> `xref`/`yref`, rDEA's `model = "input"`, deaR's `maxslack`,
+  `X`/`Y` -> `x`/`y`, `XREF`/`YREF` -> `xref`/`yref`, rDEA's `model = "input"`, deaR's `maxslack`,
   `dmu_ref` and `make_deadata()` columns, and so on. Tuning arguments with no
   counterpart say so. Any other unknown argument is still an error. Calls that
   ran before give the same results.
