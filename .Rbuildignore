@@ -8,3 +8,6 @@
 ^\.gitattributes$
 ^revdep$
 ^tools$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
