@@ -129,3 +129,12 @@ test_that("the methods run and rts is restricted to the two that are defined", {
   expect_equal(nobs(w), 40L)
   expect_error(dea_weak(f$x, f$y, f$bad, rts = "nirs"), "rts")
 })
+
+test_that("efficiency(type = 'score') refuses a weak-disposability fit", {
+  ## eff here is beta (0 = efficient), so the default branch used to return it
+  ## as a "score" in [0, 0.13] -- backwards and on the wrong scale.
+  s <- dea_sim(n = 30, p = 2, q = 1, seed = 1)
+  f <- dea_weak(s$x, s$y, bad = s$y[, 1] * 0.3 + 0.1)
+  expect_error(efficiency(f, "score"), "dea_weak")
+  expect_identical(efficiency(f), f$eff)
+})

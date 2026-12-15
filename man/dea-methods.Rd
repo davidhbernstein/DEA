@@ -73,7 +73,9 @@ its bandwidth \code{bw}) as attribute \code{"density"}.
 fit whose direction is neither purely input nor purely output. \eqn{\beta} is
 an additive distance measured in units of \eqn{g} and there is no ratio it
 corresponds to; a formula such as \eqn{(1-\beta)/(1+\beta)} would produce a
-number that looks comparable to a Farrell score and is not.
+number that looks comparable to a Farrell score and is not. For the same
+reason it fails for a \code{\link{dea_weak}} fit, whose \eqn{\beta} is a
+directional distance on goods and bads.
 
 \code{fitted()} returns the frontier projection: where each DMU would sit if it
 were efficient. For a radial fit with slacks that is the radial projection with
