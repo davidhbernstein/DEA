@@ -21,6 +21,9 @@ jobs:
           ## without this no Rd file meets LaTeX before CRAN's check does.
           - {os: ubuntu-latest,  r: 'release', manual: true}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
+          ## B5 evidence: the declared floor, and the release before it.
+          - {os: ubuntu-22.04,   r: '4.0.0'}
+          - {os: ubuntu-22.04,   r: '3.6.3'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
