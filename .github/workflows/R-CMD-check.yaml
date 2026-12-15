@@ -22,8 +22,10 @@ jobs:
           - {os: ubuntu-latest,  r: 'release', manual: true}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
           ## B5 evidence: the declared floor, and the release before it.
-          - {os: ubuntu-22.04,   r: '4.0.0'}
-          - {os: ubuntu-22.04,   r: '3.6.3'}
+          ## The snapshot date freezes CRAN to the last day each R was current,
+          ## since today's testthat and friends need R >= 4.1.
+          - {os: ubuntu-22.04,   r: '4.0.0', snapshot: '2021-05-17'}
+          - {os: ubuntu-22.04,   r: '3.6.3', snapshot: '2020-04-23'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -37,6 +39,10 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+      - name: Freeze CRAN at a date (old-R cells)
+        if: matrix.config.snapshot
+        run: |
+          echo 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/${{ matrix.config.snapshot }}"))' >> ~/.Rprofile
       ## B5 evidence only: the declared floor would stop the 3.6.3 cell from
       ## installing anything, so lower it there to see what actually breaks.
       - name: Lower the declared R floor (3.6.3 experiment)
