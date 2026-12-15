@@ -37,6 +37,11 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+      ## B5 evidence only: the declared floor would stop the 3.6.3 cell from
+      ## installing anything, so lower it there to see what actually breaks.
+      - name: Lower the declared R floor (3.6.3 experiment)
+        if: matrix.config.r == '3.6.3'
+        run: sed -i 's/R (>= 4.0.0)/R (>= 3.6.0)/' DESCRIPTION
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
