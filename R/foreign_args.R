@@ -28,10 +28,22 @@
     if (fun == "dea_rts") return("dea_rts() fits every technology itself; remove it.")
     return(sprintf("%s() takes no returns-to-scale argument; remove it.", fun))
   }
+  allowed <- eval(formals(get(fun, envir = asNamespace("DEA")))$rts)
+  choices <- paste0("\"", allowed, "\"", collapse = ", ")
   if (is.na(r)) {
-    sprintf("In DEA write rts = one of %s; see ?%s.",
-            paste0("\"", eval(formals(get(fun, envir = asNamespace("DEA")))$rts), "\"", collapse = ", "), fun)
-  } else sprintf("In DEA write rts = \"%s\".", r)
+    return(sprintf("In DEA write rts = one of %s; see ?%s.", choices, fun))
+  }
+  if (r %in% allowed) return(sprintf("In DEA write rts = \"%s\".", r))
+  ## A translation that names a technology the function then refuses sends the
+  ## user from one error to another, so say here why it is not offered.
+  if (fun == "dea_profit" && r %in% c("crs", "ndrs")) {
+    return(sprintf(paste0(
+      "dea_profit() does not offer rts = \"%s\": maximum profit over a cone ",
+      "is unbounded as soon as one reference DMU is profitable. Write rts = ",
+      "\"vrs\" or \"nirs\"."), r))
+  }
+  sprintf("%s() does not offer rts = \"%s\"; write rts = one of %s.",
+          fun, r, choices)
 }
 
 .dea_orient_advice <- function(v, fun, has) {
