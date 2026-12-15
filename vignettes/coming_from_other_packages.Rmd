@@ -1,0 +1,165 @@
+---
+title: "DEA for Benchmarking, rDEA and deaR users"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{DEA for Benchmarking, rDEA and deaR users}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(DEA)
+```
+
+If you already estimate DEA models in another R package, most of what you do
+there has a one-line equivalent here. This vignette goes task by task: the call
+in this package, the shape of what comes back, and the conventions that differ.
+Every example runs on simulated data, so you can compare it with your own code.
+
+<!-- DRAFT (B14). The "Coming from" notes are still to be written: each one
+must be checked by running the other package, and this vignette must not call
+those packages. Sections marked TO CHECK have no claims about them yet. -->
+
+```{r data}
+sim <- dea_sim(40, p = 2, q = 1, seed = 3)
+x <- sim$x
+y <- sim$y
+```
+
+## Radial scores
+
+```{r radial}
+fit_in  <- dea(x, y, rts = "vrs", orientation = "in")
+fit_out <- dea(x, y, rts = "vrs", orientation = "out")
+head(cbind(theta = fit_in$eff, phi = fit_out$eff))
+```
+
+Each orientation is reported on its own scale. An input-oriented score is
+\(\theta \in (0, 1]\), the factor by which inputs could shrink. An
+output-oriented score is \(\phi \ge 1\), the factor by which outputs could grow.
+Both equal 1 on the frontier. To put any model on one \((0, 1]\) scale, with 1
+meaning efficient, use `efficiency()`:
+
+```{r scale}
+head(efficiency(fit_out, "score"))
+all.equal(unname(efficiency(fit_out, "score")), unname(1 / fit_out$eff))
+```
+
+Returns to scale are spelled `"crs"`, `"vrs"`, `"nirs"` and `"ndrs"`;
+`"drs"` and `"irs"` are accepted as aliases for `"nirs"` and `"ndrs"`.
+
+**Coming from other packages.** TO CHECK.
+
+## Which units are efficient
+
+```{r efficient}
+table(fit_in$efficient)
+sum(fit_in$eff == 1)
+```
+
+`efficient` is Pareto-Koopmans efficiency: a radial score of 1 *and* no slack
+left in any input or output. That is why it can be `FALSE` for a unit whose
+score is exactly 1. A score of 1 alone is radial (Farrell) efficiency. With
+`slack = FALSE` the slack stage is skipped and `efficient` falls back to the
+radial definition.
+
+**Coming from other packages.** TO CHECK.
+
+## Slacks
+
+```{r slacks}
+head(slacks(fit_in))
+```
+
+Slacks come from a second linear program, solved after the radial score is
+fixed. They are reported in the units of the data.
+
+**Coming from other packages.** TO CHECK.
+
+## Peers and intensity weights
+
+```{r peers}
+head(peers(fit_in))
+head(peers(fit_in, count = TRUE))
+fit_in$lambda[1:3, 1:6]
+```
+
+`peers()` lists each unit's reference set, and `count = TRUE` counts how often
+each efficient unit serves as a peer for *other* units. The full intensity
+matrix is `fit$lambda`, one row per evaluated unit and one column per reference
+unit.
+
+**Coming from other packages.** TO CHECK.
+
+## Multipliers (the dual)
+
+```{r multipliers}
+fit_m <- dea(x, y, rts = "vrs", orientation = "in", multipliers = TRUE)
+head(multipliers(fit_m))
+```
+
+The multiplier program is a second linear program per unit, so it runs only
+when asked for with `multipliers = TRUE`.
+
+The weights are \(v\) on the inputs, \(u\) on the outputs, and \(u_0\) where
+the technology has an intercept. The sign of \(u_0\) is what encodes returns to
+scale: it is free under `"vrs"`, and its sign is restricted under `"nirs"` and
+`"ndrs"`. See `?multipliers` for the convention.
+
+**Coming from other packages.** TO CHECK, in particular whether the other
+packages report the intercept with the same sign.
+
+## Super-efficiency
+
+```{r super}
+sup <- dea(x, y, rts = "vrs", orientation = "in", super = TRUE)
+head(cbind(sup$eff, sup$status))
+```
+
+Andersen-Petersen super-efficiency scores each unit against all the others.
+Under variable returns the problem can be infeasible for an efficient unit; the
+score is then `NA` and `status` says why, rather than a large number standing in
+for infinity.
+
+**Coming from other packages.** TO CHECK.
+
+## Bootstrap
+
+```{r boot}
+fit_in <- dea(x, y, rts = "vrs", orientation = "in")
+b <- dea_boot(fit_in, B = 100, seed = 1, progress = FALSE)
+head(b$table)
+```
+
+`dea_boot()` is the smoothed homogeneous bootstrap of Simar and Wilson (1998).
+`B = 100` keeps this vignette quick; use 2000 in practice. The table gives the
+bias-corrected score and the interval `ci_lower`, `ci_upper`.
+
+**Coming from other packages.** TO CHECK.
+
+## Malmquist index
+
+```{r malmquist}
+a <- dea_sim(25, p = 2, q = 1, seed = 1)
+b2 <- dea_sim(25, p = 2, q = 1, seed = 2)
+pan <- dea_panel(rbind(a$x, b2$x * 0.92), rbind(a$y, b2$y * 1.12),
+                 id = rep(1:25, 2), period = rep(c(2023, 2024), each = 25))
+mq <- dea_malmquist(pan, rts = "crs")
+head(mq$table)
+```
+
+**Coming from other packages.** TO CHECK, in particular whether a value above 1
+means progress in each package.
+
+## Cost efficiency
+
+```{r cost}
+ce <- dea_cost(x, y, w = c(1, 2), rts = "vrs")
+head(cbind(cost = ce$eff, technical = ce$technical, allocative = ce$allocative))
+```
+
+Cost efficiency is minimum cost over actual cost, on \((0, 1]\), and splits
+exactly into technical times allocative efficiency.
+
+**Coming from other packages.** TO CHECK.
