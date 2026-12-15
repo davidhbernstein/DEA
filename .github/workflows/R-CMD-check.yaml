@@ -22,10 +22,11 @@ jobs:
           - {os: ubuntu-latest,  r: 'release', manual: true}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
           ## B5 evidence: the declared floor, and the release before it.
-          ## The snapshot date freezes CRAN to the last day each R was current,
+          ## The snapshot freezes CRAN at the last day of R 4.0 (testthat 3, which
+          ## the tests need, came after R 4.0 was out),
           ## since today's testthat and friends need R >= 4.1.
           - {os: ubuntu-22.04,   r: '4.0.0', snapshot: '2021-05-17'}
-          - {os: ubuntu-22.04,   r: '3.6.3', snapshot: '2020-04-23'}
+          - {os: ubuntu-22.04,   r: '3.6.3', snapshot: '2021-05-17'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
