@@ -201,6 +201,27 @@
          "efficiency and distorts the input-oriented frontier; drop it.",
          call. = FALSE)
   }
+  ## The mirror image of the rule above, and it was missing until 1.1.0. A
+  ## reference DMU that uses no input at all produces output from nothing. Any
+  ## multiple of it is feasible under crs and ndrs, so it dominates every other
+  ## DMU and the input-oriented sweep returned theta = 0 for all of them, with
+  ## a warning that said "reported as NA" over scores that were 0; under vrs
+  ## its own theta multiplies nothing and came back 0 with status 0, silently.
+  ## dea_cost() returned NaN and dea_wr() and dea_cross() stopped with
+  ## lpSolveAPI's "Model has not been optimized". One rule here stops all of
+  ## them before any program is built. Applied to the REFERENCE set only: an
+  ## evaluated DMU with no input, scored against an external reference, is
+  ## outside the technology rather than a hole in it, and dea_cross() reports
+  ## it as an NA appraisal with a warning by design (test-cross.R).
+  if (any(rowSums(X) <= 0)) {
+    bad <- which(rowSums(X) <= 0)
+    stop("DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
+         if (length(bad) > 5) ", ..." else "",
+         " use no input at all. Output from no input makes the constant-",
+         "returns frontier unbounded, and such a DMU has no well-defined input ",
+         "efficiency; drop it, or check whether missing values were coded as 0.",
+         call. = FALSE)
+  }
   ## Not an error -- DEA is defined for any n -- but with few DMUs relative to
   ## the number of dimensions almost everything is efficient by construction
   ## and the scores carry no information.  The rule of thumb is n >= 3(p+q).
