@@ -162,3 +162,18 @@ test_that("the methods run", {
   expect_named(r$table, c("dmu", "eff", "bias_corrected", "ci_lower",
                           "ci_upper", "n_valid"))
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("dea_subsample() on an FDH fit subsamples FDH", {
+  s <- dea_sim(60, p = 2, q = 1, returns = 0.9, seed = 11)
+  ff <- dea(s$x, s$y, rts = "fdh", orientation = "out", slack = FALSE)
+  r <- suppressWarnings(dea_subsample(ff, m = 30, B = 2, seed = 5,
+                                      progress = FALSE))
+  set.seed(5); idx <- sample.int(60, 30)
+  fd <- suppressWarnings(dea(s$x, s$y, rts = "fdh", orientation = "out",
+                             slack = FALSE, xref = s$x[idx, ],
+                             yref = s$y[idx, ]))
+  expect_equal(unname(r$boot[, 1]), unname(fd$eff), tolerance = 1e-8)
+})

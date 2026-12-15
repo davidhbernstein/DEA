@@ -322,3 +322,25 @@ test_that("peers() labels unnamed DMUs by row number, named ones by name", {
   expect_identical(id[p$peer], pn$peer)
   expect_equal(p$lambda, pn$lambda)
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("the frontier plot is drawn from the reference technology", {
+  pf <- tempfile(fileext = ".pdf"); grDevices::pdf(pf)
+  on.exit({ grDevices::dev.off(); unlink(pf) }, add = TRUE)
+  ## Self-referenced: the line passes through the efficient DMUs.
+  for (r in c("crs", "vrs", "fdh")) {
+    f <- suppressWarnings(dea(c(1, 2, 4), c(2, 4, 5), rts = r,
+                              orientation = "out"))
+    fr <- plot(f, ngrid = 7)
+    expect_equal(fr$y[fr$x == 1], 2)
+    expect_equal(fr$y[fr$x == 4], if (r == "crs") 8 else 5)
+  }
+  ## External reference set: the reference DMUs' frontier, not the evaluated.
+  f <- suppressWarnings(dea(c(1.5, 3), c(1, 1), rts = "vrs",
+                            orientation = "out", xref = c(1, 2, 4),
+                            yref = c(2, 4, 5)))
+  fr <- plot(f, ngrid = 5)
+  expect_equal(fr$y, c(2, 3.5, 4.25, 4.625, 5))
+})

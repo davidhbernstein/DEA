@@ -287,3 +287,17 @@ test_that("multipliers() is one matrix with the documented column names", {
                        rts = "vrs", multipliers = TRUE))
   expect_identical(colnames(w)[1:3], c("v_x1", "v_x2", "u_y1"))
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("super-efficiency multipliers stay bounded", {
+  s <- dea_sim(40, p = 2, q = 2, returns = 0.8, seed = 11)
+  a <- suppressWarnings(dea(s$x, s$y, rts = "vrs", super = TRUE,
+                            multipliers = TRUE))
+  expect_lt(max(abs(c(a$u, a$v, a$u0)), na.rm = TRUE), 1e6)
+  ## And the weights still reproduce the score at the evaluated DMU.
+  ok <- is.finite(a$eff)
+  dual <- rowSums(a$u * s$y) - a$u0
+  expect_equal(unname(dual[ok]), unname(a$eff[ok]), tolerance = 1e-6)
+})

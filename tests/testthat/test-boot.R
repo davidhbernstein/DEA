@@ -52,3 +52,16 @@ test_that("output orientation reflects on the correct side of 1", {
   expect_true(any(b$boot < 1))
   expect_true(all(is.finite(b$boot)))
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("`seed` reproduces a parallel bootstrap", {
+  skip_on_os("windows")
+  skip_if_not_installed("parallel")
+  d <- toy(n = 30, p = 1, q = 1, seed = 3)
+  f <- dea(d$x, d$y, slack = FALSE)
+  a <- dea_boot(f, B = 6, seed = 1, ncores = 2, progress = FALSE)
+  b <- dea_boot(f, B = 6, seed = 1, ncores = 2, progress = FALSE)
+  expect_equal(a$boot, b$boot)
+})

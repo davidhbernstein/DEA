@@ -217,3 +217,12 @@ test_that("a named direction is matched to the variables by name", {
   expect_error(dea_ddf(x, y, direction = c(out = 3, capital = 2, wage = 1)),
                "one to one")
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("dea_ddf() checks that x and y have the same rows", {
+  set.seed(1)
+  x <- matrix(runif(20, 1, 5), 10); y <- matrix(runif(10, 1, 5), 10)
+  expect_error(dea_ddf(x[1:9, ], y, direction = "in"), "different numbers")
+})

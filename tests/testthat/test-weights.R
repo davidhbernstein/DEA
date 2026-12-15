@@ -179,3 +179,17 @@ test_that("restriction constructors validate what they are given", {
   expect_equal(length(c(wr_bound("v", 1, lower = 1, upper = 2))$rows), 2L)
   expect_output(print(wr_ratio("v", 2, 1, lower = 1)), "v\\[2\\]/v\\[1\\] >= 1")
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("dea_cone() transforms an external reference set too", {
+  set.seed(5)
+  x <- matrix(runif(40, 1, 5), 20); y <- matrix(runif(40, 1, 5), 20)
+  A <- matrix(c(1, 0.5, 0.5, 1), 2)
+  got <- suppressWarnings(dea_cone(x[1:5, ], y[1:5, ], A = A,
+                                   xref = x[6:20, ], yref = y[6:20, ]))
+  want <- suppressWarnings(dea(x[1:5, ] %*% t(A), y[1:5, ], rts = "crs",
+                               xref = x[6:20, ] %*% t(A), yref = y[6:20, ]))
+  expect_equal(unname(got$eff), unname(want$eff))
+})

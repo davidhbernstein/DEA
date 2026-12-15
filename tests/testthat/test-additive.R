@@ -167,3 +167,19 @@ test_that("a stray positional argument is refused, not silently absorbed", {
   s <- dea_sim(30, p = 2, q = 1, seed = 2)
   expect_s3_class(dea(c("x1", "x2"), "y1", s$data), "dea")
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("RAM warns when a non-vrs score falls below 0", {
+  x <- cbind(c(1, 10, 10)); y <- cbind(c(1, 1.5, 1.2))
+  msgs <- character()
+  withCallingHandlers(dea_add(x, y, measure = "ram", rts = "crs"),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning")
+    })
+  expect_true(any(grepl("below 0", msgs)))
+  expect_no_warning(a <- suppressWarnings(
+    dea_add(toy()$x, toy()$y, measure = "ram", rts = "vrs")))
+  expect_true(all(a$eff >= 0 & a$eff <= 1))
+})
