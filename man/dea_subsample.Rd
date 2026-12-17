@@ -183,9 +183,12 @@ fit <- dea(sim$x, sim$y, rts = "vrs", orientation = "out", slack = FALSE)
 r <- dea_subsample(fit, m = 20, B = 200, seed = 1, progress = FALSE)
 r
 
-## The m selection, as a path to be inspected rather than trusted.
+## The m selection, as a path to be inspected rather than trusted. On 80 DMUs
+## the default grid reaches down to m = 6, where a few efficient DMUs lose most
+## of their draws to infeasibility and are reported as NA, so start it at 20.
 \donttest{
-sel <- dea_subsample(fit, B = 200, B_select = 50, seed = 1, progress = FALSE)
+sel <- dea_subsample(fit, m_grid = seq(20, 50, by = 5), B = 200, B_select = 50,
+                     seed = 1, progress = FALSE)
 summary(sel)
 }
 }

@@ -78,9 +78,12 @@ dea_rts(x, y, orientation = "in")
 \donttest{
 ## Score the enrolled sites against the frontier spanned by the sites that
 ## were NOT enrolled -- a metafrontier comparison, not an internal ranking.
+## Only 21 sites span that frontier, fewer than 3(p + q) = 24 for these eight
+## variables, so dea() warns about the curse of dimensionality (see ?dea).
+## The warning is silenced here; read the scores with it in mind.
 inp <- charnes1981$pft
-dea(x[inp, ], y[inp, ], rts = "vrs", orientation = "in",
-    xref = x[!inp, ], yref = y[!inp, ])
+suppressWarnings(dea(x[inp, ], y[inp, ], rts = "vrs", orientation = "in",
+                     xref = x[!inp, ], yref = y[!inp, ]))
 }
 }
 \keyword{datasets}

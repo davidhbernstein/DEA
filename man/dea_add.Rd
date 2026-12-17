@@ -114,6 +114,8 @@ identical(unname(a$efficient), unname(r$efficient))
 ## RAM is units invariant; the unweighted model is not.
 x2 <- x; x2[, 1] <- x2[, 1] * 1000
 max(abs(dea_add(x2, y, measure = "ram")$eff - dea_add(x, y, measure = "ram")$eff))
-max(abs(dea_add(x2, y, measure = "unweighted")$eff -
-        dea_add(x, y, measure = "unweighted")$eff))
+## dea_add() warns about the column spread here, which is the point being
+## shown, so the warning is silenced in this example only.
+suppressWarnings(max(abs(dea_add(x2, y, measure = "unweighted")$eff -
+                         dea_add(x, y, measure = "unweighted")$eff)))
 }
