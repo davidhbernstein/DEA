@@ -88,3 +88,20 @@ test_that("every argument the advice names exists where it is sent", {
               "dea_profit", "dea_cross", "dea_malmquist", "dea_nd"))
     expect_true(has(f, "..."), info = f)
 })
+
+test_that("an RTS translation never suggests a technology the function refuses", {
+  ## Issue 8, A5: dea_profit(RTS = "crs") used to advise rts = "crs", which
+  ## dea_profit() then refuses for its own reason.
+  w <- matrix(1, nrow(X), ncol(X))
+  r <- matrix(1, nrow(Y), ncol(Y))
+  m <- msg(dea_profit(X, Y, w, r, RTS = "crs"))
+  expect_match(m, 'does not offer rts = "crs"', fixed = TRUE)
+  expect_match(m, "unbounded", fixed = TRUE)
+  expect_match(m, 'rts = "vrs" or "nirs"', fixed = TRUE)
+  expect_no_match(m, 'write rts = "crs"', fixed = TRUE)
+  expect_match(msg(dea_profit(X, Y, w, r, RTS = "irs")), 'does not offer rts = "ndrs"',
+               fixed = TRUE)
+  expect_match(msg(dea_profit(X, Y, w, r, RTS = "vrs")), 'write rts = "vrs"', fixed = TRUE)
+  expect_match(msg(dea_sbm(X, Y, RTS = "fdh")), 'dea_sbm() does not offer rts = "fdh"',
+               fixed = TRUE)
+})

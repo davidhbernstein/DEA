@@ -72,6 +72,11 @@ inferred from the changelog.
   `dmu_ref` and `make_deadata()` columns, and so on. Tuning arguments with no
   counterpart say so. Any other unknown argument is still an error. Calls that
   ran before give the same results.
+* A translated `RTS =` never names a technology the function then refuses:
+  `dea_profit(RTS = "crs")` now says that constant and non-decreasing returns
+  are not offered because maximum profit over a cone is unbounded, and points
+  to `"vrs"` or `"nirs"`; `dea_sbm(RTS = "fdh")` lists the technologies it does
+  take.
 * An `rts` or `orientation` VALUE spelled as another package spells it
   (`"variable"`, `"constant"`, `"io"`, `"oo"`, `"output"`) is still an error, and
   the error now names the value to write.
