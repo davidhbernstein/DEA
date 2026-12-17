@@ -110,3 +110,11 @@ test_that("every model works when the reference set is a DIFFERENT SIZE", {
     expect_setequal(colnames(f$lambda), as.character(seq_len(nrow(ref$data))))
   }
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("a string in the `data` position is an error everywhere", {
+  d <- toy(n = 20, p = 1, q = 1)
+  expect_error(dea_rts(d$x, d$y, "out"), "not the string \"out\"")
+})

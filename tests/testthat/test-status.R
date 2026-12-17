@@ -489,3 +489,19 @@ test_that("the primal simplex recovers what no scaling mode does", {
   expect_true(all(m$status == 0L))
   expect_equal(m$eff[[28]], 1, tolerance = 1e-9)
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("unbounded programs are not reported as numerical failures", {
+  msgs <- character()
+  f <- withCallingHandlers(
+    dea(cbind(2), cbind(0), orientation = "out",
+        xref = cbind(c(1, 2, 3)), yref = cbind(c(1, 2, 3))),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning")
+    })
+  expect_true(any(grepl("UNBOUNDED", msgs)))
+  expect_false(any(grepl("FAILED NUMERICALLY", msgs)))
+  expect_true(is.na(f$eff))
+})

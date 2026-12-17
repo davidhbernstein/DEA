@@ -106,3 +106,44 @@ test_that("results agree with Benchmarking's recorded answers", {
   ok <- as.logical(s$feasible)
   expect_equal(unname(ours$eff[ok]), s$eff[ok], tolerance = 1e-7)
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("`efficient` does not depend on the units of the data", {
+  s <- dea_sim(50, p = 2, q = 2, returns = 0.8, seed = 1)
+  for (o in c("in", "out")) for (r in c("crs", "vrs")) {
+    a <- dea(s$x, s$y, rts = r, orientation = o)
+    b <- dea(s$x * 1000, s$y * 1000, rts = r, orientation = o)
+    expect_identical(unname(a$efficient), unname(b$efficient))
+  }
+})
+
+test_that("super-efficiency marks the efficient DMUs", {
+  s <- dea_sim(30, p = 1, q = 1, returns = 0.8, seed = 3)
+  for (r in c("crs", "vrs")) {
+    plain <- dea(s$x, s$y, rts = r, slack = FALSE)
+    sup <- suppressWarnings(dea(s$x, s$y, rts = r, super = TRUE))
+    expect_true(any(sup$efficient))
+    expect_identical(unname(sup$efficient), unname(plain$efficient))
+  }
+})
+
+test_that("FDH ties do not hide a dominating peer", {
+  f <- suppressWarnings(dea(c(1, 1, 2, 3), c(1, 2, 1, 3), rts = "fdh"))
+  ## DMU 1 uses the same input as DMU 2 and produces less.
+  expect_false(f$efficient[[1]])
+  expect_equal(f$slack_y[1, 1], 1)
+  expect_equal(unname(f$eff[1]), 1)
+})
+
+test_that("FDH reads a zero input as out of reach, not as 1e-12", {
+  xr <- cbind(c(1, 2, 3), c(1, 1, 2)); yr <- c(1, 2, 3)
+  f <- suppressWarnings(dea(cbind(2, 0), 1, rts = "fdh", xref = xr, yref = yr))
+  expect_true(is.na(f$eff))
+  expect_identical(f$status[[1]], 2L)
+  ## A peer that uses none of that input is still reachable.
+  xr2 <- cbind(c(1, 2, 3), c(0, 1, 2))
+  g <- suppressWarnings(dea(cbind(2, 0), 1, rts = "fdh", xref = xr2, yref = yr))
+  expect_equal(unname(g$eff), 0.5)
+})

@@ -92,3 +92,15 @@ test_that("an out-of-sample point outside the technology is NA, not a number", {
   self <- dea_sbm(ref$x, ref$y, rts = "vrs", orientation = "out")
   expect_true(all(is.finite(self$eff)))
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("an oriented SBM does not mark a dominated DMU efficient", {
+  b <- suppressWarnings(dea_sbm(cbind(c(2, 2, 4)), cbind(c(1, 2, 1)),
+                                rts = "vrs", orientation = "in"))
+  expect_false(b$efficient[[1]])
+  expect_true(b$efficient[[2]])
+  n <- suppressWarnings(dea_sbm(toy()$x, toy()$y, rts = "vrs"))
+  expect_identical(unname(n$efficient), unname(n$eff == 1))
+})

@@ -214,3 +214,17 @@ test_that("a fit with no interior maximum warns, and says why", {
                                   seed = 1, progress = FALSE))
   expect_true(all(r2$converged))
 })
+
+## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+## "Reliability".
+
+test_that("dea_reg(seed =) leaves the caller's random stream alone", {
+  s <- dea_sim(60, p = 2, q = 1, seed = 4)
+  f <- dea(s$x, s$y, orientation = "out", slack = FALSE)
+  set.seed(7); z <- rnorm(60)
+  set.seed(99); expected <- runif(1)
+  set.seed(99)
+  try(suppressWarnings(dea_reg(f, z = z, L1 = 20, L2 = 20, seed = 1,
+                               progress = FALSE)), silent = TRUE)
+  expect_identical(runif(1), expected)
+})
