@@ -32,7 +32,7 @@ prop_data <- function(n = 30, p = 2, q = 2, seed = 42) {
   ## Per-DMU side data for the estimators that need it: a bad output loosely
   ## tied to y, and a three-level category. Every transformation below carries
   ## z along with the rows of x and y, so it is permuted and duplicated with
-  ## them and never rescaled.
+  ## them. The units tests rescale z$bad as well; the category is a label.
   z  <- data.frame(bad = 0.2 + 0.5 * Y[, 1L] + stats::runif(n, 0, 0.3),
                    cat = rep(1:3, length.out = n))
   list(x = X, y = Y, z = z)
@@ -120,9 +120,17 @@ test_that("every units-invariant estimator is invariant to per-column rescaling"
   d <- prop_data()
   a <- c(3, 0.1); b <- c(7, 0.02)          ## deliberately extreme and unequal
   x2 <- sweep(d$x, 2L, a, "*"); y2 <- sweep(d$y, 2L, b, "*")
-  for (e in Filter(function(z) z$units, ESTIMATORS)) {
-    expect_equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(x2, y2, d$z)),
-                 tolerance = PROP_TOL, info = e$name)
+  ## The bad output is rescaled too, once up and once down. dea_weak() and
+  ## method = "input" use it linearly. method = "translate" turns it into
+  ## max(bad) + 1 - bad, which a rescaling changes by more than a factor; that
+  ## is a rescaled output plus a translation, and the one combination the
+  ## method allows (vrs, input-oriented) is invariant to both.
+  for (cb in c(40, 0.05)) {
+    z2 <- d$z; z2$bad <- d$z$bad * cb
+    for (e in Filter(function(z) z$units, ESTIMATORS)) {
+      expect_equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(x2, y2, z2)),
+                   tolerance = PROP_TOL, info = paste(e$name, "bad x", cb))
+    }
   }
 })
 
@@ -132,8 +140,9 @@ test_that("the units-dependent estimators really do depend on units", {
   ## gaining an invariance is as much a defect as silently losing one.
   d <- prop_data()
   x2 <- sweep(d$x, 2L, c(3, 0.1), "*"); y2 <- sweep(d$y, 2L, c(7, 0.02), "*")
+  z2 <- d$z; z2$bad <- d$z$bad * 40
   for (e in Filter(function(z) !z$units, ESTIMATORS)) {
-    expect_false(isTRUE(all.equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(x2, y2, d$z)),
+    expect_false(isTRUE(all.equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(x2, y2, z2)),
                                   tolerance = 1e-6)), info = e$name)
   }
 })
