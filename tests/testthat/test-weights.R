@@ -176,6 +176,20 @@ test_that("restriction constructors validate what they are given", {
                "one column per input")
   expect_warning(dea_cone(d$x, d$y, A = matrix(c(1, 1), 1, 2), rts = "crs"),
                  "1-dimensional subspace")
+  ## Issue 21, R7: a negative generator was blamed on `x` or `y`, or fitted
+  ## with a negative weight admitted when the transformed data stayed positive.
+  expect_error(dea_cone(d$x, d$y, A = matrix(c(1, -1), 1, 2), rts = "crs"),
+               "`A` has a negative entry in generator row\\(s\\) 1\\.")
+  expect_error(dea_cone(d$x, d$y, A = rbind(c(1, 0), c(1, -0.01)), rts = "crs"),
+               "row\\(s\\) 2\\..*admissible input weight")
+  expect_error(dea_cone(d$x, d$y, B = matrix(-1, 1, 1), rts = "crs"),
+               "`B` has a negative entry.*admissible output weight")
+  ## The ratio the message suggests is what it says it is.
+  f <- dea_cone(d$x, d$y, A = rbind(c(1, 0.5), c(1, 2)), rts = "crs",
+                multipliers = TRUE)
+  v <- f$v %*% rbind(c(1, 0.5), c(1, 2))   ## weights on the original inputs
+  ok <- v[, 1] > 1e-9
+  expect_true(all(v[ok, 2] / v[ok, 1] >= 0.5 - 1e-9 & v[ok, 2] / v[ok, 1] <= 2 + 1e-9))
   expect_equal(length(c(wr_bound("v", 1, lower = 1, upper = 2))$rows), 2L)
   expect_output(print(wr_ratio("v", 2, 1, lower = 1)), "v\\[2\\]/v\\[1\\] >= 1")
 })

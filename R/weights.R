@@ -389,6 +389,24 @@ dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
          ncol(M), ".", call. = FALSE)
   if (any(!is.finite(M)))
     stop("`", what, "` contains missing or non-finite values.", call. = FALSE)
+  ## Every generator is itself an admissible weight vector (alpha = e_i), so a
+  ## generator with a negative entry admits a negative weight. The cone-ratio
+  ## model of Charnes, Cooper, Wei and Huang (1989) keeps the weight cones in
+  ## the non-negative orthant. Before this check such an `A` reached dea() as
+  ## transformed data and was reported as "Negative values in `x` or `y`" when
+  ## those went negative, and was fitted, with a negative weight admitted,
+  ## when they did not.
+  if (any(M < 0)) {
+    neg <- which(rowSums(M < 0) > 0)
+    stop("`", what, "` has a negative entry in generator row(s) ",
+         paste(utils::head(neg, 5), collapse = ", "),
+         if (length(neg) > 5) ", ..." else "", ". Each row of `", what,
+         "` is an admissible ", side, " weight vector, so every entry must be ",
+         "zero or positive. To bound a ratio of two weights, give one ",
+         "non-negative generator per bound: rows c(1, 0.5) and c(1, 2) allow ",
+         "0.5 <= w2 / w1 <= 2. wr_ratio() with dea_wr() states the same ",
+         "restriction directly.", call. = FALSE)
+  }
   if (nrow(M) < k) {
     ## Fewer generators than dimensions is a cone with empty interior: every
     ## weight vector is forced onto a lower-dimensional face, which is legal
