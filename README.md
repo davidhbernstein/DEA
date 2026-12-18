@@ -3,6 +3,7 @@
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/davidhbernstein/DEA/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/davidhbernstein/DEA/actions/workflows/R-CMD-check.yaml)
 [![CRAN status](https://www.r-pkg.org/badges/version/DEA)](https://CRAN.R-project.org/package=DEA)
+[![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/DEA)](https://CRAN.R-project.org/package=DEA)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](https://cran.r-project.org/web/licenses/GPL-2)
 <!-- badges: end -->
 
