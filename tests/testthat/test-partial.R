@@ -130,3 +130,26 @@ test_that("arguments are validated and the methods run", {
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
   expect_s3_class(plot(f), "data.frame")
 })
+
+test_that("efficiency(type = 'score') puts partial frontiers on the input scale", {
+  ## Issue 21, R2: the method ignored `type`, so an output-oriented fit
+  ## returned phi (0.93 to 3.48 here, larger worse) as its "score".
+  s <- dea_sim(40, 2, 1, seed = 1)
+  for (est in c("orderm", "orderalpha")) {
+    f_in  <- if (est == "orderm") dea_orderm(s$x, s$y, m = 10) else
+               dea_orderalpha(s$x, s$y)
+    f_out <- if (est == "orderm") dea_orderm(s$x, s$y, m = 10, orientation = "out") else
+               dea_orderalpha(s$x, s$y, orientation = "out")
+    expect_identical(efficiency(f_in, type = "score"), f_in$eff, info = est)
+    expect_identical(efficiency(f_out, type = "score"), 1 / f_out$eff, info = est)
+    expect_identical(efficiency(f_in), f_in$eff, info = est)
+    expect_identical(efficiency(f_out), f_out$eff, info = est)
+    expect_lte(max(efficiency(f_out, type = "score"), na.rm = TRUE),
+               1 / min(f_out$eff, na.rm = TRUE), label = est)
+    expect_error(efficiency(f_out, type = "ratio"), "type")
+  }
+  ## Beyond the partial frontier the score passes 1, in either orientation.
+  f <- dea_orderm(s$x, s$y, m = 10, orientation = "out")
+  expect_true(any(efficiency(f, type = "score") > 1))
+  expect_true(any(efficiency(dea_orderm(s$x, s$y, m = 10), type = "score") > 1))
+})

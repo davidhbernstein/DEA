@@ -154,6 +154,11 @@ efficiency.dea <- function(object, type = c("natural", "score"), ...) {
            "type = \"natural\" and report beta, or refit with ",
            "direction = \"in\" / \"out\".", call. = FALSE)
     },
+    weak   = stop("type = \"score\" is not defined for a dea_weak() fit. Its ",
+                  "eff is beta, a directional distance in units of the ",
+                  "direction g (0 means efficient, larger is worse), and ",
+                  "there is no Farrell ratio it corresponds to. Use ",
+                  "type = \"natural\" and report beta.", call. = FALSE),
     object$eff)
 }
 

@@ -45,6 +45,12 @@ reference set can produce), \code{m} or \code{alpha}, and the data.
 \code{print()} counts the units beyond the partial frontier, \code{summary()}
 adds a table by DMU, and \code{plot()} draws the partial score against the FDH
 score.
+\code{efficiency(fit, type = "score")} returns \code{eff} for an input-oriented
+fit and \code{1 / eff} for an output-oriented one, so that larger is better in
+both, with 1 on the partial frontier; \code{type = "natural"}, the default,
+returns \code{eff} as it is. Unlike a radial score, the score can exceed 1:
+a unit beyond the partial frontier does better than the benchmark it is held
+to.
 }
 \details{
 \strong{Scores cross 1, by design.} A DMU can do better than the expected best
