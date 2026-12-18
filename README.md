@@ -172,9 +172,9 @@ to the other is in the data, and one that does not was in the solver.
 
 `DEA` is not `Benchmarking::dea()` or `rDEA::dea()`. All three packages export
 a function called `dea()`, with different arguments, so code written for one
-does not run in another. Arguments from those packages (`RTS =`,
-`ORIENTATION =`, `SLACK =`, `DUAL =`, `model =`, `maxslack =`) stop with an
-error that gives the spelling here.
+does not run in another. Arguments from those packages (`X =`, `Y =`,
+`RTS =`, `ORIENTATION =`, `SLACK =`, `DUAL =`, `XREF =`, `model =`,
+`maxslack =`, ...) stop with an error that gives the spelling here.
 
 | elsewhere | here |
 |---|---|
@@ -244,9 +244,12 @@ Efficiency scores are checked three ways, in the package's own test suite:
 
 * against **hand-worked answers** on a five-DMU example, so at least one check
   depends on no other package agreeing;
-* against **`Benchmarking`** for every radial technology and orientation, and
-  against **`DJL`** for all three slacks-based orientations — agreement to
-  around 1e-12, which is linear-programming tolerance;
+* against **`Benchmarking`** for every radial technology and orientation, the
+  directional distance function, the additive, price and multiplier models
+  and super-efficiency, and against **`DJL`** for all three slacks-based
+  orientations — agreement to around 1e-12, which is linear-programming
+  tolerance. Their answers are recorded in the tests, so the comparison runs
+  on every machine without either package installed;
 * against **`dea_sim()`'s closed-form truth**, which is the only check that
   catches a misunderstanding rather than a coding error. Two packages making
   the same mistake agree perfectly.
