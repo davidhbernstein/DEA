@@ -134,6 +134,11 @@ ce
 sum(ce$technical > 1 - 1e-9)      # technically efficient
 sum(ce$eff == 1)                  # AND allocatively efficient
 
+## Revenue efficiency, with prices on the three outputs.
+re <- dea_revenue(X, Y, r = c(3, 2.5, 1.8), rts = "crs")
+re
+all.equal(unname(re$eff), unname(re$technical * re$allocative))
+
 ## Profit efficiency needs prices on both sides, and variable returns.
 pe <- dea_profit(X, Y, w = c(1.4, 0.9, 2.1, 1.2, 1.0), r = c(3, 2.5, 1.8))
 all.equal(unname(pe$eff), unname(pe$technical + pe$allocative))

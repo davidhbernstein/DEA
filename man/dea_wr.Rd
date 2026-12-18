@@ -147,6 +147,10 @@ all(fit$eff <= free$eff + 1e-9)
 ## A floor under one weight, so no input can be valued at nothing.
 dea_wr(sim$x, sim$y, wr_bound("v", 1, lower = 0.05), rts = "crs")
 
+## Any linear restriction: here the first input's weight may not exceed the
+## second's (v1 - v2 <= 0).
+dea_wr(sim$x, sim$y, wr_linear(v = c(1, -1), type = "<="), rts = "crs")
+
 ## The cone-ratio model, as a transformation of the data.
 A <- rbind(c(1, 0.4), c(0.3, 1))
 dea_cone(sim$x, sim$y, A = A, rts = "crs")

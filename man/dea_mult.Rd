@@ -149,12 +149,8 @@ multiplicative efficiency and piecewise Cobb-Douglas envelopments.
 \seealso{\code{\link{dea_add}}, which is the same program on untransformed data,
 \code{\link{dea}}, \code{\link{dea_boot}}.}
 \examples{
-set.seed(3)
-n <- 40
-x <- matrix(runif(n * 2, 2, 10), n, 2,
-            dimnames = list(NULL, c("labour", "capital")))
-y <- matrix((x[, 1] * x[, 2])^0.4 * exp(-abs(rnorm(n, 0, 0.25))), n, 1,
-            dimnames = list(NULL, "output"))
+x <- as.matrix(charnes1981[, paste0("x", 1:5)])
+y <- as.matrix(charnes1981[, paste0("y", 1:3)])
 
 m <- dea_mult(x, y)
 m
