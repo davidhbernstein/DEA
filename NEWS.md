@@ -1,3 +1,51 @@
+# DEA 1.2.0 (development version, not yet on CRAN)
+
+Work toward 1.2.0, aimed at CRAN in April 2027. The version is 1.1.0.9000 until
+then.
+
+## Bug fixes
+
+* `efficiency(type = "score")` was backwards for two kinds of fit. On an
+  output-oriented `dea_orderm()` or `dea_orderalpha()` fit it returned phi, so
+  larger meant less efficient; it now returns `1 / eff`, as for a radial fit.
+  Partial-frontier scores can still exceed 1, for a unit beyond the order-m or
+  order-alpha frontier. On a `dea_weak()` fit it returned the directional
+  distance beta, where 0 is efficient; it now refuses, since beta has no
+  Farrell ratio to map onto.
+* `dea()`: a DMU that is its own peer and scores a rounding error from 1 now
+  scores exactly 1, is marked efficient, and lists only itself in `peers()`.
+  A weight of order 1e-8 on another DMU could push its score just above the
+  tolerance and mark it inefficient.
+* A reference DMU that uses no input at all is now refused, as one that
+  produces no output already was, and the error names it. It made every
+  input-oriented constant-returns score 0, and gave `NaN` or a solver error in
+  `dea_cost()`, `dea_wr()` and `dea_cross()`.
+* `dea_nd()` refuses a DMU whose discretionary inputs (or, output-oriented,
+  outputs) are all zero, instead of scoring it 0. `dea_cross()` with a
+  secondary goal and a single rater, and `dea_reg()` on a one-DMU fit, now say
+  what is wrong instead of stopping with an internal error.
+* `dea_cone()` names `A` or `B` when a negative generator makes the transformed
+  data negative, instead of reporting negative values in `x` or `y`.
+
+## Documentation
+
+* New vignette, "DEA for Benchmarking, rDEA and deaR users": the call here for
+  nine common tasks, and where the other packages report the same answer
+  differently.
+* Every exported function now appears in an example, and `?dea` lists every
+  component of its return value, including the multiplier weights `v`, `u`
+  and `u0` and the `dmu` and `ref` labels.
+
+## Testing
+
+* The tests now cover every estimator with property checks (units, row order,
+  duplicate DMUs, reference-set monotonicity) and an edge-case battery (zero,
+  constant and duplicate data, a single DMU, `NA`, `Inf` and negative values,
+  extreme column spreads), and pin cross-efficiency, non-discretionary inputs,
+  undesirable outputs and the cone-ratio model against deaR and Benchmarking.
+  Continuous integration now also checks the package on R 4.0.0, the oldest
+  version it declares.
+
 # DEA 1.1.0
 
 The first update on CRAN since 1.0.0 (September 2026). It collects the
