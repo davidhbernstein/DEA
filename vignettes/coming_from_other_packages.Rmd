@@ -128,8 +128,13 @@ the technology has an intercept. The sign of \(u_0\) is what encodes returns to
 scale: it is free under `"vrs"`, and its sign is restricted under `"nirs"` and
 `"ndrs"`. See `?multipliers` for the convention.
 
-**Coming from other packages.** The weights agree; the names and the sign of
-the intercept do not.
+**Coming from other packages.** Where a unit's optimal weights are unique,
+the packages agree on them; the names and the sign of the intercept differ.
+An efficient unit usually has many sets of optimal weights (see "Peer sets are
+not unique" in `?dea`), and two packages can return different sets that are
+equally correct. On `dea_sim(40, 2, 1, seed = 3)` under `"vrs"`,
+input-oriented, Benchmarking's `dea.dual()` matches `multipliers()` for 33 of
+the 40 units; the other 7 are all efficient and get other optimal weights.
 
 - **Benchmarking:** in `dea.dual()`, `u` holds the *input* weights and `v` the
   *output* weights, the reverse of the usual letters. `gamma` has two columns,
