@@ -62,6 +62,16 @@ dea_cross <- function(x, y, data = NULL,
   X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
   n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
 
+  ## The secondary goal is about the OTHER DMUs, and with a single rater there
+  ## are none: its objective row is all zeros, which lpSolveAPI rejected with
+  ## "Model has not been optimized" -- an error about the solver, not the data.
+  if (nr < 2L && secondary != "none") {
+    stop("secondary = \"", secondary, "\" chooses each rater's weights by their ",
+         "effect on the other DMUs, and the reference set has only one DMU, ",
+         "so there are none. Use secondary = \"none\", or score against a ",
+         "reference set of at least two DMUs.", call. = FALSE)
+  }
+
   ## The RATERS are the reference DMUs and the RATED are the evaluated ones.
   ## They coincide in ordinary use, and separating them is what lets a fixed
   ## panel of raters score newcomers.

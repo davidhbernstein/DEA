@@ -104,6 +104,23 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
          "orientation = \"in\", or dea_add(), which has no orientation.",
          call. = FALSE)
   }
+  ## The same hole one DMU at a time. A DMU whose discretionary inputs are all
+  ## zero has theta multiplying nothing, and the sweep returned theta = 0 for
+  ## it with status 0 and no warning. The output side gave NA with a generic
+  ## "unbounded" warning; refused here too, so both say what is wrong.
+  side <- if (identical(orientation, "in")) X[, !ndx, drop = FALSE] else
+    Y[, !ndy, drop = FALSE]
+  zero <- which(rowSums(side) <= 0)
+  if (length(zero)) {
+    what <- if (identical(orientation, "in")) "input" else "output"
+    stop("DMU(s) ", paste(utils::head(d$dmu[zero], 5), collapse = ", "),
+         if (length(zero) > 5) ", ..." else "",
+         " have zero in every discretionary ", what, ", so ",
+         if (what == "input") "theta" else "phi", " multiplies nothing and ",
+         "their score is undefined. Drop them, mark a different ", what,
+         " as discretionary, or use dea_add(), which has no orientation.",
+         call. = FALSE)
+  }
   if (!any(ndx) && !any(ndy)) {
     warning("Neither `nd_x` nor `nd_y` marks anything, so this is an ordinary ",
             "dea() fit. The result is identical; the extra class and the ",

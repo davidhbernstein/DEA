@@ -183,7 +183,10 @@ dea_reg <- function(object, z, data = NULL,
   ## An intercept is added unless the caller already supplied a constant
   ## column, because a truncated regression without one is a strong and almost
   ## always unintended restriction.
-  const <- apply(Z, 2L, function(v) stats::sd(v) < .Machine$double.eps^0.5)
+  ## One row has no spread at all: sd() is NA there, and `if (!any(NA))` was
+  ## the raw "missing value where TRUE/FALSE needed" a one-DMU fit stopped on.
+  const <- apply(Z, 2L, function(v) length(v) < 2L ||
+                   stats::sd(v) < .Machine$double.eps^0.5)
   if (!any(const)) Z <- cbind(`(Intercept)` = 1, Z)
   Z
 }
