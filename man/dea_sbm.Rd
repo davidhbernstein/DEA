@@ -70,7 +70,45 @@ substituting a small number, which would make the score depend on the number
 chosen. Use \code{\link{dea}}, whose radial score tolerates zeros, or
 \code{\link{dea_ddf}}, whose additive measure never divides by the data.
 }
+\section{The Russell measure}{
+The oriented Russell measure of Fare and Lovell (1978) is the oriented SBM, so
+it needs no function of its own. The input measure cuts each input by its own
+factor \eqn{\theta_i \le 1} and averages them,
+\eqn{\min\, (1/p)\sum_i \theta_i}{min (1/p) sum_i theta_i} subject to
+\eqn{\sum_j \lambda_j x_{ij} \le \theta_i x_{io}} and
+\eqn{\sum_j \lambda_j y_{rj} \ge y_{ro}}. Writing
+\eqn{\theta_i = 1 - s_i^-/x_{io}} turns this into the input-oriented SBM
+program, so
+\deqn{\mathrm{Russell}_I = \rho_I, \qquad \mathrm{Russell}_O = 1/\rho_O,}{Russell_I = rho_I,   Russell_O = 1 / rho_O,}
+where the output measure
+\eqn{\max\, (1/q)\sum_r \phi_r}{max (1/q) sum_r phi_r}, with
+\eqn{\phi_r = 1 + s_r^+/y_{ro} \ge 1}, is reported on the scale of
+\code{\link{dea}}'s output score rather than SBM's \eqn{(0, 1]}. Both identities
+are pinned in the tests to \code{npsf::tenonradial} and
+\code{deaR::model_nonradial}, which agree with \code{dea_sbm()} to
+\eqn{10^{-11}}. With a single input (output) the input (output) measure is also
+the radial score.
+
+The factors themselves come from the slacks:
+\code{1 - slacks(fit)[, "sx_x1"] / x[, 1]} is \eqn{\theta_1} at one optimum. They
+need not be unique, so other software can report different factors with the
+same average.
+
+Two further points. \pkg{npsf} accepts a zero input (its help speaks of
+reducing each positive input), while \code{dea_sbm()} refuses zeros, for the
+reason under Zeros above. And the non-oriented, or graph, Russell measure is a
+nonlinear program that \code{dea_sbm()} does not solve; its linear version, the enhanced Russell measure of Pastor,
+Ruiz and Sirvent (1999), is the non-oriented SBM computed with
+\code{orientation = "none"}.
+}
 \references{
+Fare, R. and Lovell, C. A. K. (1978). Measuring the technical efficiency of
+production. \emph{Journal of Economic Theory} 19, 150--162.
+
+Pastor, J. T., Ruiz, J. L. and Sirvent, I. (1999). An enhanced DEA Russell
+graph efficiency measure. \emph{European Journal of Operational Research} 115,
+596--607.
+
 Tone, K. (2001). A slacks-based measure of efficiency in data envelopment
 analysis. \emph{European Journal of Operational Research} 130, 498--509.
 }
