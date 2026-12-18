@@ -72,7 +72,7 @@ dea_reg <- function(object, z, data = NULL,
          "disposal the relevant resampling scheme is a different one and is ",
          "not implemented here.", call. = FALSE)
   if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1)
-    stop("`alpha` must be one number in (0, 1).", call. = FALSE)
+    stop("`alpha` must be in (0, 1).", call. = FALSE)
   ## Checked here because a zero once reached the procedure: L2 = 0 reported
   ## that every replication "failed to converge" when there were none, and
   ## L1 = 0 failed inside the bias correction with no hint of the cause.

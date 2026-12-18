@@ -299,7 +299,7 @@ dea_sim <- function(n, p = 1L, q = 1L,
   ## construction is meant to prevent it; this is here so that a silent
   ## reduction is impossible rather than merely unlikely.
   if (m > 1L && min(stats::dist(A)) < 1e-8) {
-    stop("the facet construction produced coincident normals at m = ", m,
+    stop("The facet construction produced coincident normals at m = ", m,
          ", p = ", p, ", so the design would have fewer facets than ",
          "requested. Pick a different `frontier_par`.", call. = FALSE)
   }
