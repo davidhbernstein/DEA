@@ -239,8 +239,8 @@ dea <- function(x, y, data = NULL,
     ## 960-fit sweep has DMUs at 1 - 8.8e-7 and 1 + 9.6e-7 that both programs
     ## agree on, and each of those puts NO weight on itself.
     ##
-    ## Only the SCORE is snapped, and only after stage two (see the end of this
-    ## function). Snapping theta before stage two moved that program's right-
+    ## The score and the lambda row are snapped, and only after stage two (see
+    ## the end of this function). Snapping theta before stage two moved that program's right-
     ## hand side for every efficient DMU, and with it slacks of order 1e-6 --
     ## enough to flip `efficient` for DMU 108 of seed 12 (B2's knife edge).
     if (own && r$status %in% c(0L, 1L) &&
@@ -305,7 +305,22 @@ dea <- function(x, y, data = NULL,
       if (peers && !any(is.na(z$lambda))) L[o, ] <- z$lambda
     }
   }
+  ## The vertex is lambda = e_o, so the weights are snapped with the score:
+  ## otherwise peers() still lists the 2.3e-8 on DMU 17 (above its 1e-8
+  ## threshold) and peers(count = TRUE) credits DMU 17 with a referrer.
+  ## Not where stage two left slack that dea() will report (above TOL_SLACK
+  ## in these, the solver's, units): there stage two's lambda is the one that
+  ## produces that slack, and e_o would contradict it, since the slack at e_o
+  ## is zero. 9 of the 28,146 snapped rows in the 960-fit sweep are such
+  ## DMUs (score 1, slack of 1e-8 to 2e-6, not efficient); whether that slack
+  ## is real is B2's question.
   eff[vertex] <- 1
+  suml[vertex] <- 1
+  if (peers) for (o in which(vertex)) {
+    if (!is.null(sx) && (any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
+                         any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) next
+    L[o, ] <- 0; L[o, o] <- 1
+  }
   list(eff = eff, lambda = L, sx = sx, sy = sy, status = st, sum_lambda = suml)
 }
 
