@@ -194,12 +194,51 @@ dea <- function(x, y, data = NULL,
 ## edit the same file; it can move there once both are in.
 .TOL_SELF_PEER <- 1e-6
 
+## THE DOMINATION SCREEN (B3). Indices of the rows of (X, Y) that no other row
+## dominates, i.e. that no other DMU matches or beats in every input and every
+## output while beating it in at least one. Identical rows do not dominate
+## each other, so both stay.
+##
+## Dropping a dominated reference column j cannot change any optimum of the
+## radial or slack programs. If DMU k dominates j, moving j's weight in any
+## feasible lambda onto k keeps every row feasible (k uses no more of each
+## input and makes no less of each output) and leaves sum(lambda) alone, so
+## each returns-to-scale row survives too; the radial objective does not see
+## lambda, and the slack objective can only rise. So both programs have an
+## optimum without column j, and the same optimal value with or without it.
+## Non-discretionary rows are rows like any other here.
+##
+## What the screen cannot keep is the simplex's path. With fewer columns
+## lpSolve reaches the same optimum from a different basis, so values agree to
+## solver tolerance rather than to the last bit. Measured on the B2 grid
+## (dea_sim, p + q from 2 to 8, crs, vrs, nirs and ndrs, both orientations,
+## n = 100 and 200, 480 fits): `efficient`, `status` and every peer set are
+## identical, scores differ by at most 4e-11, slacks by 9e-9 and lambda by
+## 5e-8. test-screen.R pins those.
+##
+## Sorted by row sum first (a dominator's sum is strictly larger), so each row
+## is compared only with the rows before it: n^2 / 2 comparisons, about 0.3 s
+## at n = 2000 against the 10 to 40 s the programs take.
+.dea_screen <- function(X, Y) {
+  n <- nrow(X)
+  A <- cbind(-X, Y)                 # dominance is "at least as large" in all of A
+  ord <- order(-rowSums(A))
+  As <- A[ord, , drop = FALSE]
+  dom <- logical(n)
+  for (i in seq_len(n)[-1L]) {
+    a <- As[i, ]
+    B <- As[seq_len(i - 1L), , drop = FALSE]
+    ge <- rowSums(B >= rep(a, each = nrow(B))) == ncol(A)
+    if (any(ge & rowSums(B > rep(a, each = nrow(B))) > 0L)) dom[i] <- TRUE
+  }
+  sort(ord[!dom])
+}
+
 .dea_radial <- function(Xs, Ys, XRs, YRs, rts, orientation, super, slack,
                         peers, n, nr, p, q, nd = NULL) {
   fixed <- if (is.null(nd)) NULL else
     if (identical(orientation, "in")) nd$x else nd$y
   if (!is.null(fixed) && !any(fixed)) fixed <- NULL
-  B   <- .lp_radial_build(XRs, YRs, rts, orientation)
   eff <- numeric(n); st <- integer(n)
   L   <- if (peers) matrix(0, n, nr) else NULL
   suml <- numeric(n)
@@ -209,6 +248,19 @@ dea <- function(x, y, data = NULL,
   ## Where DMU o is column o of its own reference set; see the snap below.
   own <- !super && identical(Xs, XRs) && identical(Ys, YRs)
   vertex <- logical(n)
+  ## THE DOMINATION SCREEN (B3). A reference column that another column
+  ## dominates is dropped before either program is built; see .dea_screen()
+  ## for why that cannot change an answer. Not under super-efficiency, where a
+  ## DMU dropped from the reference set is one that super = TRUE must be able
+  ## to exclude by its own index. `keep` indexes the columns that stay and
+  ## `col[o]` is DMU o's own column among them on a self-referenced fit (NA for
+  ## a dropped DMU, which is then scored against a set it is not in, but that
+  ## holds its dominator). The lambda matrix keeps all nr columns, with zeros
+  ## for the dropped ones.
+  keep <- if (super) seq_len(nr) else .dea_screen(XRs, YRs)
+  col  <- if (own) match(seq_len(n), keep) else rep(NA_integer_, n)
+  if (length(keep) < nr) { XRs <- XRs[keep, , drop = FALSE]; YRs <- YRs[keep, , drop = FALSE] }
+  B   <- .lp_radial_build(XRs, YRs, rts, orientation)
 
   for (o in seq_len(n)) {
     ## Three stages, all in .lp_radial_solve(): the reused object, then a fresh
@@ -247,13 +299,15 @@ dea <- function(x, y, data = NULL,
     ## 1.1.0 slack of 2.3e-6 is one of the solver's spurious ones (its
     ## renormalised peers sit 2.9e-4 outside the DMU in one output), and B2
     ## reports it efficient.
-    if (own && r$status %in% c(0L, 1L) &&
-        abs(r$eff - 1) < .TOL_SELF_PEER && r$lambda[o] > 1 - .TOL_SELF_PEER) {
+    if (own && !is.na(col[o]) && r$status %in% c(0L, 1L) &&
+        abs(r$eff - 1) < .TOL_SELF_PEER && r$lambda[col[o]] > 1 - .TOL_SELF_PEER) {
       vertex[o] <- TRUE
     }
     eff[o] <- r$eff; st[o] <- r$status
     suml[o] <- if (all(is.na(r$lambda))) NA_real_ else sum(r$lambda)
-    if (peers) L[o, ] <- r$lambda
+    if (peers) {
+      if (anyNA(r$lambda)) L[o, ] <- NA_real_ else L[o, keep] <- r$lambda
+    }
   }
 
   ## Stage two runs from the RADIAL projection, so it needs stage one's theta.
@@ -316,9 +370,9 @@ dea <- function(x, y, data = NULL,
       ## fits) the same holds for the 8 that gain it, DMU 108 of seed 12 among
       ## them, and none loses it.
       z <- .lp_slack_solve(S, XRs, YRs, rts, rhs_x, rhs_y,
-                           exclude = if (vertex[o]) o)
+                           exclude = if (vertex[o]) col[o])
       if (vertex[o] && z$status == 2L) {
-        z <- list(status = 0L, lambda = replace(numeric(nrow(XRs)), o, 1),
+        z <- list(status = 0L, lambda = replace(numeric(nrow(XRs)), col[o], 1),
                   sx = numeric(p), sy = numeric(q))
       }
       ## RETRY ON A FRESH LP. The single object is reused across all n DMUs and
@@ -350,7 +404,7 @@ dea <- function(x, y, data = NULL,
       sx[o, ] <- z$sx; sy[o, ] <- z$sy
       ## Stage two's lambda is the one that survives a Pareto-Koopmans
       ## projection, so it replaces stage one's where both exist.
-      if (peers && !any(is.na(z$lambda))) L[o, ] <- z$lambda
+      if (peers && !any(is.na(z$lambda))) { L[o, ] <- 0; L[o, keep] <- z$lambda }
     }
   }
   ## The vertex is lambda = e_o, so the weights are snapped with the score:
