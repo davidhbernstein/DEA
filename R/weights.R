@@ -53,8 +53,8 @@ wr_bound <- function(on = c("v", "u"), index, lower = NA, upper = NA) {
   if (is.na(lower) && is.na(upper))
     stop("wr_bound() needs at least one of `lower` and `upper`.", call. = FALSE)
   if (!is.na(lower) && !is.na(upper) && lower > upper)
-    stop("wr_bound(): lower = ", lower, " is above upper = ", upper, ".",
-         call. = FALSE)
+    stop("wr_bound(): lower = ", lower, " is above upper = ", upper,
+         ". Swap them.", call. = FALSE)
   out <- list()
   side <- function(coef, type, rhs, lab)
     .wr_new(v = if (on == "v") coef else NULL,
@@ -79,14 +79,14 @@ wr_ratio <- function(on = c("v", "u"), numerator, denominator,
   numerator <- .wr_index(numerator, "numerator")
   denominator <- .wr_index(denominator, "denominator")
   if (numerator == denominator)
-    stop("wr_ratio(): numerator and denominator are the same index (",
-         numerator, "), so the ratio is 1 whatever the weights are.",
-         call. = FALSE)
+    stop("wr_ratio(): `numerator` and `denominator` are the same index (",
+         numerator, "), so the ratio is 1 whatever the weights are. Give ",
+         "two different indices.", call. = FALSE)
   if (is.na(lower) && is.na(upper))
     stop("wr_ratio() needs at least one of `lower` and `upper`.", call. = FALSE)
   if (!is.na(lower) && !is.na(upper) && lower > upper)
-    stop("wr_ratio(): lower = ", lower, " is above upper = ", upper, ".",
-         call. = FALSE)
+    stop("wr_ratio(): lower = ", lower, " is above upper = ", upper,
+         ". Swap them.", call. = FALSE)
   side <- function(coef, lab)
     .wr_new(v = if (on == "v") coef else NULL,
             u = if (on == "u") coef else NULL, type = "<=", rhs = 0, label = lab)
@@ -135,7 +135,8 @@ c.dea_restriction <- function(...) {
   ok <- vapply(parts, inherits, logical(1), "dea_restriction")
   if (!all(ok))
     stop("Weight restrictions combine only with other weight restrictions; ",
-         "element ", which(!ok)[1L], " is a ", class(parts[!ok][[1L]])[1L], ".",
+         "element ", which(!ok)[1L], " is a ", class(parts[!ok][[1L]])[1L],
+         ". Build each part with wr_bound(), wr_ratio() or wr_linear().",
          call. = FALSE)
   structure(list(rows = do.call(c, lapply(parts, `[[`, "rows"))),
             class = "dea_restriction")
@@ -166,7 +167,8 @@ print.dea_restriction <- function(x, ...) {
   }
   if (any(rowSums(abs(mat)) == 0))
     stop("Restriction ", which(rowSums(abs(mat)) == 0)[1L],
-         " has no non-zero coefficient on any weight.", call. = FALSE)
+         " has no non-zero coefficient on any weight. Give it at least one, ",
+         "or drop it.", call. = FALSE)
   mat <- sweep(mat, 2L, c(sx, sy), "/")
   list(mat = mat, type = type, rhs = rhs,
        label = vapply(rs$rows, `[[`, character(1), "label"))
@@ -180,7 +182,9 @@ print.dea_restriction <- function(x, ...) {
       for (m in seq_len(nrow(z))) {
         i <- z[m, 1L]
         if (i > n) stop("A restriction refers to ", what, "[", i, "] but there ",
-                        "are only ", n, ".", call. = FALSE)
+                        "are only ", n, " (one per ",
+                        if (what == "v") "input" else "output",
+                        "). Use an index in 1:", n, ".", call. = FALSE)
         row[off + i] <<- row[off + i] + z[m, 2L]
       }
     } else {
@@ -191,7 +195,10 @@ print.dea_restriction <- function(x, ...) {
       ## are (index, coefficient) rows of a matrix, and only that.
       if (length(z) != n)
         stop("A restriction gives ", length(z), " coefficient(s) on ", what,
-             " but there are ", n, ".", call. = FALSE)
+             " but there are ", n, " (one per ",
+             if (what == "v") "input" else "output", "). Give exactly ", n,
+             ", or a two-column matrix of (index, coefficient) rows.",
+             call. = FALSE)
       row[off + seq_len(n)] <<- row[off + seq_len(n)] + z
     }
     invisible(NULL)

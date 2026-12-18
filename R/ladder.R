@@ -77,7 +77,8 @@ dea_ladder <- function(object, dmu, max_steps = NULL, threshold = 1e-8) {
   o <- .ladder_which(dmu, object$dmu)
   if (!is.finite(object$eff[o])) {
     stop("DMU \"", object$dmu[o], "\" was not solved in this fit (status ",
-         object$status[o], "), so there is no score to audit.", call. = FALSE)
+         object$status[o], "), so there is no score to audit. Pick another ",
+         "`dmu`.", call. = FALSE)
   }
 
   X <- object$x; Y <- object$y

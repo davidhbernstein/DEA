@@ -446,9 +446,9 @@ dea <- function(x, y, data = NULL,
     XR <- .dea_matrix(xref, dataref, "xref")
     YR <- .dea_matrix(yref, dataref, "yref")
     if (ncol(XR) != ncol(X) || ncol(YR) != ncol(Y)) {
-      stop("The reference set has ", ncol(XR), " inputs and ", ncol(YR),
-           " outputs, but the evaluated set has ", ncol(X), " and ", ncol(Y),
-           ". They must describe the same variables in the same order.",
+      stop("`xref` and `yref` have ", ncol(XR), " input(s) and ", ncol(YR),
+           " output(s), but `x` and `y` have ", ncol(X), " and ", ncol(Y),
+           ". Give the reference set the same variables in the same order.",
            call. = FALSE)
     }
     ## Columns are matched by name when both sides are named after the same

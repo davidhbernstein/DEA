@@ -135,7 +135,8 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
   }
 
   if (!length(rows))
-    stop("No period pair had a DMU observed in both periods.", call. = FALSE)
+    stop("No period pair had a DMU observed in both periods. Check that `id` ",
+         "gives each DMU the same label in every period.", call. = FALSE)
 
   tab <- do.call(rbind, rows)
   if (!scale_decomposition) { tab$purech <- NULL; tab$scalech <- NULL }

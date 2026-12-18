@@ -216,7 +216,7 @@ dea_ddf <- function(x, y, data = NULL,
                 dimnames = list(NULL, names(direction)))
   } else {
     stop("`direction` must be one of \"both\", \"in\", \"out\", \"unit\", ",
-         "\"mean\", or a numeric vector/matrix.", call. = FALSE)
+         "\"mean\", \"range\", or a numeric vector/matrix.", call. = FALSE)
   }
   if (!is.character(direction))
     G <- .align_by_name(G, c(colnames(X), colnames(Y)), "direction",
