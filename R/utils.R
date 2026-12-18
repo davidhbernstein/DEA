@@ -130,6 +130,12 @@
          "missing-data theory: drop or impute those rows before calling.",
          call. = FALSE)
   }
+  ## A zero-column matrix (df[, character(0)], or x[, 0]) used to fail below
+  ## with R's own "length of 'dimnames' [2] not equal to array extent".
+  if (!ncol(m)) {
+    stop("`", what, "` has no columns. Give at least one variable.",
+         call. = FALSE)
+  }
   if (is.null(colnames(m))) {
     colnames(m) <- paste0(what, seq_len(ncol(m)))
   }
