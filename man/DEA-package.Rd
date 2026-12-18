@@ -13,6 +13,9 @@ result object:
   \item{\code{\link{dea_sbm}}}{the slacks-based measure of Tone (2001).}
   \item{\code{\link{dea_ddf}}}{the directional distance function of Chambers,
   Chung and Fare (1996), which handles zero and negative data.}
+  \item{\code{\link{dea_hyperbolic}}}{the hyperbolic graph measure of Fare,
+  Grosskopf and Lovell (1985), inputs and outputs scaled together, under
+  constant returns.}
   \item{\code{\link{dea_add}}}{the additive model of Charnes et al. (1985),
   unweighted or as the Range Adjusted Measure.}
   \item{\code{\link{dea_rts}}}{scale efficiency and the returns-to-scale

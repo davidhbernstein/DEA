@@ -48,7 +48,9 @@
 
 .dea_orient_advice <- function(v, fun, has) {
   o <- .dea_spelling(v, .DEA_ORIENT_SPELLINGS)
-  both <- is.character(v) && length(v) == 1L && .dea_norm(v) %in% c("inout", "graph", "3", "dir")
+  graph <- is.character(v) && length(v) == 1L && identical(.dea_norm(v), "graph")
+  if (graph) return(.dea_graph_advice(fun))
+  both <- is.character(v) && length(v) == 1L && .dea_norm(v) %in% c("inout", "3", "dir")
   if (both) {
     return("A simultaneous input-output direction is the directional distance function: dea_ddf(x, y, direction = \"both\").")
   }
@@ -58,6 +60,19 @@
   }
   if (fun == "dea_ddf") return("dea_ddf() sets it through direction = \"in\", \"out\" or \"both\".")
   sprintf("%s() has no orientation; remove it.", fun)
+}
+
+## Benchmarking's ORIENTATION = "graph" is the hyperbolic graph measure, not a
+## directional distance: point there first, and to dea_ddf() for the other
+## technologies.
+.dea_graph_advice <- function(fun) {
+  if (identical(fun, "dea_hyperbolic")) {
+    return("dea_hyperbolic() is the graph measure already; remove it.")
+  }
+  paste0("Benchmarking's graph orientation is the hyperbolic measure, ",
+         "dea_hyperbolic(x, y), under rts = \"crs\". Under other returns to ",
+         "scale, a simultaneous input-output direction is dea_ddf(x, y, ",
+         "direction = \"both\").")
 }
 
 .dea_rename <- function(to, fun, has, where) {
@@ -198,7 +213,13 @@
 .dea_value_hint <- function(arg, choices, what) {
   if (!is.character(arg) || length(arg) != 1L) return("")
   if (what == "orientation") {
-    if (.dea_norm(arg) %in% c("inout", "graph", "dir")) {
+    if (identical(.dea_norm(arg), "graph")) {
+      return(paste0(" Benchmarking's graph orientation is the hyperbolic ",
+                    "measure, dea_hyperbolic(x, y), under rts = \"crs\"; under ",
+                    "other returns to scale, a simultaneous input-output ",
+                    "direction is dea_ddf(x, y, direction = \"both\")."))
+    }
+    if (.dea_norm(arg) %in% c("inout", "dir")) {
       return(" A simultaneous input-output direction is dea_ddf(x, y, direction = \"both\").")
     }
     o <- .dea_spelling(arg, .DEA_ORIENT_SPELLINGS)
