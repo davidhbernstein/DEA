@@ -29,12 +29,19 @@ prop_data <- function(n = 30, p = 2, q = 2, seed = 42) {
   D  <- D / sqrt(rowSums(D^2))
   Y  <- D * (fx * exp(-stats::rexp(n, 1 / 0.3)))
   colnames(Y) <- paste0("y", seq_len(q))
-  list(x = X, y = Y)
+  ## Per-DMU side data for the estimators that need it: a bad output loosely
+  ## tied to y, and a three-level category. Every transformation below carries
+  ## z along with the rows of x and y, so it is permuted and duplicated with
+  ## them. The units tests rescale z$bad as well; the category is a label.
+  z  <- data.frame(bad = 0.2 + 0.5 * Y[, 1L] + stats::runif(n, 0, 0.3),
+                   cat = rep(1:3, length.out = n))
+  list(x = X, y = Y, z = z)
 }
 
-## Each estimator as a bare function of (x, y) returning one number per DMU.
+## Each estimator as a bare function of (x, y, z) returning one number per DMU.
 ##
 ##   units    is it invariant to rescaling each column separately?
+##   dup      is it invariant to adding a copy of a DMU? (default TRUE)
 ##
 ## `units = FALSE` entries are NOT failures -- the unweighted additive model is
 ## defined in the caller's units on purpose (see R/additive.R), and a DDF with a
@@ -43,33 +50,66 @@ prop_data <- function(n = 30, p = 2, q = 2, seed = 42) {
 ## visible rather than an estimator quietly going untested.
 ESTIMATORS <- list(
   list(name = "radial crs in",  units = TRUE,
-       f = function(x, y) dea(x, y, rts = "crs", orientation = "in",  slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "crs", orientation = "in",  slack = FALSE, peers = FALSE)$eff),
   list(name = "radial crs out", units = TRUE,
-       f = function(x, y) dea(x, y, rts = "crs", orientation = "out", slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "crs", orientation = "out", slack = FALSE, peers = FALSE)$eff),
   list(name = "radial vrs in",  units = TRUE,
-       f = function(x, y) dea(x, y, rts = "vrs", orientation = "in",  slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "vrs", orientation = "in",  slack = FALSE, peers = FALSE)$eff),
   list(name = "radial vrs out", units = TRUE,
-       f = function(x, y) dea(x, y, rts = "vrs", orientation = "out", slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "vrs", orientation = "out", slack = FALSE, peers = FALSE)$eff),
   list(name = "radial nirs in", units = TRUE,
-       f = function(x, y) dea(x, y, rts = "nirs", orientation = "in", slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "nirs", orientation = "in", slack = FALSE, peers = FALSE)$eff),
   list(name = "radial ndrs in", units = TRUE,
-       f = function(x, y) dea(x, y, rts = "ndrs", orientation = "in", slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "ndrs", orientation = "in", slack = FALSE, peers = FALSE)$eff),
   list(name = "radial fdh in",  units = TRUE,
-       f = function(x, y) dea(x, y, rts = "fdh", orientation = "in",  slack = FALSE, peers = FALSE)$eff),
+       f = function(x, y, z) dea(x, y, rts = "fdh", orientation = "in",  slack = FALSE, peers = FALSE)$eff),
   list(name = "sbm vrs in",     units = TRUE,
-       f = function(x, y) dea_sbm(x, y, rts = "vrs", orientation = "in",   peers = FALSE)$eff),
+       f = function(x, y, z) dea_sbm(x, y, rts = "vrs", orientation = "in",   peers = FALSE)$eff),
   list(name = "sbm vrs none",   units = TRUE,
-       f = function(x, y) dea_sbm(x, y, rts = "vrs", orientation = "none", peers = FALSE)$eff),
+       f = function(x, y, z) dea_sbm(x, y, rts = "vrs", orientation = "none", peers = FALSE)$eff),
   list(name = "ddf vrs both",   units = TRUE,
-       f = function(x, y) dea_ddf(x, y, direction = "both", rts = "vrs", peers = FALSE)$beta),
+       f = function(x, y, z) dea_ddf(x, y, direction = "both", rts = "vrs", peers = FALSE)$beta),
   list(name = "ddf vrs unit",   units = FALSE,
-       f = function(x, y) dea_ddf(x, y, direction = "unit", rts = "vrs", peers = FALSE)$beta),
+       f = function(x, y, z) dea_ddf(x, y, direction = "unit", rts = "vrs", peers = FALSE)$beta),
   list(name = "additive ram",   units = TRUE,
-       f = function(x, y) dea_add(x, y, measure = "ram", rts = "vrs", peers = FALSE)$eff),
+       f = function(x, y, z) dea_add(x, y, measure = "ram", rts = "vrs", peers = FALSE)$eff),
   list(name = "additive mip",   units = TRUE,
-       f = function(x, y) dea_add(x, y, measure = "mip", rts = "vrs", peers = FALSE)$eff),
+       f = function(x, y, z) dea_add(x, y, measure = "mip", rts = "vrs", peers = FALSE)$eff),
   list(name = "additive unweighted", units = FALSE,
-       f = function(x, y) dea_add(x, y, measure = "unweighted", rts = "vrs", peers = FALSE)$eff)
+       f = function(x, y, z) dea_add(x, y, measure = "unweighted", rts = "vrs", peers = FALSE)$eff),
+  ## Weight restrictions are statements about multipliers, and multipliers are
+  ## in the data's units: v1 <= 2 v2 means something else once x1 is in grams.
+  ## So a restriction that binds is units-DEPENDENT, and one that does not
+  ## (the identity cone) leaves the radial score, and its invariance, intact.
+  list(name = "cone binding",   units = FALSE,
+       f = function(x, y, z) dea_cone(x, y, A = rbind(c(1, 0.5), c(0.5, 1)), rts = "vrs")$eff),
+  list(name = "cone identity",  units = TRUE,
+       f = function(x, y, z) dea_cone(x, y, A = diag(2), rts = "vrs")$eff),
+  list(name = "wr ratio",       units = FALSE,
+       f = function(x, y, z) dea_wr(x, y, restrictions = wr_ratio("v", 1, 2, lower = 0.5, upper = 2),
+                                    rts = "vrs")$eff),
+  list(name = "nd x2",          units = TRUE,
+       f = function(x, y, z) dea_nd(x, y, nd_x = 2, rts = "vrs", slack = FALSE, peers = FALSE)$eff),
+  list(name = "categorical",    units = TRUE,
+       f = function(x, y, z) suppressWarnings(
+         dea_categorical(x, y, category = z$cat, rts = "vrs", slack = FALSE, peers = FALSE)$eff)),
+  list(name = "undesirable input", units = TRUE,
+       f = function(x, y, z) dea_undesirable(x, y, bad = z$bad, method = "input")$eff),
+  list(name = "undesirable translate", units = TRUE,
+       f = function(x, y, z) dea_undesirable(x, y, bad = z$bad, method = "translate")$eff),
+  list(name = "weak kuosmanen", units = TRUE,
+       f = function(x, y, z) dea_weak(x, y, bad = z$bad, peers = FALSE)$eff),
+  list(name = "weak fare",      units = TRUE,
+       f = function(x, y, z) dea_weak(x, y, bad = z$bad, technology = "fare", peers = FALSE)$eff),
+  list(name = "multiplicative", units = TRUE,
+       f = function(x, y, z) dea_mult(x, y, peers = FALSE)$eff),
+  ## The partial frontiers are expectations / quantiles over the EMPIRICAL
+  ## distribution of the reference units, and a copy of a unit changes that
+  ## distribution. So duplication invariance is not a property of the model.
+  list(name = "order-m",        units = TRUE, dup = FALSE,
+       f = function(x, y, z) dea_orderm(x, y, m = 10)$eff),
+  list(name = "order-alpha",    units = TRUE, dup = FALSE,
+       f = function(x, y, z) dea_orderalpha(x, y, alpha = 0.9)$eff)
 )
 
 ## Solver tolerance. These are exact mathematical identities; what is being
@@ -80,9 +120,17 @@ test_that("every units-invariant estimator is invariant to per-column rescaling"
   d <- prop_data()
   a <- c(3, 0.1); b <- c(7, 0.02)          ## deliberately extreme and unequal
   x2 <- sweep(d$x, 2L, a, "*"); y2 <- sweep(d$y, 2L, b, "*")
-  for (e in Filter(function(z) z$units, ESTIMATORS)) {
-    expect_equal(unname(e$f(d$x, d$y)), unname(e$f(x2, y2)),
-                 tolerance = PROP_TOL, info = e$name)
+  ## The bad output is rescaled too, once up and once down. dea_weak() and
+  ## method = "input" use it linearly. method = "translate" turns it into
+  ## max(bad) + 1 - bad, which a rescaling changes by more than a factor; that
+  ## is a rescaled output plus a translation, and the one combination the
+  ## method allows (vrs, input-oriented) is invariant to both.
+  for (cb in c(40, 0.05)) {
+    z2 <- d$z; z2$bad <- d$z$bad * cb
+    for (e in Filter(function(z) z$units, ESTIMATORS)) {
+      expect_equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(x2, y2, z2)),
+                   tolerance = PROP_TOL, info = paste(e$name, "bad x", cb))
+    }
   }
 })
 
@@ -92,8 +140,9 @@ test_that("the units-dependent estimators really do depend on units", {
   ## gaining an invariance is as much a defect as silently losing one.
   d <- prop_data()
   x2 <- sweep(d$x, 2L, c(3, 0.1), "*"); y2 <- sweep(d$y, 2L, c(7, 0.02), "*")
+  z2 <- d$z; z2$bad <- d$z$bad * 40
   for (e in Filter(function(z) !z$units, ESTIMATORS)) {
-    expect_false(isTRUE(all.equal(unname(e$f(d$x, d$y)), unname(e$f(x2, y2)),
+    expect_false(isTRUE(all.equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(x2, y2, z2)),
                                   tolerance = 1e-6)), info = e$name)
   }
 })
@@ -107,7 +156,7 @@ test_that("every estimator is invariant to the order of the rows", {
   set.seed(11); perm <- sample(n)
   xp <- d$x[perm, , drop = FALSE]; yp <- d$y[perm, , drop = FALSE]
   for (e in ESTIMATORS) {
-    expect_equal(unname(e$f(d$x, d$y))[perm], unname(e$f(xp, yp)),
+    expect_equal(unname(e$f(d$x, d$y, d$z))[perm], unname(e$f(xp, yp, d$z[perm, , drop = FALSE])),
                  tolerance = PROP_TOL, info = e$name)
   }
 })
@@ -121,11 +170,12 @@ test_that("duplicating a DMU leaves every other DMU's score unchanged", {
   n <- nrow(d$x)
   xd <- rbind(d$x, d$x[3L, , drop = FALSE])
   yd <- rbind(d$y, d$y[3L, , drop = FALSE])
-  for (e in ESTIMATORS) {
-    expect_equal(unname(e$f(d$x, d$y)), unname(e$f(xd, yd))[seq_len(n)],
+  zd <- rbind(d$z, d$z[3L, , drop = FALSE])
+  for (e in Filter(function(z) !isFALSE(z$dup), ESTIMATORS)) {
+    expect_equal(unname(e$f(d$x, d$y, d$z)), unname(e$f(xd, yd, zd))[seq_len(n)],
                  tolerance = PROP_TOL, info = e$name)
     ## And the copy must score exactly what the original scores.
-    expect_equal(unname(e$f(xd, yd))[3L], unname(e$f(xd, yd))[n + 1L],
+    expect_equal(unname(e$f(xd, yd, zd))[3L], unname(e$f(xd, yd, zd))[n + 1L],
                  tolerance = PROP_TOL, info = e$name)
   }
 })
@@ -297,4 +347,98 @@ test_that("scaling = TRUE is a no-op wherever it is claimed to be", {
                            peers = FALSE)$beta)
   same(function(s) dea_add(d$x, d$y, measure = "ram", rts = "vrs", scaling = s,
                            peers = FALSE)$eff)
+})
+
+test_that("a larger reference set can never improve a score, beyond dea()", {
+  ## The same monotonicity, for the estimators that take xref/yref and whose
+  ## score is a distance to a frontier that only grows with the reference set.
+  ## The partial frontiers are left out on purpose: adding units can move an
+  ## expectation or a quantile either way.
+  d  <- prop_data()
+  d2 <- prop_data(n = 15, seed = 7)
+  xr <- rbind(d$x, d2$x); yr <- rbind(d$y, d2$y)
+  A  <- rbind(c(1, 0.5), c(0.5, 1))
+  wr <- wr_ratio("v", 1, 2, lower = 0.5, upper = 2)
+  fits <- list(
+    cone = function(...) dea_cone(d$x, d$y, A = A, rts = "vrs", ...)$eff,
+    wr   = function(...) dea_wr(d$x, d$y, restrictions = wr, rts = "vrs", ...)$eff,
+    nd   = function(...) dea_nd(d$x, d$y, nd_x = 2, rts = "vrs", slack = FALSE,
+                                peers = FALSE, ...)$eff,
+    mult = function(...) dea_mult(d$x, d$y, peers = FALSE, ...)$eff)
+  for (nm in names(fits)) {
+    small <- fits[[nm]]()
+    big   <- fits[[nm]](xref = xr, yref = yr)
+    expect_true(all(big <= small + PROP_TOL), info = nm)
+    ## and the property is not vacuous: the extra units do bind somewhere
+    expect_true(any(big < small - 1e-6), info = nm)
+  }
+})
+
+## A balanced panel for the window and Malmquist estimators: 12 units over 4
+## periods, with technical progress so that the periods differ.
+prop_panel <- function(n = 12, T = 4, seed = 5) {
+  set.seed(seed)
+  d <- data.frame(id = rep(paste0("u", seq_len(n)), T), t = rep(seq_len(T), each = n))
+  d$x1 <- stats::runif(n * T, 1, 3); d$x2 <- stats::runif(n * T, 1, 3)
+  d$y1 <- (d$x1 * d$x2)^0.4 * exp(-stats::rexp(n * T, 3)) * (1 + 0.05 * d$t)
+  d$y2 <- stats::runif(n * T, 0.5, 1.5) * d$y1
+  d
+}
+panel_fits <- list(
+  window = list(
+    f = function(d) dea_window(cbind(d$x1, d$x2), cbind(d$y1, d$y2), id = d$id,
+                               period = d$t, width = 2)$table,
+    key = c("window", "id", "period")),
+  malmquist = list(
+    f = function(d) dea_malmquist(cbind(d$x1, d$x2), cbind(d$y1, d$y2), id = d$id,
+                                  period = d$t, rts = "crs")$table,
+    key = c("from", "id")))
+canon <- function(tb, key) {
+  tb <- tb[do.call(order, unname(as.list(tb[key]))), , drop = FALSE]
+  rownames(tb) <- NULL
+  tb
+}
+
+test_that("window and Malmquist are invariant to units and to the order of the rows", {
+  d  <- prop_panel()
+  ds <- d
+  ds$x1 <- ds$x1 * 3; ds$x2 <- ds$x2 * 0.1; ds$y1 <- ds$y1 * 7; ds$y2 <- ds$y2 * 0.02
+  set.seed(3); dp <- d[sample(nrow(d)), ]
+  for (nm in names(panel_fits)) {
+    pf   <- panel_fits[[nm]]
+    base <- canon(pf$f(d), pf$key)
+    expect_equal(canon(pf$f(ds), pf$key), base, tolerance = PROP_TOL, info = paste(nm, "units"))
+    expect_equal(canon(pf$f(dp), pf$key), base, tolerance = PROP_TOL, info = paste(nm, "row order"))
+  }
+})
+
+test_that("subsampling and the two-stage regression are invariant to units", {
+  ## Both resample, so row order changes the draws and is not a property; but
+  ## with the seed fixed, the draws are the same rows whatever the units, and
+  ## every DEA score inside them is units invariant.
+  set.seed(42); n <- 40
+  X  <- matrix(stats::runif(n * 2, 1, 3), n, 2)
+  Y  <- matrix((X[, 1] * X[, 2])^0.4 * exp(-stats::rexp(n, 3)), n, 1)
+  X2 <- sweep(X, 2L, c(3, 0.1), "*"); Y2 <- Y * 7
+  s1 <- suppressWarnings(dea_subsample(dea(X, Y, rts = "vrs"), m = 25, B = 50,
+                                       seed = 1, progress = FALSE))
+  s2 <- suppressWarnings(dea_subsample(dea(X2, Y2, rts = "vrs"), m = 25, B = 50,
+                                       seed = 1, progress = FALSE))
+  expect_equal(s2$table, s1$table, tolerance = PROP_TOL)
+  expect_equal(s2$boot, s1$boot, tolerance = PROP_TOL)
+
+  ## The regression's maximiser stops at its own tolerance, so the comparison
+  ## allows for that rather than for the simplex alone.
+  set.seed(1); n <- 150
+  X  <- matrix(stats::runif(n * 2, 1, 10), n, 2)
+  zz <- cbind(1, stats::runif(n), stats::rnorm(n))
+  delta <- DEA:::.rtnorm_left(as.numeric(zz %*% c(0.5, 0.6, 0.2)), 0.15, 1)
+  Y  <- matrix(apply(X, 1L, function(r) prod(r)^0.45) / delta, ncol = 1L)
+  r1 <- dea_reg(dea(X, Y, rts = "vrs", orientation = "out"), z = zz[, -1L],
+                L1 = 20, L2 = 50, seed = 1, progress = FALSE)
+  r2 <- dea_reg(dea(sweep(X, 2L, c(3, 0.1), "*"), Y * 7, rts = "vrs", orientation = "out"),
+                z = zz[, -1L], L1 = 20, L2 = 50, seed = 1, progress = FALSE)
+  expect_true(all(r1$converged))
+  expect_equal(r2$coefficients, r1$coefficients, tolerance = 1e-6)
+  expect_equal(r2$ci, r1$ci, tolerance = 1e-6)
 })
