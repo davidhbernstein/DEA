@@ -462,6 +462,25 @@ test_that("a reference DMU with no input no longer yields scores of 0 [regressio
   expect_true(is.na(f$eff[1]))
 })
 
+test_that("the zero-input refusal names DMUs as the fit would label them", {
+  ## Issue 21, R5: it gave row numbers even when the data had names.
+  d <- edge_data(); d$x[c(2, 4), ] <- 0
+  rownames(d$x) <- paste0("plant_", LETTERS[seq_len(nrow(d$x))])
+  expect_error(dea(d$x, d$y), "DMU\\(s\\) plant_B, plant_D use no input at all")
+  ## Names on y alone are used too, as in the fit's own labels.
+  d2 <- edge_data(); d2$x[3, ] <- 0
+  rownames(d2$y) <- paste0("u", seq_len(nrow(d2$y)))
+  expect_error(dea(d2$x, d2$y), "DMU\\(s\\) u3 use no input")
+  ## Unnamed data keep row numbers.
+  d3 <- edge_data(); d3$x[3, ] <- 0
+  expect_error(dea(d3$x, d3$y), "DMU\\(s\\) 3 use no input")
+  ## With an external reference set, the names are the reference set's.
+  e <- edge_data(); e$x[2, ] <- 0
+  rownames(e$x) <- paste0("ref_", seq_len(nrow(e$x)))
+  expect_error(dea(d3$x[4:5, ], d3$y[4:5, ], xref = e$x, yref = e$y),
+               "DMU\\(s\\) ref_2 use no input")
+})
+
 test_that("dea_nd() refuses a DMU with no discretionary input or output [regression]", {
   ## Before: theta multiplied nothing and came back 0 with status 0, silently;
   ## the output side gave NA with a generic "unbounded" warning.

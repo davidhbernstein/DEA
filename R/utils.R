@@ -214,7 +214,9 @@
   ## outside the technology rather than a hole in it, and dea_cross() reports
   ## it as an NA appraisal with a warning by design (test-cross.R).
   if (any(rowSums(X) <= 0)) {
-    bad <- which(rowSums(X) <= 0)
+    ## Named as the fit will label them (row names, else row numbers), as
+    ## dea_nd()'s refusal does. No `what`, so no second warning about names.
+    bad <- .dea_dmu_names(X, Y)[rowSums(X) <= 0]
     stop("DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
          if (length(bad) > 5) ", ..." else "",
          " use no input at all. Output from no input makes the constant-",
