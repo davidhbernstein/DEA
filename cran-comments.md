@@ -10,9 +10,14 @@ undesirable variables, and an efficiency ladder reporting how much of a score
 rests on any one peer. It also hardens the linear-programming layer against
 numerical failures that previously left estimates silently missing.
 
-**One behaviour change:** `dea_rts_test()`, which is new since 1.0.0, now uses
-subsampling by default rather than the bootstrap. It did not exist in the CRAN
-version, so no CRAN user's code changes. The reason is recorded in `NEWS.md`.
+**Compatibility with 1.0.0**, checked by running both versions side by side
+(`NEWS.md`, "What changes for code written against 1.0.0"): no argument was
+removed, renamed or given a new default, and the same calls give the same
+numbers except where 1.0.0's answer was wrong. Two changes can affect existing
+code: a factor, character or date column among the inputs, outputs or prices
+is now an error (1.0.0 accepted it and returned wrong numbers), and `peers()`
+labels DMUs of unnamed data by integer row number instead of the strings
+"1", "2", ...
 
 The authorship is unchanged from 1.0.0. Zuleyka Diaz-Martinez and Jose
 Fernandez-Menendez, the authors of the archived `DEA` 0.1-2, are authors of
@@ -22,8 +27,6 @@ and no third-party copyright to declare.
 ## Test environments
 
 * local macOS (Apple M4), R 4.5.2: `R CMD check --as-cran`
-* local Windows 11, R 4.6.1: `R CMD check --as-cran` (without the vignette:
-  no pandoc on that machine)
 * win-builder, R-devel (2026-12-17 r91109 ucrt): 1 NOTE, below
 * GitHub Actions, five-platform matrix (`.github/workflows/R-CMD-check.yaml`)
 * the declared floor, R >= 4.0.0, by a token-level scan of every R file
