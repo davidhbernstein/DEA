@@ -32,6 +32,7 @@ reference:
   - title: Reference sets, panels and windows
     contents:
       - dea_ladder
+      - dea_outlier
       - dea_malmquist
       - dea_window
   - title: Methods
