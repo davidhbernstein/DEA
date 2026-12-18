@@ -154,6 +154,7 @@ cat("Benchmarking ", as.character(packageVersion("Benchmarking")),
     " / truncreg ", as.character(packageVersion("truncreg")),
     " / npsf ", as.character(packageVersion("npsf")),
     " / rDEA ", as.character(packageVersion("rDEA")),
+    " / deaR ", as.character(packageVersion("deaR")),
     "\n", sep = "")
 
 ## ---------------------------------------------------------------------------
@@ -612,6 +613,175 @@ for (.k in 1:2) {
     stringsAsFactors = FALSE)
 }
 wr(do.call(rbind, rts_rows), "rts_test_reference.csv")
+
+## --- cross-efficiency, against deaR::cross_efficiency() ---------------------
+## deaR offers two Doyle-Green secondary programs, and WHICH ONE THIS PACKAGE
+## SOLVES WAS PINNED BY MEASUREMENT. Its "M3" is ours: max/min u' sum_{o != d}
+## y_o subject to v' sum_{o != d} x_o = 1 and u'y_d = theta_d v'x_d. Its "M2"
+## maximises the DIFFERENCE u' sum y - v' sum x under v'x_d = 1, a different
+## program with different optima. On this design the aggressive weights happen
+## to coincide under both, but the benevolent cross-efficiencies differ by
+## 0.011 under M2 (one rater, DMU 15, picks other weights) and agree to 1e-9
+## under M3. So the reference is M3, and the gate below checks that M2 still
+## differs, which is what makes the M3 match informative.
+##
+## deaR's cross_eff[d, o] is DMU o scored at rater d's weights, as our
+## cross_matrix is, and its e is the column mean with the rater's own score
+## included (selfapp = TRUE), as self = TRUE here.
+## Loading deaR's namespace registers its own plot.dea() and summary.dea()
+## over this package's (deaR's model objects are also class "dea"). Nothing
+## after this point calls either, and the comparisons use $eff and
+## $cross_matrix directly, so the override cannot reach a recorded number.
+d <- toy_(30, 2, 2, 11)
+dr_df <- data.frame(dmu = paste0("D", seq_len(nrow(d$x))), d$x, d$y)
+dr_dd <- deaR::make_deadata(dr_df, dmus = 1, inputs = 2:3, outputs = 4:5)
+ce <- suppressWarnings(deaR::cross_efficiency(dr_dd, orientation = "io", rts = "crs"))
+rows <- list()
+for (sec in c("benevolent", "aggressive")) {
+  m3 <- ce[[c(benevolent = "M3_ben", aggressive = "M3_agg")[[sec]]]]
+  ours <- dea_cross(d$x, d$y, secondary = sec, rts = "crs")
+  .agree(ours$cross_matrix, unname(m3$cross_eff), 1e-7, paste("cross-efficiency matrix", sec))
+  .agree(ours$eff, m3$e, 1e-7, paste("cross-efficiency mean", sec))
+  rows[[length(rows) + 1L]] <- data.frame(
+    secondary = sec, rater = rep(seq_len(nrow(d$x)), times = nrow(d$x)),
+    dmu = rep(seq_len(nrow(d$x)), each = nrow(d$x)),
+    appraisal = as.numeric(unname(m3$cross_eff)), stringsAsFactors = FALSE)
+}
+{
+  ## self = FALSE drops the diagonal, Doyle and Green's convention; deaR calls
+  ## it selfapp = FALSE.
+  ce0 <- suppressWarnings(deaR::cross_efficiency(dr_dd, orientation = "io", rts = "crs",
+                                                 selfapp = FALSE))
+  .agree(dea_cross(d$x, d$y, secondary = "benevolent", self = FALSE)$eff,
+         ce0$M3_ben$e, 1e-7, "cross-efficiency mean, self = FALSE")
+  ## The separation gate: benevolent and aggressive must differ, and so must
+  ## deaR's two formulations, or this block cannot tell them apart.
+  gb <- max(abs(ce$M3_ben$e - ce$M3_agg$e))
+  gm <- max(abs(ce$M3_ben$e - ce$M2_ben$e))
+  if (gb < 0.02 || gm < 1e-3)
+    stop(sprintf(paste0("cross-efficiency: the design does not separate the ",
+                        "cases. Benevolent and aggressive means differ by %.3g ",
+                        "(need 0.02); deaR's M2 and M3 benevolent means by %.3g ",
+                        "(need 1e-3)."), gb, gm))
+  cat(sprintf("    %-40s benevolent vs aggressive %.3f, M2 vs M3 %.4f\n",
+              "cross-efficiency separation gate", gb, gm))
+}
+wr(do.call(rbind, rows), "cross_deaR.csv")
+
+## --- non-discretionary inputs and outputs, against deaR ---------------------
+## deaR's make_deadata(nd_inputs =, nd_outputs =) is the Banker-Morey model
+## dea_nd() solves: the non-discretionary variable keeps its value in the
+## constraint and is not scaled by theta (or phi). nd_inputs indexes WITHIN
+## the inputs, so input 3 is nd_inputs = 3. One variable is fixed per
+## orientation: an input input-oriented and an output output-oriented, the
+## cases where the restriction acts on the scaled side.
+d <- toy_(40, 3, 2, 21)
+dr_df <- data.frame(dmu = paste0("D", seq_len(nrow(d$x))), d$x, d$y)
+rows <- list()
+for (rts in c("crs", "vrs")) for (ori in c("in", "out")) {
+  if (ori == "in") {
+    dd <- deaR::make_deadata(dr_df, dmus = 1, inputs = 2:4, outputs = 5:6, nd_inputs = 3)
+    ours <- dea_nd(d$x, d$y, nd_x = 3, rts = rts, orientation = ori)$eff
+  } else {
+    dd <- deaR::make_deadata(dr_df, dmus = 1, inputs = 2:4, outputs = 5:6, nd_outputs = 2)
+    ours <- suppressMessages(dea_nd(d$x, d$y, nd_y = 2, rts = rts, orientation = ori))$eff
+  }
+  th <- suppressWarnings(deaR::efficiencies(deaR::model_basic(
+    dd, orientation = c(`in` = "io", out = "oo")[[ori]], rts = rts)))
+  .agree(ours, unname(th), 1e-7, paste("non-discretionary", rts, ori))
+  free <- dea(d$x, d$y, rts = rts, orientation = ori, slack = FALSE)$eff
+  if (max(abs(unname(th) - free)) < 0.02)
+    stop("non-discretionary ", rts, " ", ori, ": fixing the variable barely ",
+         "moves the scores on this design, so the comparison cannot tell a ",
+         "right implementation from one that ignores the fixing.")
+  rows[[length(rows) + 1L]] <- data.frame(rts = rts, orientation = ori,
+                                          dmu = seq_along(th), eff = as.numeric(th),
+                                          stringsAsFactors = FALSE)
+}
+wr(do.call(rbind, rows), "nd_deaR.csv")
+
+## --- undesirable outputs, Seiford-Zhu translation, against deaR -------------
+## deaR's ud_outputs with vtrans_o is the same transformation as
+## dea_undesirable(method = "translate"): the bad output b becomes
+## vtrans_o - b and enters as an ordinary output. Only vrs input-oriented is
+## compared, because that is the only combination dea_undesirable() allows for
+## this method (it refuses the rest, see ?dea_undesirable); deaR warns that the
+## model is not output-oriented, which is the point. Two constants are checked
+## because the score must not depend on which one is used.
+##
+## The bad output is proportional to the good one with a random factor, so
+## that a unit with little bad output per unit of good output is rewarded:
+## reading b as an ordinary good output instead moves the scores by about 0.16,
+## and ignoring it by 0.033. The fixture's bad output is written into the file,
+## so the test needs no random-number call of its own.
+d <- toy_(40, 2, 1, 31)
+set.seed(31)
+bad <- d$y[, 1] * stats::runif(nrow(d$y), 0.2, 3)
+dr_df <- data.frame(dmu = paste0("D", seq_len(nrow(d$x))), d$x, d$y, bad = bad)
+dd <- deaR::make_deadata(dr_df, dmus = 1, inputs = 2:3, outputs = 4:5, ud_outputs = 2)
+for (tr in list(NULL, 5)) {
+  vt <- if (is.null(tr)) max(bad) + 1 else tr
+  th <- suppressWarnings(deaR::efficiencies(deaR::model_basic(
+    dd, orientation = "io", rts = "vrs", vtrans_o = vt)))
+  .agree(dea_undesirable(d$x, d$y, bad = bad, method = "translate", trans = tr)$eff,
+         unname(th), 1e-7, sprintf("undesirable translate, constant %.3g", vt))
+  if (is.null(tr)) th_default <- th
+}
+{
+  ign <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = FALSE)$eff
+  asgood <- dea(d$x, cbind(d$y, bad), rts = "vrs", orientation = "in", slack = FALSE)$eff
+  g1 <- max(abs(unname(th_default) - ign)); g2 <- max(abs(unname(th_default) - asgood))
+  if (g1 < 0.02 || g2 < 0.02)
+    stop(sprintf(paste0("undesirable: the design does not separate the cases. ",
+                        "Ignoring the bad output moves the scores by %.3g and ",
+                        "reading it as a good output by %.3g (need 0.02 each)."),
+                 g1, g2))
+  cat(sprintf("    %-40s ignoring it %.3f, as a good output %.3f\n",
+              "undesirable separation gate", g1, g2))
+}
+wr(data.frame(dmu = seq_along(th_default), bad = bad,
+              eff = as.numeric(th_default)), "undesirable_deaR.csv")
+
+## --- the cone-ratio model, against Benchmarking::dea.dual -------------------
+## No installable package fits a cone-ratio model directly, but a cone with two
+## generators per side IS an assurance region: rows c(1, a) and c(1, b) admit
+## exactly the weights with a <= w2 / w1 <= b. So dea_cone(), which transforms
+## the data and calls dea(), can be checked against Benchmarking's dea.dual(),
+## which adds the ratio rows to the multiplier program. The two share no code
+## path. The bounds are those of the weight-restriction block above, on the
+## same design, and the gate checks both that the cone binds and that reading
+## the input and output bounds the other way round would fail.
+d <- toy_(30, 2, 2, 8)
+DU <- matrix(c(0.3, 0.8,
+               1.2, 4.0), nrow = 2L, byrow = TRUE)
+A <- rbind(c(1, DU[1, 1]), c(1, DU[1, 2])); B <- rbind(c(1, DU[2, 1]), c(1, DU[2, 2]))
+rows <- list()
+for (rts in c("crs", "vrs")) for (ori in c("in", "out")) {
+  th <- suppressWarnings(Benchmarking::dea.dual(d$x, d$y, RTS = rts, ORIENTATION = ori,
+                                                DUAL = DU))
+  .agree(dea_cone(d$x, d$y, A = A, B = B, rts = rts, orientation = ori)$eff,
+         as.numeric(th$eff), 1e-7, paste("cone ratio", rts, ori))
+  free <- dea(d$x, d$y, rts = rts, orientation = ori, slack = FALSE)$eff
+  swap <- dea_cone(d$x, d$y, A = B, B = A, rts = rts, orientation = ori)$eff
+  g1 <- max(abs(as.numeric(th$eff) - free)); g2 <- max(abs(as.numeric(th$eff) - swap))
+  if (g1 < 0.02 || g2 < 0.02)
+    stop(sprintf("cone ratio %s %s: binds by %.3g and the swapped reading is off by %.3g (need 0.02 each)",
+                 rts, ori, g1, g2))
+  rows[[length(rows) + 1L]] <- data.frame(rts = rts, orientation = ori,
+                                          dmu = seq_along(th$eff), eff = as.numeric(th$eff),
+                                          stringsAsFactors = FALSE)
+}
+wr(do.call(rbind, rows), "cone_Benchmarking.csv")
+
+## --- not pinned: no installable package computes them ----------------------
+## Checked on 18 December 2026 against what is installed for this script
+## (Benchmarking 0.33, deaR 1.5.4, DJL 3.9, npsf 0.8.0, rDEA 1.2-8):
+##   * categorical variables (dea_categorical()): none of them fits the
+##     Banker-Morey ordered-category model;
+##   * window analysis (dea_window()): none of them has it;
+##   * order-m and order-alpha (dea_orderm(), dea_orderalpha()): none of them
+##     has a partial frontier. frontiles and npbr do, and are candidates when a
+##     machine that can install them runs this script.
 
 ## --- the charnes1981 data set ----------------------------------------------
 ## Not a model comparison: this checks that the copy this package SHIPS still
