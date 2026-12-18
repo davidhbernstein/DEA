@@ -1,0 +1,46 @@
+template:
+  bootstrap: 5
+
+reference:
+  - title: Estimators
+    desc: Efficiency scores, one function per model.
+    contents:
+      - dea
+      - dea_sbm
+      - dea_ddf
+      - dea_add
+      - dea_mult
+      - dea_orderm
+      - dea_rts
+      - dea_nd
+      - dea_categorical
+      - dea_undesirable
+      - dea_weak
+      - dea_wr
+  - title: Prices and cross-efficiency
+    contents:
+      - dea_cost
+      - dea_cross
+  - title: Inference
+    desc: Intervals, tests and second-stage regression.
+    contents:
+      - dea_boot
+      - dea_subsample
+      - dea_rts_test
+      - dea_reg
+  - title: Reference sets, panels and windows
+    contents:
+      - dea_ladder
+      - dea_malmquist
+      - dea_window
+  - title: Methods
+    desc: Extracting scores, peers, slacks and weights from a fit.
+    contents:
+      - dea-methods
+  - title: Simulation and data
+    contents:
+      - dea_sim
+      - charnes1981
+  - title: The package
+    contents:
+      - DEA-package
