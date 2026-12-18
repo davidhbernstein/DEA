@@ -239,10 +239,14 @@ dea <- function(x, y, data = NULL,
     ## 960-fit sweep has DMUs at 1 - 8.8e-7 and 1 + 9.6e-7 that both programs
     ## agree on, and each of those puts NO weight on itself.
     ##
-    ## The score and the lambda row are snapped, and only after stage two (see
-    ## the end of this function). Snapping theta before stage two moved that program's right-
-    ## hand side for every efficient DMU, and with it slacks of order 1e-6 --
-    ## enough to flip `efficient` for DMU 108 of seed 12 (B2's knife edge).
+    ## The score and the lambda row are snapped only after stage two (see the
+    ## end of this function). Stage two's right-hand side is snapped too, but
+    ## on its own terms -- see "A DMU THAT IS ITS OWN VERTEX" below. When B1
+    ## first tried it, without dropping the DMU's own column, it moved slacks
+    ## of order 1e-6 and flipped `efficient` for DMU 108 of seed 12; that DMU's
+    ## 1.1.0 slack of 2.3e-6 is one of the solver's spurious ones (its
+    ## renormalised peers sit 2.9e-4 outside the DMU in one output), and B2
+    ## reports it efficient.
     if (own && r$status %in% c(0L, 1L) &&
         abs(r$eff - 1) < .TOL_SELF_PEER && r$lambda[o] > 1 - .TOL_SELF_PEER) {
       vertex[o] <- TRUE
@@ -262,8 +266,16 @@ dea <- function(x, y, data = NULL,
     sx <- matrix(0, n, p); sy <- matrix(0, n, q)
     for (o in seq_len(n)) {
       if (!is.finite(eff[o])) { sx[o, ] <- NA_real_; sy[o, ] <- NA_real_; next }
-      rhs_x <- if (orientation == "in") eff[o] * Xs[o, ] else Xs[o, ]
-      rhs_y <- if (orientation == "in") Ys[o, ] else eff[o] * Ys[o, ]
+      ## A DMU scored 1 starts stage two from its OBSERVED point, not from
+      ## eff[o] times it. Stage one knows eff[o] only to about 1e-12, and a
+      ## right-hand side 1e-12 outside the DMU's own point is one the slack
+      ## program can reach only by shifting weight off the DMU, which is where
+      ## the spurious slacks below came from. eff[vertex] is set to 1 after the
+      ## loop in any case, and TOL_EFF is the tolerance `efficient` uses.
+      e_o <- eff[o]
+      if (vertex[o] || abs(e_o - 1) < .DEA_CONSTANTS$TOL_EFF) e_o <- 1
+      rhs_x <- if (orientation == "in") e_o * Xs[o, ] else Xs[o, ]
+      rhs_y <- if (orientation == "in") Ys[o, ] else e_o * Ys[o, ]
       ## A non-discretionary row was never scaled by theta at stage one, so
       ## stage two has to start from the DMU's own level rather than from the
       ## radial projection. Using eff[o] * x here would ask the slack program to
@@ -272,7 +284,43 @@ dea <- function(x, y, data = NULL,
         if (orientation == "in") rhs_x[fixed] <- Xs[o, fixed]
         else rhs_y[fixed] <- Ys[o, fixed]
       }
-      z <- .lp_slack_solve(S, XRs, YRs, rts, rhs_x, rhs_y)
+      ## A DMU THAT IS ITS OWN VERTEX IS SOLVED WITHOUT ITS OWN COLUMN (B2).
+      ## Before 1.2.0 such a DMU kept a slack of 1e-8 to 9e-6 in a few fits
+      ## per hundred at p + q = 8, and lost it when the rows were reordered or
+      ## dominated DMUs were deleted: 8 to 15 `efficient` flips per 640 fits.
+      ## Every one had the same shape. Stage two's lambda was e_o minus 1e-9 to
+      ## 4e-5, spread over 3 to 7 other DMUs, and the slack bought with that
+      ## shift was a fraction of its size. Renormalising those other weights
+      ## to a convex combination lands OUTSIDE the DMU's own point -- 1e-4 above
+      ## it in one input on dea_sim(200, 3, 2, seed = 3), ndrs, output
+      ## orientation, DMU 165 -- so the slack was the solver trading a 1e-10
+      ## miss on a constraint for a 1e-8 gain in the objective.
+      ##
+      ## Dropping column o removes that direction without changing the answer.
+      ## With the right-hand side at the DMU's own point (set above), any
+      ## feasible lambda with lambda_o < 1 rescales to lambda' = lambda_-o /
+      ## (1 - lambda_o), which is feasible WITHOUT column o (the rts row
+      ## survives: sum 1, <= 1 or >= 1 is kept by the rescaling) and carries
+      ## slack s / (1 - lambda_o) >= s. So the program without o has a positive
+      ## optimum exactly when the full one does, and is infeasible exactly when
+      ## lambda = e_o is the only point -- which is slack zero. Status 2 is
+      ## therefore an answer here, not a failure, and is read as that vertex.
+      ##
+      ## Measured on the B2 grid (dea_sim, p + q from 2 to 8, crs, vrs, nirs
+      ## and ndrs, both orientations): 0 flips under reordering at n = 100, 200
+      ## (1280 fits each) and 300, 0 under deleting dominated DMUs at n = 100
+      ## and 200, where 1.1.0 had 7. Against 1.1.0 on the unpermuted grid
+      ## (960 fits) every score is identical and 7 DMUs gain `efficient`, each
+      ## a vertex whose 1.1.0 slack fails the renormalisation test above; on
+      ## B1's design (dea_sim(150, 3, 2, returns = 0.7), seeds 1 to 60, 480
+      ## fits) the same holds for the 8 that gain it, DMU 108 of seed 12 among
+      ## them, and none loses it.
+      z <- .lp_slack_solve(S, XRs, YRs, rts, rhs_x, rhs_y,
+                           exclude = if (vertex[o]) o)
+      if (vertex[o] && z$status == 2L) {
+        z <- list(status = 0L, lambda = replace(numeric(nrow(XRs)), o, 1),
+                  sx = numeric(p), sy = numeric(q))
+      }
       ## RETRY ON A FRESH LP. The single object is reused across all n DMUs and
       ## only its right-hand side is rewritten -- that is where this package's
       ## speed comes from -- but lpSolveAPI carries basis and factorisation
@@ -317,7 +365,11 @@ dea <- function(x, y, data = NULL,
   eff[vertex] <- 1
   suml[vertex] <- 1
   if (peers) for (o in which(vertex)) {
-    if (!is.null(sx) && (any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
+    ## NA slacks (a stage-two failure) leave stage one's lambda alone; the
+    ## test below used to stop dea() with "missing value where TRUE/FALSE
+    ## needed" when it met one.
+    if (!is.null(sx) && (anyNA(sx[o, ]) || anyNA(sy[o, ]) ||
+                         any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
                          any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) next
     L[o, ] <- 0; L[o, o] <- 1
   }
