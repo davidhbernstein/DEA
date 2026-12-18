@@ -237,28 +237,36 @@ dea_weak <- function(x, y, bad, data = NULL,
 ## The program. Columns: beta (1), lambda (n), and mu (n) when the two-vector
 ## Kuosmanen form is in use. Rows: inputs, goods, bads, then the convexity row
 ## under vrs.
-.weak_solve <- function(X, Y, B, G, rts, two, peers, n, p, q, nb) {
+##
+## The reference set defaults to the evaluated one, which is all dea_weak()
+## uses. dea_congestion() passes a separate one (XR, YR, BR), and then a DMU
+## outside the reference technology can have no feasible point: the equality
+## rows cannot be met. Status 2 is an answer there, not a failure to retry.
+.weak_solve <- function(X, Y, B, G, rts, two, peers, n, p, q, nb,
+                        XR = X, YR = Y, BR = B) {
   vrs <- identical(rts, "vrs")
+  nr <- nrow(XR)
+  self <- missing(XR)
   nrows <- p + q + nb + vrs
-  ncols <- 1L + n + (if (two) n else 0L)
+  ncols <- 1L + nr + (if (two) nr else 0L)
 
   build <- function() {
     lp <- lpSolveAPI::make.lp(nrows, ncols)
     lpSolveAPI::lp.control(lp, sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
                            verbose = "neutral")
     one <- if (vrs) 1 else numeric(0)
-    for (j in seq_len(n)) {
+    for (j in seq_len(nr)) {
       ## lambda enters every row: inputs, goods, bads and the convexity row.
-      lpSolveAPI::set.column(lp, j + 1L, c(X[j, ], Y[j, ], B[j, ], one))
+      lpSolveAPI::set.column(lp, j + 1L, c(XR[j, ], YR[j, ], BR[j, ], one))
       ## mu enters ONLY the input rows and the convexity row. That is the whole
       ## of Kuosmanen's correction: it lets sum(lambda) fall below 1 while the
       ## input side still averages to one.
       if (two) {
         idx <- c(seq_len(p), if (vrs) nrows else integer(0))
-        lpSolveAPI::set.column(lp, 1L + n + j, c(X[j, ], one), idx)
+        lpSolveAPI::set.column(lp, 1L + nr + j, c(XR[j, ], one), idx)
       }
     }
-    lpSolveAPI::set.constr.type(lp, rep("<=", p), seq_len(p))
+    if (p > 0L) lpSolveAPI::set.constr.type(lp, rep("<=", p), seq_len(p))
     lpSolveAPI::set.constr.type(lp, rep(">=", q), p + seq_len(q))
     ## The equality row IS weak disposability.
     lpSolveAPI::set.constr.type(lp, rep("=", nb), p + q + seq_len(nb))
@@ -286,8 +294,8 @@ dea_weak <- function(x, y, bad, data = NULL,
 
   lp <- build()
   beta <- numeric(n); st <- integer(n)
-  L <- if (peers) matrix(0, n, n) else NULL
-  M <- if (peers && two) matrix(0, n, n) else NULL
+  L <- if (peers) matrix(0, n, nr) else NULL
+  M <- if (peers && two) matrix(0, n, nr) else NULL
 
   for (o in seq_len(n)) {
     aim(lp, o)
@@ -295,7 +303,7 @@ dea_weak <- function(x, y, bad, data = NULL,
     ## lambda = e_o with beta = 0 satisfies every row, the equality on the bads
     ## included. So status 2 is never an answer here; see .lp_final().
     r <- .lp_solve_retry(lp, fresh = function() { l2 <- build(); aim(l2, o); l2 },
-                         final = c(0L, 1L))
+                         final = if (self) c(0L, 1L) else c(0L, 1L, 2L))
     st[o] <- r$status
     if (!r$status %in% c(0L, 1L)) {
       beta[o] <- NA_real_
@@ -305,8 +313,8 @@ dea_weak <- function(x, y, bad, data = NULL,
     }
     v <- lpSolveAPI::get.variables(r$lp)
     beta[o] <- v[1L]
-    if (peers) L[o, ] <- v[1L + seq_len(n)]
-    if (!is.null(M)) M[o, ] <- v[1L + n + seq_len(n)]
+    if (peers) L[o, ] <- v[1L + seq_len(nr)]
+    if (!is.null(M)) M[o, ] <- v[1L + nr + seq_len(nr)]
   }
   list(beta = beta, lambda = L, mu = M, status = st)
 }
