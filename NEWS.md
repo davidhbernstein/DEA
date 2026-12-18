@@ -1,3 +1,38 @@
+# DEA 1.1.1 (development version)
+
+## Bug fixes
+
+* `efficiency(type = "score")` now refuses a `dea_weak()` fit instead of
+  returning its directional distance as a score.
+* `efficiency(type = "score")` on an output-oriented `dea_orderm()` or
+  `dea_orderalpha()` fit now returns `1 / eff`, so larger means more efficient
+  in both orientations. Partial-frontier scores can exceed 1.
+* A reference DMU that uses no input at all is now refused, as one that
+  produces no output already was. It made every input-oriented
+  constant-returns score 0, and gave `NaN` or a solver error in `dea_cost()`,
+  `dea_wr()` and `dea_cross()`. The message names the DMUs as the fit would
+  label them.
+* `dea_nd()` refuses a DMU whose discretionary inputs (or outputs) are all
+  zero, instead of scoring it 0. `dea_cross()` with one rater and `dea_reg()`
+  on a one-DMU fit now explain the problem instead of stopping with an
+  internal error.
+* `dea()`: a DMU that is its own peer and scores a rounding error from 1 now
+  scores exactly 1, is marked efficient, and lists only itself in `peers()`.
+  Previously a weight of order 1e-8 on another DMU could push its score just
+  above the tolerance.
+* `dea_cone()` now names `A` or `B` when a negative generator makes the
+  transformed data negative, instead of reporting negative values in `x` or
+  `y`.
+
+## Documentation
+
+* New vignette, "DEA for Benchmarking, rDEA and deaR users": the call here for
+  nine common tasks, and where the other packages report the same answer
+  differently.
+* Every exported function now appears in an example, and `?dea` lists every
+  component of its return value, including the multiplier weights `v`, `u` and
+  `u0` and the `dmu` and `ref` labels.
+
 # DEA 1.1.0
 
 The first update on CRAN since 1.0.0 (September 2026). It collects the
