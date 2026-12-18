@@ -24,7 +24,7 @@ and no third-party copyright to declare.
 * local macOS (Apple M4), R 4.5.2: `R CMD check --as-cran`
 * local Windows 11, R 4.6.1: `R CMD check --as-cran` (without the vignette:
   no pandoc on that machine)
-* win-builder, R-devel (2026-12-16 r91107 ucrt): 1 NOTE, below
+* win-builder, R-devel (2026-12-17 r91109 ucrt): 1 NOTE, below
 * GitHub Actions, five-platform matrix (`.github/workflows/R-CMD-check.yaml`)
 * the declared floor, R >= 4.0.0, by a token-level scan of every R file
   (`tools/check_r_version_floor.R`, not shipped)
