@@ -188,6 +188,12 @@ dea <- function(x, y, data = NULL,
 ## changes the radial score; at stage two both masks apply, because a slack the
 ## DMU cannot act on should earn it no credit whichever way the program is
 ## oriented. See ?dea_nd.
+## How far from 1, and from a full weight on itself, a self-referenced DMU's
+## optimum may sit and still be read as its own vertex. Kept here rather than
+## in .DEA_CONSTANTS only so that this change and the open edge-case PR do not
+## edit the same file; it can move there once both are in.
+.TOL_SELF_PEER <- 1e-6
+
 .dea_radial <- function(Xs, Ys, XRs, YRs, rts, orientation, super, slack,
                         peers, n, nr, p, q, nd = NULL) {
   fixed <- if (is.null(nd)) NULL else
@@ -200,6 +206,9 @@ dea <- function(x, y, data = NULL,
   ## Self-referenced and not super: status 2 is a solver failure, not an
   ## answer. Where this was found is recorded at .lp_final().
   final <- .lp_final(Xs, Ys, XRs, YRs, super)
+  ## Where DMU o is column o of its own reference set; see the snap below.
+  own <- !super && identical(Xs, XRs) && identical(Ys, YRs)
+  vertex <- logical(n)
 
   for (o in seq_len(n)) {
     ## Three stages, all in .lp_radial_solve(): the reused object, then a fresh
@@ -219,6 +228,25 @@ dea <- function(x, y, data = NULL,
     r <- .lp_radial_solve(B, XRs, YRs, rts, orientation, Xs, Ys, o,
                           exclude = if (super) o else NULL, fixed = fixed,
                           final = final)
+    ## ITS OWN PEER IS EFFICIENT. lambda = e_o with a score of exactly 1 is
+    ## always feasible, so an optimum that keeps all but a rounding error of
+    ## the weight on the DMU itself, and reports a score a rounding error from
+    ## 1, is that vertex. dea_sim(150, 3, 2, returns = 0.7, seed = 23), vrs,
+    ## output-oriented: DMU 4 came back phi = 1 + 1.2e-8 through lambda_4 =
+    ## 1 - 2.3e-8 and lambda_17 = 2.3e-8 -- above TOL_EFF, so marked
+    ## inefficient -- where the multiplier program (and Benchmarking) give
+    ## exactly 1. Widening TOL_EFF instead would snap genuine scores: the same
+    ## 960-fit sweep has DMUs at 1 - 8.8e-7 and 1 + 9.6e-7 that both programs
+    ## agree on, and each of those puts NO weight on itself.
+    ##
+    ## The score and the lambda row are snapped, and only after stage two (see
+    ## the end of this function). Snapping theta before stage two moved that program's right-
+    ## hand side for every efficient DMU, and with it slacks of order 1e-6 --
+    ## enough to flip `efficient` for DMU 108 of seed 12 (B2's knife edge).
+    if (own && r$status %in% c(0L, 1L) &&
+        abs(r$eff - 1) < .TOL_SELF_PEER && r$lambda[o] > 1 - .TOL_SELF_PEER) {
+      vertex[o] <- TRUE
+    }
     eff[o] <- r$eff; st[o] <- r$status
     suml[o] <- if (all(is.na(r$lambda))) NA_real_ else sum(r$lambda)
     if (peers) L[o, ] <- r$lambda
@@ -276,6 +304,22 @@ dea <- function(x, y, data = NULL,
       ## projection, so it replaces stage one's where both exist.
       if (peers && !any(is.na(z$lambda))) L[o, ] <- z$lambda
     }
+  }
+  ## The vertex is lambda = e_o, so the weights are snapped with the score:
+  ## otherwise peers() still lists the 2.3e-8 on DMU 17 (above its 1e-8
+  ## threshold) and peers(count = TRUE) credits DMU 17 with a referrer.
+  ## Not where stage two left slack that dea() will report (above TOL_SLACK
+  ## in these, the solver's, units): there stage two's lambda is the one that
+  ## produces that slack, and e_o would contradict it, since the slack at e_o
+  ## is zero. 9 of the 28,146 snapped rows in the 960-fit sweep are such
+  ## DMUs (score 1, slack of 1e-8 to 2e-6, not efficient); whether that slack
+  ## is real is B2's question.
+  eff[vertex] <- 1
+  suml[vertex] <- 1
+  if (peers) for (o in which(vertex)) {
+    if (!is.null(sx) && (any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
+                         any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) next
+    L[o, ] <- 0; L[o, o] <- 1
   }
   list(eff = eff, lambda = L, sx = sx, sy = sy, status = st, sum_lambda = suml)
 }
