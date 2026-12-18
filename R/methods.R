@@ -28,7 +28,7 @@ print.dea <- function(x, ...) {
   cat("\n", .dea_measure_label(x), "\n", sep = "")
   print(round(summary(e[is.finite(e)]), 4))
   cat("\nefficient DMUs: ", sum(x$efficient, na.rm = TRUE), " of ", x$n, sep = "")
-  if (x$model == "radial" && !is.null(x$slack_x)) {
+  if (x$model %in% c("radial", "hyperbolic") && !is.null(x$slack_x)) {
     onfront <- sum(e == 1, na.rm = TRUE)
     if (onfront > sum(x$efficient, na.rm = TRUE)) {
       cat("  (", onfront, " score 1 radially, but ",
@@ -86,11 +86,13 @@ summary.dea <- function(object, ...) {
   if (identical(x$model, "ddf")) return(paste0("direction \"", x$direction, "\""))
   switch(x$orientation,
     `in` = "input orientation", out = "output orientation",
+    graph = "graph orientation (inputs and outputs together)",
     none = "non-oriented", x$orientation)
 }
 
 .dea_model_label <- function(x) switch(x$model,
   radial   = "radial (Debreu-Farrell)",
+  hyperbolic = "hyperbolic graph (Fare, Grosskopf and Lovell 1985)",
   sbm      = "slacks-based measure (Tone 2001)",
   ddf      = "directional distance (Chambers-Chung-Fare 1996)",
   additive = paste0("additive (Charnes et al. 1985), ",
@@ -102,6 +104,7 @@ summary.dea <- function(object, ...) {
 .dea_measure_label <- function(x) switch(x$model,
   radial = if (x$orientation == "in") "theta (input-oriented, 1 = on the frontier)"
            else "phi (output-oriented, 1 = on the frontier)",
+  hyperbolic = "delta (inputs times delta, outputs divided by delta; 1 = on the frontier)",
   sbm    = "rho (1 = Pareto-Koopmans efficient)",
   ddf    = "beta (INEFFICIENCY: 0 = on the frontier, larger is worse)",
   additive = if (identical(x$measure, "unweighted"))
@@ -236,6 +239,13 @@ fitted.dea <- function(object, ...) {
     py <- Y + object$eff * object$g[, object$p + seq_len(object$q), drop = FALSE]
   } else if (identical(object$model, "additive")) {
     px <- X - object$slack_x; py <- Y + object$slack_y
+  } else if (identical(object$model, "hyperbolic")) {
+    ## Inputs contracted and outputs expanded by the same factor, then the
+    ## slack left at that point.
+    ## A DMU with delta = 0 produces nothing, and its outputs stay at 0.
+    k <- object$eff
+    px <- X * k; py <- Y / ifelse(k > 0, k, 1)
+    if (!is.null(object$slack_x)) { px <- px - object$slack_x; py <- py + object$slack_y }
   } else if (identical(object$model, "radial")) {
     ## Only the discretionary side is scaled. A dea_nd() fit holds its fixed
     ## variables at their observed levels -- their slack is measured from
