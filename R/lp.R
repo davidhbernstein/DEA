@@ -22,6 +22,45 @@
 ## through a double comparison inside the C code; 1e30 is the documented value.
 .LP_INF <- 1e30
 
+## A SOLVE THAT REPORTS OPTIMAL CAN STILL BREAK ITS OWN CONSTRAINTS (B2).
+## The first solve of a freshly built program is the exposed one: lpSolve
+## starts it from a crash basis, and on dea_sim(200, 5, 3, seed = 7) under vrs,
+## output orientation, rows in a random order (set.seed(1007); sample(200)),
+## the DMU evaluated first came back with status 0, phi = 1 + 1.74e-6, and a
+## solution that missed sum(lambda) = 1 by 9e-6. Solving the same object again,
+## from that basis, gave phi = 1 + 1e-13, and so did evaluating the same DMU
+## anywhere but first. That 1.7e-6 is above .TOL_SELF_PEER, so the DMU lost
+## its vertex snap, stage two was then asked to reach phi * y, which is outside
+## the technology, and dea() stopped on the NA slacks that came back.
+##
+## So the radial solve checks its own answer: where the row activities miss a
+## right-hand side by more than .LP_VIOLATION_TOL (in the solver's, column-mean
+## scaled, units; the same 1e-9 as TOL_EFF), the object is solved once more
+## from where it stopped. The check is cheap (one pass over the rows) and fires
+## almost only on the first DMU of a sweep, so every other score is the same
+## double as before: in 960 fits (n = 100 and 200, every technology,
+## orientation and p + q in the B2 grid) not one score moved.
+##
+## Re-solving is NOT done for the slack program. Tried on its first solve, a
+## second solve of a solved slack program returned status 5 for 86 DMUs over
+## 160 fits at n = 200 -- worse than the error it was meant to fix. The slack
+## stage's noise is handled at its source instead; see .lp_slack_at().
+.LP_VIOLATION_TOL <- 1e-9
+
+.lp_violation <- function(lp) {
+  lhs <- lpSolveAPI::get.constraints(lp)
+  rhs <- lpSolveAPI::get.rhs(lp)
+  ty  <- lpSolveAPI::get.constr.type(lp)
+  d <- lhs - rhs
+  max(0, d[ty == "<="], -d[ty == ">="], abs(d[ty == "="]))
+}
+
+.lp_solve_checked <- function(lp) {
+  st <- solve(lp)
+  if (st %in% c(0L, 1L) && .lp_violation(lp) > .LP_VIOLATION_TOL) st <- solve(lp)
+  st
+}
+
 .rts_row <- function(rts) {
   switch(rts,
     crs  = NULL,
@@ -133,22 +172,24 @@
 ## by the rebuild alone. It is present because the failure class that needs it
 ## was found in the stage-one program of the same sweep, and a guard that exists
 ## only where the bug has already been seen is a guard against the past.
-.lp_slack_solve <- function(S, XRs, YRs, rts, rhs_x, rhs_y) {
+.lp_slack_solve <- function(S, XRs, YRs, rts, rhs_x, rhs_y, exclude = NULL) {
   ## The rebuilds must carry the same objective mask, or a retry would answer a
   ## different question from the first attempt.
   nd_x <- S$nd_x; nd_y <- S$nd_y
-  z <- .lp_slack_at(S, rhs_x, rhs_y)          # the hot path, as above
-  if (z$status %in% c(0L, 1L)) return(z)
-  ok <- function(z) z$status %in% c(0L, 1L)
+  ## With a column excluded, infeasibility is an answer, not a failure.
+  final <- if (is.null(exclude)) c(0L, 1L) else c(0L, 1L, 2L)
+  z <- .lp_slack_at(S, rhs_x, rhs_y, exclude)          # the hot path, as above
+  if (z$status %in% final) return(z)
+  ok <- function(z) z$status %in% final
   fresh <- function(opt = NULL) {
     S2 <- .lp_slack_build(XRs, YRs, rts, nd_x, nd_y)
     .lp_control(S2$lp, opt)
     S2
   }
-  z <- .lp_slack_at(fresh(), rhs_x, rhs_y)
+  z <- .lp_slack_at(fresh(), rhs_x, rhs_y, exclude)
   if (ok(z)) return(z)
   for (opt in .DEA_CONSTANTS$LP_FALLBACK) {
-    z <- .lp_slack_at(fresh(opt), rhs_x, rhs_y)
+    z <- .lp_slack_at(fresh(opt), rhs_x, rhs_y, exclude)
     if (ok(z)) return(z)
   }
   z
@@ -271,7 +312,7 @@
     }
   }
   if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = 0, columns = exclude + 1L)
-  st <- solve(lp)
+  st <- .lp_solve_checked(lp)
   if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = .LP_INF, columns = exclude + 1L)
 
   ## 0 optimal, 1 suboptimal but usable, 2 infeasible, 3 unbounded.
@@ -330,10 +371,16 @@
   list(lp = lp, n = n, p = p, q = q, nd_x = nd_x, nd_y = nd_y)
 }
 
-.lp_slack_at <- function(S, xo, yo) {
+## `exclude` drops one column, as .lp_radial_at() does for super-efficiency.
+## dea() uses it for a DMU that stage one found to be its own vertex; why that
+## leaves the slacks' optimum unchanged while removing their noise is set out
+## where it is called.
+.lp_slack_at <- function(S, xo, yo, exclude = NULL) {
   lp <- S$lp; p <- S$p; q <- S$q
   lpSolveAPI::set.rhs(lp, c(xo, yo), seq_len(p + q))
+  if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = 0, columns = exclude)
   st <- solve(lp)
+  if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = .LP_INF, columns = exclude)
   if (!st %in% c(0L, 1L)) {
     return(list(status = st, lambda = rep(NA_real_, S$n),
                 sx = rep(NA_real_, p), sy = rep(NA_real_, q)))
