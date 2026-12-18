@@ -105,17 +105,15 @@ Charnes, A., Cooper, W. W., Lewin, A. Y. and Seiford, L. M. (1994).
 \seealso{\code{\link{dea_categorical}} for an environment that is ordered rather
 than measured, \code{\link{dea}}.}
 \examples{
-set.seed(31)
-n <- 60
-teachers <- runif(n, 10, 40)
-pupils <- runif(n, 150, 600)          # sent to the school, not chosen by it
-x <- cbind(teachers = teachers, pupils = pupils)
-y <- matrix(teachers^0.3 * pupils^0.6 * exp(-abs(rnorm(n, 0, 0.2))), n, 1,
-            dimnames = list(NULL, "attainment"))
+## Family background is given to a school, not chosen by it: hold the mother's
+## education (x1) and the family's occupation (x2) fixed.
+x <- charnes1981[, paste0("x", 1:5)]
+y <- charnes1981[, paste0("y", 1:3)]
 
-r <- dea_nd(x, y, nd_x = "pupils")
+r <- dea_nd(x, y, nd_x = c("x1", "x2"))
 r
 
-## Lower than the ordinary fit, which is the direction to expect.
+## Lower than the ordinary fit, which is the direction to expect: theta now
+## has only the discretionary inputs to cut.
 c(ordinary = mean(dea(x, y)$eff), non_discretionary = mean(r$eff))
 }

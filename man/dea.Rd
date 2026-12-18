@@ -108,6 +108,19 @@ program where the envelopment sweep would not bother. The converse case is
 ordinary: under \code{super = TRUE} an infeasible envelopment program has an
 unbounded dual, and both are reported, one as \code{NA} score and the other as
 \code{NA} weights.}
+\item{v, u, u0}{With \code{multipliers = TRUE}, the optimal weights of the
+multiplier program: \code{v} and \code{u} are matrices with one row per
+evaluated DMU and one column per input or output, and \code{u0} is a named
+vector, or \code{NULL} under \code{rts = "crs"}, which has no intercept. All
+three are \code{NULL} when \code{multipliers = FALSE}. \code{\link{multipliers}}
+returns them as one matrix.}
+\item{multipliers, slack, scaling}{The arguments of those names, as given.
+\code{multipliers} is a logical flag, not the weights.}
+\item{dmu, ref}{Character labels of the evaluated and the reference DMUs: their
+row names, or their row numbers where the data have none. \code{\link{peers}}
+uses the same labels.}
+\item{self_ref}{\code{TRUE} when the DMUs were scored against themselves,
+\code{FALSE} when \code{xref} and \code{yref} gave another reference set.}
 \item{x, y, xref, yref}{The data, as coerced.}
 \item{n, nref, p, q}{Counts of evaluated DMUs, reference DMUs, inputs and
 outputs.}
@@ -170,6 +183,9 @@ fit <- dea(sim$x, sim$y, rts = "vrs", orientation = "in")
 fit
 head(efficiency(fit))
 head(peers(fit))
+
+## The weights behind each score, from the multiplier program.
+head(multipliers(dea(sim$x, sim$y, rts = "vrs", multipliers = TRUE)))
 
 ## The same call from a data frame, naming columns.
 d <- sim$data
