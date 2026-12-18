@@ -138,9 +138,10 @@
 ## Called first thing in an entry point as
 ##   .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea", parent.frame())
 ## Errors if `...` holds anything, translating what it recognises.
-.dea_reject_dots <- function(dots, fun, env) {
+.dea_reject_dots <- function(dots, fun, env, via = NULL) {
   if (!length(dots)) return(invisible(NULL))
   fmls <- names(formals(get(fun, envir = asNamespace("DEA"))))
+  if (!is.null(via)) fmls <- c(fmls, names(formals(get(via, envir = asNamespace("DEA")))))
   has <- function(a) a %in% fmls
   nms <- names(dots)
   if (is.null(nms)) nms <- rep("", length(dots))
@@ -178,6 +179,18 @@
                          if (length(unknown) > 1L) "s", " (", paste(unknown, collapse = ", "), ")"))
   }
   stop(paste(msg, collapse = "\n"), call. = FALSE)
+}
+
+## For an entry point whose `...` is passed on to `via` (dea()): reject only the
+## arguments another package would use, under the caller's own name, and leave
+## the rest for `via`. Without this, dea_undesirable(RTS = "crs") was reported
+## as an argument dea() does not take.
+.dea_reject_foreign_dots <- function(dots, fun, env, via = "dea") {
+  nms <- names(dots)
+  if (!length(dots) || is.null(nms)) return(invisible(NULL))
+  foreign <- nms %in% c(names(.DEA_FOREIGN_ARGS), unlist(.DEA_FOREIGN_NOEQUIV))
+  if (any(foreign)) .dea_reject_dots(dots[foreign], fun, env, via = via)
+  invisible(NULL)
 }
 
 ## A value another package uses for `rts` or `orientation`, as a hint for

@@ -354,7 +354,11 @@ print.dea_reg <- function(x, ...) {
   cat("--- Two-stage efficiency regression (Simar and Wilson 2007, ",
       if (x$algorithm == "sw2") "Algorithm #2" else "Algorithm #1", ") ---\n",
       sep = "")
-  cat("DMUs: ", x$n, "   used (inefficient): ", x$n_used,
+  ## Under Algorithm #2 the refit is on the bias-corrected scores, which lift
+  ## DMUs that scored exactly 1, so "inefficient" would misdescribe the count.
+  cat("DMUs: ", x$n,
+      if (x$algorithm == "sw2") "   used (above 1 after bias correction): "
+      else "   used (inefficient): ", x$n_used,
       "   rts: ", x$rts, "   orientation: ", x$orientation, "\n", sep = "")
   cat("bootstrap: L2 = ", x$L2,
       if (x$algorithm == "sw2") paste0(", L1 = ", x$L1) else "",

@@ -359,6 +359,7 @@ dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
                      orientation = c("in", "out"),
                      xref = NULL, yref = NULL, dataref = NULL, ...) {
   call <- match.call()
+  .dea_reject_foreign_dots(match.call(expand.dots = FALSE)$..., "dea_cone", parent.frame())
   rts <- .match_arg_ci(rts, c("crs", "vrs", "nirs", "ndrs"), "rts")
   ## xref/yref are arguments here, not left to `...`: passed through to dea()
   ## they reached it UNTRANSFORMED, so the evaluated DMUs were in cone units

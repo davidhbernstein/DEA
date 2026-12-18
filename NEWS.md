@@ -112,8 +112,9 @@ inferred from the changelog.
 * **`dea_reg()`**, the two-stage efficiency regression of Simar and Wilson
   (2007), Algorithms #1 and #2. The response is Shephard's distance (1 or
   more), so a positive coefficient means less efficiency, and `print()` says so
-  on every fit. Efficient DMUs are dropped rather than censored, as the paper
-  prescribes.
+  on every fit. DMUs at 1 are dropped rather than censored, as the paper
+  prescribes; under Algorithm #2, the default, the refit uses the bias-corrected
+  scores, which put most of them back above 1.
 * **Panel data:** `dea_panel()`, the Malmquist productivity index
   `dea_malmquist()`, and `dea_window()` for window analysis -- a rolling block
   of periods pooled into one technology, which is what a panel too short to

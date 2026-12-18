@@ -24,16 +24,22 @@ and no third-party copyright to declare.
 * local macOS (Apple M4), R 4.5.2: `R CMD check --as-cran`
 * local Windows 11, R 4.6.1: `R CMD check --as-cran` (without the vignette:
   no pandoc on that machine)
+* win-builder, R-devel (2026-12-16 r91107 ucrt): 1 NOTE, below
 * GitHub Actions, five-platform matrix (`.github/workflows/R-CMD-check.yaml`)
 * the declared floor, R >= 4.0.0, by a token-level scan of every R file
   (`tools/check_r_version_floor.R`, not shipped)
 
-win-builder (R-devel) has not been run for this version yet.
-
 ## R CMD check results
 
-0 errors | 0 warnings | 1-2 notes, from the local machine rather than the
-package:
+0 errors | 0 warnings | 1-2 notes.
+
+On win-builder, one NOTE from the incoming feasibility check:
+
+* "Possibly misspelled words in DESCRIPTION: Malmquist, disposability". Both
+  are spelled correctly: the Malmquist productivity index, and weak
+  disposability of undesirable outputs, are standard terms in this field.
+
+Locally, one or two NOTEs from the machine rather than the package:
 
 * "checking HTML version of manual": the local HTML Tidy is too old to run.
   Always present here.

@@ -92,6 +92,7 @@ dea_undesirable <- function(x, y, bad, data = NULL,
                             trans = NULL, ...) {
 
   call <- match.call()
+  .dea_reject_foreign_dots(match.call(expand.dots = FALSE)$..., "dea_undesirable", parent.frame())
   .dea_check_data_arg(data)
   method <- .match_arg_ci(method, c("translate", "input"), "method")
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")

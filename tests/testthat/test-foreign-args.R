@@ -105,3 +105,20 @@ test_that("an RTS translation never suggests a technology the function refuses",
   expect_match(msg(dea_sbm(X, Y, RTS = "fdh")), 'dea_sbm() does not offer rts = "fdh"',
                fixed = TRUE)
 })
+
+test_that("functions that pass ... to dea() name themselves in the translation", {
+  ## dea_undesirable() and dea_cone() hand `...` to dea(), which used to report
+  ## another package's argument as one "dea()" does not take.
+  b <- Y[, 1] + 1
+  m <- msg(dea_undesirable(X, Y, bad = b, RTS = "vrs"))
+  expect_match(m, "dea_undesirable() does not take", fixed = TRUE)
+  expect_match(m, 'write rts = "vrs"', fixed = TRUE)
+  m <- msg(dea_cone(X, Y, SLACK = FALSE))
+  expect_match(m, "dea_cone() does not take", fixed = TRUE)
+  expect_match(m, "slack =", fixed = TRUE)
+  ## dea()'s own arguments still pass through, and unknown ones still fail.
+  ## (10 DMUs for four variables: the curse-of-dimensionality warning is expected)
+  expect_s3_class(suppressWarnings(dea_undesirable(X, Y, bad = b, slack = FALSE)),
+                  "dea_undesirable")
+  expect_error(dea_cone(X, Y, nonsense = 1), "unused argument")
+})
