@@ -45,7 +45,11 @@ multipliers(object, \dots)
 \item{type}{\code{"natural"} returns the model's own measure --- \eqn{\theta},
 \eqn{\phi}, \eqn{\rho} or \eqn{\beta}. \code{"score"} maps all of them onto
 \eqn{(0, 1]} with 1 meaning efficient, which is what a table comparing models
-needs.}
+needs. Two kinds of score go past 1 on that scale, because a DMU can do better
+than the frontier it is measured against: super-efficiency
+(\code{dea(super = TRUE)}), and the partial frontiers of
+\code{\link{dea_orderm}} and \code{\link{dea_orderalpha}}, where
+\code{efficiency()} takes the same \code{type} argument.}
 \item{threshold}{Intensity weights at or below this are not reported as peers.}
 \item{count}{For \code{peers()}: if \code{TRUE}, return one row per reference
 DMU with the number of \emph{other} DMUs whose reference set contains it, rather

@@ -181,7 +181,16 @@ summary.dea_partial <- function(object, ...) {
   invisible(object)
 }
 
-efficiency.dea_partial <- function(object, ...) object$eff
+## type = "score" puts both orientations on the input-oriented scale, as
+## efficiency.dea() does for a radial fit: the output-oriented score is phi,
+## larger worse, so it is inverted. It used to ignore `type` and return phi
+## un-inverted (issue 21, R2). Unlike a radial score it can exceed 1: a unit
+## beyond the partial frontier does better than the benchmark it is held to.
+efficiency.dea_partial <- function(object, type = c("natural", "score"), ...) {
+  type <- .match_arg_ci(type, c("natural", "score"), "type")
+  if (type == "natural" || identical(object$orientation, "in")) return(object$eff)
+  1 / object$eff
+}
 
 nobs.dea_partial <- function(object, ...) object$n
 
