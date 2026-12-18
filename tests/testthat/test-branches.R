@@ -269,3 +269,32 @@ test_that("multipliers(<dea_cross>) carries u0 under VRS", {
   expect_identical(colnames(multipliers(cr)),
                    c("v_x1", "v_x2", "u_y1", "u0"))
 })
+
+## ---- subsample.R / rtstest.R: grid shorter than the window -------------
+
+test_that("a grid shorter than the volatility window narrows the window, with a warning", {
+  warnings_of <- function(expr) {
+    w <- character()
+    withCallingHandlers(expr, warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd)); invokeRestart("muffleWarning")
+    })
+    w
+  }
+  s <- dea_sim(40, 1, 1, seed = 3)
+  f <- dea(s$x, s$y, rts = "vrs")
+  msg <- "too short for a window of 3; the volatility rule used a window of 1"
+  w <- warnings_of(dea_subsample(f, m_grid = c(20, 25, 30), B = 20,
+                                 B_select = 20, window = 3, seed = 1))
+  expect_true(any(grepl(msg, w, fixed = TRUE)))
+  w <- warnings_of(dea_rts_test(s$x, s$y, m_grid = c(20, 25, 30), B = 20,
+                                B_select = 20, window = 3, seed = 1))
+  expect_true(any(grepl(msg, w, fixed = TRUE)))
+})
+
+test_that("plot() of an unweighted additive fit uses a lower bound of 0", {
+  s <- dea_sim(40, 2, 1, seed = 3)   # p > 1, so plot() draws the scores
+  a <- dea_add(s$x, s$y, measure = "unweighted")
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_no_error(plot(a))
+})
