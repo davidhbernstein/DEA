@@ -49,6 +49,9 @@ to say so:
   score leans on hardest, re-score, repeat.}
   \item{\code{summary()} on a fit}{names the efficient DMUs that envelop no
   one: units nothing in the sample is comparable to.}
+  \item{\code{\link{dea_outlier}}}{Wilson's (1993) statistic: the single DMUs
+  and groups whose removal takes the largest share of the data's volume, found
+  before any frontier is fitted.}
   \item{\code{\link{dea_orderm}}, \code{\link{dea_orderalpha}}}{partial
   frontiers that one extreme unit cannot drag, with the units beyond them as
   outlier candidates.}
