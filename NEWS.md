@@ -3,6 +3,16 @@
 Work toward 1.2.0, aimed at CRAN in April 2027. The version is 1.1.0.9000 until
 then.
 
+## New features
+
+* New `dea_hyperbolic()`: the hyperbolic graph measure of Färe, Grosskopf and
+  Lovell (1985), which contracts inputs and expands outputs by the same factor,
+  under constant returns to scale. It matches Benchmarking's
+  `ORIENTATION = "graph"`. Other technologies are refused for now (#8, C5).
+  `dea(ORIENTATION = "graph")` under `rts = "crs"` now points to
+  `dea_hyperbolic()` instead of `dea_ddf(direction = "both")`, which is a
+  different measure; under other technologies it still points to `dea_ddf()`.
+
 ## Bug fixes
 
 * A direction, price vector or `xref`/`yref` matrix with some names left blank
@@ -38,6 +48,10 @@ then.
   data negative, instead of reporting negative values in `x` or `y`.
 
 ## Documentation
+
+* `?dea_sbm` now shows that the oriented Russell measure (Färe and Lovell 1978)
+  is the oriented SBM, input score as is and output score inverted, pinned to
+  npsf and deaR in the tests (#8, C8).
 
 * New vignette, "DEA for Benchmarking, rDEA and deaR users": the call here for
   nine common tasks, and where the other packages report the same answer
