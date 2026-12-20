@@ -321,8 +321,23 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
     one_rep <- function(b) {
       beta <- sample(refl, n, replace = TRUE)
-      tw   <- mean(beta) + (beta + h * stats::rnorm(n) - mean(beta)) / shrink
+      mb   <- mean(beta)
+      tw   <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
       st <- if (orientation == "in") ifelse(tw > 1, 2 - tw, tw) else ifelse(tw < 1, 2 - tw, tw)
+      ## As in dea_boot(): an input-oriented draw at or above 2 folds to
+      ## theta <= 0, which is not an efficiency. Clamped to 1e-12, it put a
+      ## pseudo-DMU at about 1e12 times its inputs, whose crs/vrs ratio then
+      ## came out 0 or Inf. It is redrawn instead; a replication with no such
+      ## draw uses the same random numbers as before.
+      if (orientation == "in") {
+        bad <- which(st <= 0)
+        while (length(bad)) {
+          b2 <- sample(refl, length(bad), replace = TRUE)
+          t2 <- mb + (b2 + h * stats::rnorm(length(bad)) - mb) / shrink
+          st[bad] <- ifelse(t2 > 1, 2 - t2, t2)
+          bad <- bad[st[bad] <= 0]
+        }
+      }
       st <- if (orientation == "in") pmin(pmax(st, .DEA_CONSTANTS$MIN_POS), 1) else pmax(st, 1)
       if (orientation == "in") {
         Xb <- Xs * (e0 / st); Yb <- Ys

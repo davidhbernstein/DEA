@@ -292,3 +292,18 @@ test_that("subsampling is the default, and a tiny sample says what to do", {
                                                 B = 39, method = "bootstrap",
                                                 progress = FALSE)))
 })
+
+test_that("an input-oriented bootstrap draw that folds below zero is redrawn, not clamped", {
+  ## DMU 7's restricted score is about 0.025, so smoothed draws above 2 --
+  ## which fold to theta <= 0 -- are common at this bandwidth. Clamped to
+  ## 1e-12, each put a pseudo-DMU at 1e12 times its inputs, and its crs/vrs
+  ## ratio came out 0 or Inf.
+  x <- c(1, 2, 3, 4, 5, 6, 40, 2.5, 3.5)
+  y <- c(1, 2, 2.5, 3, 3.2, 3.3, 1, 2.2, 2.9)
+  r <- suppressWarnings(dea_rts_test(x, y, orientation = "in",
+                                     method = "bootstrap", B = 200, bw = 0.3,
+                                     seed = 1, progress = FALSE))
+  expect_true(all(is.finite(r$boot_ratio)))
+  expect_gt(min(r$boot_ratio), 0)
+  expect_lte(max(r$boot_ratio), 1 + 1e-9)
+})
