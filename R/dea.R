@@ -573,13 +573,17 @@ dea <- function(x, y, data = NULL,
          "technology it is scored against.", call. = FALSE)
   }
   if (!allow_negative) {
-    .dea_check(XR, YR, require_positive, model)
+    ## The reference set is `x`/`y` on a self-referenced fit and `xref`/`yref`
+    ## otherwise; messages name whichever the caller passed.
+    .dea_check(XR, YR, require_positive, model,
+               xname = if (self) "x" else "xref",
+               yname = if (self) "y" else "yref")
     if (!self) .dea_check_eval(X, Y, require_positive, model)
   } else {
     ## The sign checks do not apply here, but the shape checks do. They lived
     ## only in .dea_check(), so dea_ddf(x[1:9, ], y) with 10 rows of y ran on
     ## mismatched rows instead of stopping.
-    .dea_check_rows(XR, YR, "xref", "yref")
+    .dea_check_rows(XR, YR, if (self) "x" else "xref", if (self) "y" else "yref")
     if (!self) .dea_check_rows(X, Y, "x", "y")
   }
   list(X = X, Y = Y, XR = XR, YR = YR, self = self,

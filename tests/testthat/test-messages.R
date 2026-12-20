@@ -61,11 +61,8 @@ test_that("no DMUs names the arguments that have no rows", {
   d <- dea_sim(20, 2, 1, seed = 1)
   expect_error(dea(d$x[0, , drop = FALSE], d$y[0, , drop = FALSE]),
                "No DMUs supplied: `x` and `y` have no rows.", fixed = TRUE)
-  ## dea_ddf() reaches the same check through .dea_check_rows(), which
-  ## .dea_data() currently calls with the names `xref` and `yref` even for a
-  ## self-referenced fit; that call is in R/dea.R and is left for a follow-up.
   expect_error(dea_ddf(d$x[0, , drop = FALSE], d$y[0, , drop = FALSE]),
-               "No DMUs supplied:", fixed = TRUE)
+               "No DMUs supplied: `x` and `y` have no rows.", fixed = TRUE)
 })
 
 test_that("a missing column lists the columns `data` has", {
@@ -121,4 +118,18 @@ test_that("dea()'s infeasibility warning describes the radial program", {
     })
   w2 <- w2[grepl("INFEASIBLE", w2)]
   expect_match(w2, "every input and every output", fixed = TRUE)
+})
+
+test_that("the reference set's checks name `xref`/`yref` only when it is external", {
+  d <- dea_sim(30, 2, 1, seed = 4)
+  xr <- d$x; xr[1, 1] <- -1
+  expect_error(dea(d$x, d$y, xref = xr, yref = d$y),
+               "Negative values in `xref` or `yref`.", fixed = TRUE)
+  expect_error(dea(xr, d$y), "Negative values in `x` or `y`.", fixed = TRUE)
+  expect_error(dea(d$x, d$y, xref = d$x[1:5, ], yref = d$y),
+               "`xref` and `yref` describe different numbers of DMUs (5 vs 30).",
+               fixed = TRUE)
+  expect_error(dea_ddf(d$x, d$y, xref = d$x[0, , drop = FALSE],
+                       yref = d$y[0, , drop = FALSE]),
+               "No DMUs supplied: `xref` and `yref` have no rows.", fixed = TRUE)
 })
