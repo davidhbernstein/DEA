@@ -95,8 +95,12 @@ test_that("estimators built on dea() give the same answer with and without the s
   pn$x1 <- stats::runif(45, 1, 3); pn$x2 <- stats::runif(45, 1, 3)
   pn$y1 <- (pn$x1 * pn$x2)^0.4 * exp(-stats::rexp(45, 3)) * (1 + 0.05 * pn$t)
   pcalls <- list(
-    malmquist = function() dea_malmquist(cbind(pn$x1, pn$x2), cbind(pn$y1), id = pn$id,
-                                         period = pn$t, rts = "vrs"),
+    ## Two mixed-period programs are infeasible under vrs on these data, with
+    ## or without the screen, and dea_malmquist() says so; that warning is not
+    ## what this test is about.
+    malmquist = function() suppressWarnings(
+      dea_malmquist(cbind(pn$x1, pn$x2), cbind(pn$y1), id = pn$id,
+                    period = pn$t, rts = "vrs")),
     window    = function() dea_window(cbind(pn$x1, pn$x2), cbind(pn$y1), id = pn$id,
                                       period = pn$t, width = 2))
   for (nm in names(pcalls)) expect_same_output(pcalls[[nm]](), screen_off(pcalls[[nm]]()), nm)
