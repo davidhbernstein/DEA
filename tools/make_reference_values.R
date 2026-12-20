@@ -773,6 +773,31 @@ for (rts in c("crs", "vrs")) for (ori in c("in", "out")) {
 }
 wr(do.call(rbind, rows), "cone_Benchmarking.csv")
 
+## --- the hyperbolic graph measure, against Benchmarking's "graph" -----------
+## Benchmarking::dea(ORIENTATION = "graph") finds delta by bisection, each step
+## a feasibility LP; dea_hyperbolic() takes the square root of the CRS
+## input-oriented score. The two share no code path and agree to Benchmarking's
+## bisection tolerance, about 1.6e-7, so the test compares at 1e-6. Pinned on
+## the sample's own reference set and on an external one of a different size,
+## where delta passes 1 for DMUs outside the reference technology. The gate
+## checks that the pin is not the radial score recorded twice.
+d <- toy_(30, 2, 2, 5); r <- toy_(20, 2, 2, 6)
+rows <- list()
+for (ext in c(FALSE, TRUE)) {
+  b <- if (ext) Benchmarking::dea(d$x, d$y, RTS = "crs", ORIENTATION = "graph",
+                                  XREF = r$x, YREF = r$y)
+       else Benchmarking::dea(d$x, d$y, RTS = "crs", ORIENTATION = "graph")
+  f <- if (ext) dea_hyperbolic(d$x, d$y, xref = r$x, yref = r$y)
+       else dea_hyperbolic(d$x, d$y)
+  .agree(f$eff, b$eff, 1e-6, paste("hyperbolic crs", if (ext) "xref" else "self"))
+  if (max(abs(as.numeric(b$eff) - f$theta)) < 0.02)
+    stop("hyperbolic: the pin is within 0.02 of the radial score")
+  rows[[length(rows) + 1L]] <- data.frame(reference = if (ext) "external" else "self",
+                                          dmu = seq_along(b$eff), eff = as.numeric(b$eff),
+                                          stringsAsFactors = FALSE)
+}
+wr(do.call(rbind, rows), "hyperbolic_Benchmarking.csv")
+
 ## --- not pinned: no installable package computes them ----------------------
 ## Checked on 18 December 2026 against what is installed for this script
 ## (Benchmarking 0.33, deaR 1.5.4, DJL 3.9, npsf 0.8.0, rDEA 1.2-8):

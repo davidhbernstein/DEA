@@ -8,6 +8,7 @@ reference:
       - dea
       - dea_sbm
       - dea_ddf
+      - dea_hyperbolic
       - dea_add
       - dea_mult
       - dea_orderm
