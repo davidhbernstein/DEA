@@ -144,8 +144,8 @@ test_that("a rater lost after every retry is reported as a solver failure", {
   ## leave it to the generic "fewer raters" message.
   d <- toy(12, 2, 1, 41)
   real_retry <- .lp_solve_retry
-  local_mocked_bindings(.lp_solve_retry = function(lp, fresh, final) {
-    r <- real_retry(lp, fresh, final); r$status <- 5L; r
+  local_mocked_bindings(.lp_solve_retry = function(lp, fresh, final, accept = NULL) {
+    r <- real_retry(lp, fresh, final, accept); r$status <- 5L; r
   })
   w <- character()
   f <- withCallingHandlers(dea_cross(d$x, d$y, secondary = "aggressive"),
@@ -153,6 +153,39 @@ test_that("a rater lost after every retry is reported as a solver failure", {
       w <<- c(w, conditionMessage(cond)); invokeRestart("muffleWarning")
     })
   expect_true(any(grepl("lost their aggressive weights", w)))
+  expect_true(any(grepl("status 5", w)))
+  expect_true(all(is.na(f$v)))
+})
+
+test_that("an 'optimal' secondary solve that breaks its constraints is not used", {
+  ## Seen only on the R 4.0.0 CI cell: status 0 with weights that scored a DMU
+  ## 1.215. Forced here by making the first violation check report a broken
+  ## answer. The ladder must move on and return the same weights a clean solve
+  ## gives, not the rejected ones.
+  d <- toy(15, 2, 1, 7)
+  clean <- dea_cross(d$x, d$y, secondary = "benevolent")
+  real_viol <- .lp_violation
+  calls <- 0L
+  local_mocked_bindings(.lp_violation = function(lp) {
+    calls <<- calls + 1L
+    if (calls == 1L) 1e-3 else real_viol(lp)
+  })
+  f <- expect_silent(dea_cross(d$x, d$y, secondary = "benevolent"))
+  expect_gt(calls, nrow(d$x))          # one extra check for the rejected solve
+  expect_equal(f$cross_matrix, clean$cross_matrix, tolerance = 1e-9)
+  expect_lte(max(f$cross_matrix, na.rm = TRUE), 1 + 1e-9)
+})
+
+test_that("a secondary solve that no rung can make feasible is a solver failure", {
+  ## Every answer fails the check: the rater is lost and named as a numerical
+  ## failure, never kept with weights that break the program.
+  d <- toy(12, 2, 1, 41)
+  local_mocked_bindings(.lp_violation = function(lp) 1)
+  w <- character()
+  f <- withCallingHandlers(dea_cross(d$x, d$y, secondary = "benevolent"),
+    warning = function(cond) {
+      w <<- c(w, conditionMessage(cond)); invokeRestart("muffleWarning")
+    })
   expect_true(any(grepl("status 5", w)))
   expect_true(all(is.na(f$v)))
 })

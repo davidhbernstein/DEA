@@ -120,12 +120,20 @@
   invisible(lp)
 }
 
-.lp_solve_retry <- function(lp, fresh, final = c(0L, 1L, 2L)) {
+## `accept`, if given, is asked about every solution the solver calls optimal
+## (status 0 or 1): FALSE sends it down the ladder like a status 5. lpSolve can
+## report optimal for a solution that breaks its own constraints -- see
+## .lp_solve_checked() above for the radial case and .cross_secondary() for the
+## one that motivated this. A solution no rung can make acceptable comes back
+## with status 5, so the caller reports it as the numerical failure it is.
+.lp_solve_retry <- function(lp, fresh, final = c(0L, 1L, 2L), accept = NULL) {
+  done <- function(st, l) st %in% final &&
+    (is.null(accept) || !st %in% c(0L, 1L) || isTRUE(accept(l)))
   st <- solve(lp)
-  if (st %in% final) return(list(status = st, lp = lp))
+  if (done(st, lp)) return(list(status = st, lp = lp))
   lp2 <- fresh()
   st <- solve(lp2)
-  if (st %in% final) return(list(status = st, lp = lp2))
+  if (done(st, lp2)) return(list(status = st, lp = lp2))
   ## STAGE THREE: a fresh object with different solver settings -- the scaling
   ## modes, then the primal simplex (.DEA_CONSTANTS$LP_FALLBACK). See the second
   ## half of the note above -- rebuilding cannot help a program that fails
@@ -138,8 +146,9 @@
     lp3 <- fresh()
     .lp_control(lp3, opt)
     st <- solve(lp3)
-    if (st %in% final) return(list(status = st, lp = lp3))
+    if (done(st, lp3)) return(list(status = st, lp = lp3))
   }
+  if (st %in% c(0L, 1L) && !is.null(accept)) st <- 5L
   list(status = st, lp = lp3)
 }
 

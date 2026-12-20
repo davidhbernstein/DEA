@@ -5,6 +5,11 @@ then.
 
 ## Bug fixes
 
+* `dea_cross()` checks each rater's secondary solve against its constraints
+  before using the weights. On one test platform the solver reported an
+  optimum whose weights scored another DMU 1.215, which a cross-efficiency
+  cannot exceed, and it was used without warning. Such an answer is now
+  retried, and reported as a solver failure if no retry fixes it.
 * `efficiency(type = "score")` was backwards for two kinds of fit. On an
   output-oriented `dea_orderm()` or `dea_orderalpha()` fit it returned phi, so
   larger meant less efficient; it now returns `1 / eff`, as for a radial fit.

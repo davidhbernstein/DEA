@@ -185,6 +185,10 @@ dea_cross <- function(x, y, data = NULL,
 ## well, so only the technology rows are built once here -- still the majority
 ## of the matrix.
 ## ---------------------------------------------------------------------------
+## The largest constraint violation an "optimal" secondary solve may carry, in
+## the solver's (column-mean scaled) units. See the note in the loop below.
+.CROSS_VIOLATION_TOL <- 1e-8
+
 .cross_secondary <- function(XR, YR, theta, nr, p, q, scaling, benevolent) {
   sc  <- .dea_scale(XR, YR, scaling)
   Xs  <- sc$X; Ys <- sc$Y
@@ -225,8 +229,17 @@ dea_cross <- function(x, y, data = NULL,
   V <- matrix(NA_real_, nr, p); U <- matrix(NA_real_, nr, q)
   for (dd in seq_len(nr)) {
     aim(lp, dd)
+    ## AN "OPTIMAL" ANSWER IS CHECKED BEFORE IT IS USED. On the R 4.0.0 CI
+    ## cell (lpSolveAPI 5.5.2.0-17.9 built from source on ubuntu-22.04), rater
+    ## 154 of dea_sim(200, 3, 2, returns = 0.6, seed = 31373), benevolent, came
+    ## back status 0 with weights that scored another DMU 1.215 -- a row of this
+    ## program broken by about 1e-3 -- in 2 of about 17 runs, silently. Over
+    ## 11,880 secondary solves on 108 designs here, the worst violation of an
+    ## accepted solve was 1.9e-9 and none exceeded 1e-8, so 1e-8 separates
+    ## rounding from a broken answer by a factor of 1e5 on the broken side.
     z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, dd); l },
-                         final = c(0L, 1L))
+                         final = c(0L, 1L),
+                         accept = function(l) .lp_violation(l) <= .CROSS_VIOLATION_TOL)
     st[dd] <- z$status
     if (!st[dd] %in% c(0L, 1L)) next
     v <- lpSolveAPI::get.variables(z$lp)
