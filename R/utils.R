@@ -452,11 +452,25 @@
 ## permutation of the variables are honoured; names that match only some of
 ## them are refused; names unrelated to the variables (or none) leave the
 ## positional reading alone, which is what the documentation promises.
+##
+## A BLANK NAME IS NO NAME. cbind() names the columns of an unnamed matrix "",
+## so cbind(matrix(0, n, 2), Y, -B) -- a direction with inputs held fixed, as a
+## ChatGPT answer in the AI-assistant evaluation built it -- is named
+## ("", "", y1, y2, b). Every name it does have is in its own variable's
+## position. 1.0.0 read it positionally and gave the intended answer; 1.1.0
+## refused it as a partial match. Such a matrix is read positionally again.
+## Blank names with a non-blank one out of place are still refused: there the
+## caller's order and their names disagree, and neither can be trusted.
 .align_by_name <- function(M, varnames, what, label) {
   nm <- colnames(M)
   if (is.null(nm) || is.null(varnames) || anyDuplicated(varnames)) return(M)
   if (setequal(nm, varnames) && !anyDuplicated(nm)) {
     return(M[, match(varnames, nm), drop = FALSE])
+  }
+  named <- !is.na(nm) & nzchar(nm)
+  if (!all(named) && length(nm) == length(varnames) &&
+      all(nm[named] == varnames[named])) {
+    return(M)
   }
   if (length(intersect(nm, varnames))) {
     stop("`", what, "` is named, but its names (", paste(nm, collapse = ", "),

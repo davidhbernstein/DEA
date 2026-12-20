@@ -5,6 +5,11 @@ then.
 
 ## Bug fixes
 
+* A direction, price vector or `xref`/`yref` matrix with some names left blank
+  is read by position again, as in 1.0.0, provided every name it does have is in
+  its own variable's place. `cbind(matrix(0, n, 2), Y)` gives the names
+  `"", "", y1, ...`, and 1.1.0 refused it as a partial match. A name that is out
+  of place is still refused.
 * `dea_cross()` checks each rater's secondary solve against its constraints
   before using the weights. On one test platform the solver reported an
   optimum whose weights scored another DMU 1.215, which a cross-efficiency

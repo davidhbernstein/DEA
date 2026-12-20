@@ -218,6 +218,24 @@ test_that("a named direction is matched to the variables by name", {
                "one to one")
 })
 
+test_that("blank names from cbind() leave a direction positional", {
+  ## The AI-assistant replay on 1.1.0 (ChatGPT, P12): a direction built as
+  ## cbind(matrix(0, n, 2), Y) is named ("", "", out). It ran on 1.0.0 and was
+  ## refused on 1.1.0 as a partial match. Blank names are no names.
+  d <- toy(30, p = 2, q = 1, returns = 0.9)
+  x <- d$x; colnames(x) <- c("labor", "capital")
+  y <- d$y; colnames(y) <- "out"
+  G  <- cbind(matrix(0, nrow(x), 2), y)
+  expect_identical(colnames(G), c("", "", "out"))
+  ref <- dea_ddf(x, y, direction = unname(G))
+  expect_equal(dea_ddf(x, y, direction = G)$eff, ref$eff, tolerance = 1e-12)
+  ## The same for a vector with some names left blank.
+  expect_equal(dea_ddf(x, y, direction = c(0, 0, out = 1))$eff,
+               dea_ddf(x, y, direction = c(0, 0, 1))$eff, tolerance = 1e-12)
+  ## A non-blank name out of its place is still refused.
+  expect_error(dea_ddf(x, y, direction = c(out = 1, 0, 0)), "one to one")
+})
+
 ## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
 ## "Reliability".
 
