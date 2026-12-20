@@ -94,8 +94,12 @@
     data <- as.data.frame(data)
     miss <- setdiff(arg, names(data))
     if (length(miss)) {
+      have <- names(data)
       stop("`", what, "`: column(s) not found in `data`: ",
-           paste(miss, collapse = ", "), call. = FALSE)
+           paste(miss, collapse = ", "), ". `data` has ",
+           paste(utils::head(have, 10L), collapse = ", "),
+           if (length(have) > 10L) paste0(" and ", length(have) - 10L, " more"),
+           ".", call. = FALSE)
     }
     return(.dea_num(data[, arg, drop = FALSE], what))
   }
@@ -175,7 +179,10 @@
     stop("`", xname, "` and `", yname, "` describe different numbers of DMUs (",
          nrow(X), " vs ", nrow(Y), ").", call. = FALSE)
   }
-  if (nrow(X) < 1L) stop("No DMUs supplied.", call. = FALSE)
+  if (nrow(X) < 1L) {
+    stop("No DMUs supplied: `", xname, "` and `", yname, "` have no rows.",
+         call. = FALSE)
+  }
   invisible(TRUE)
 }
 
@@ -186,7 +193,7 @@
          nrow(Y), ").", call. = FALSE)
   }
   n <- nrow(X)
-  if (n < 1L) stop("No DMUs supplied.", call. = FALSE)
+  if (n < 1L) stop("No DMUs supplied: `x` and `y` have no rows.", call. = FALSE)
   if (any(X < 0) || any(Y < 0)) {
     stop("Negative values in `x` or `y`. The radial and slacks-based models ",
          "assume a non-negative technology; use dea_ddf(), whose translation ",
@@ -200,11 +207,14 @@
          call. = FALSE)
   }
   if (any(rowSums(Y) <= 0)) {
-    bad <- which(rowSums(Y) <= 0)
+    ## Named as the fit will label them, as the no-input refusal below is;
+    ## this one gave row numbers even when the DMUs had names.
+    bad <- .dea_dmu_names(X, Y)[rowSums(Y) <= 0]
     stop("DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
          if (length(bad) > 5) ", ..." else "",
-         " produce no output at all. Such a DMU has no well-defined output ",
-         "efficiency and distorts the input-oriented frontier; drop it.",
+         " produce no output at all (every output is 0). Such a DMU has no ",
+         "well-defined output efficiency and distorts the input-oriented ",
+         "frontier; drop it, or check whether missing values were coded as 0.",
          call. = FALSE)
   }
   ## The mirror image of the rule above, and it was missing until 1.1.0. A
@@ -225,7 +235,7 @@
     bad <- .dea_dmu_names(X, Y)[rowSums(X) <= 0]
     stop("DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
          if (length(bad) > 5) ", ..." else "",
-         " use no input at all. Output from no input makes the constant-",
+         " use no input at all (every input is 0). Output from no input makes the constant-",
          "returns frontier unbounded, and such a DMU has no well-defined input ",
          "efficiency; drop it, or check whether missing values were coded as 0.",
          call. = FALSE)
@@ -300,7 +310,10 @@
   }
   if (require_positive && (any(X <= 0) || any(Y <= 0))) {
     stop(model, "() divides by each evaluated DMU's own inputs and outputs, ",
-         "so every value must be strictly positive.", call. = FALSE)
+         "so every value must be strictly positive. Found ", sum(X <= 0),
+         " zero input and ", sum(Y <= 0), " zero output entries. Use dea() ",
+         "(radial efficiency tolerates zeros) or dea_ddf() with an explicit ",
+         "direction.", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -388,12 +401,23 @@
   n_unb <- sum(status == 3L)
   n_num <- sum(!status %in% c(0L, 1L, 2L, 3L))
   if (n_inf > 0L) {
+    ## The radial score scales one side of the point, so its program needs
+    ## dominance only on the other side. The wording for the additive-type
+    ## programs, which hold both sides fixed, said "every input and every
+    ## output" and then "dea() has no such restriction" -- in dea()'s own
+    ## warning.
+    radial <- identical(model, "dea")
     warning(n_inf, " of ", n, " DMU(s) gave an INFEASIBLE program and are ",
             "reported as NA. ", model, " needs ", requires,
-            " to weakly dominate the evaluated point in every ",
-            "input and every output; a point outside the estimated technology ",
-            "has none. ",
-            if (!self_ref)
+            if (radial)
+              paste0(" to match the evaluated point on the side the score ",
+                     "does not scale: at least its outputs in input ",
+                     "orientation, at most its inputs in output orientation")
+            else " to weakly dominate the evaluated point in every input and every output",
+            "; a point outside the estimated technology has none. ",
+            if (!self_ref && radial)
+              "That can happen when scoring against an external `xref`/`yref` under variable or one-sided returns, whose frontier stops at the reference DMUs."
+            else if (!self_ref)
               "That is expected when scoring against an external `xref`/`yref`; dea() has no such restriction."
             else "On a self-referenced fit this is unusual -- check `status`.",
             call. = FALSE)
