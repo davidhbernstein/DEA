@@ -158,7 +158,25 @@ With \eqn{n < 3(p+q)} most DMUs are efficient by dimension alone and
 DMUs it lies inside the true one, so every score is biased toward 1. See
 \code{\link{dea_boot}} for the bias correction and confidence intervals.
 }
+\section{Negative data}{
+Under \code{rts = "vrs"} or \code{"fdh"} the radial score does not change when a
+constant is added to every DMU's value of a variable it holds fixed: the outputs
+in input orientation, the inputs in output orientation (Ali and Seiford 1990).
+Negative values in those variables are therefore accepted. They are shifted,
+for the reference set and the evaluated DMUs alike, so that each such column's
+smallest value is 1, and the programs are solved on the shifted copy; the fit
+keeps the original data, so \code{fitted()} and the slacks are in the caller's
+units, and \code{translated} is \code{TRUE}. Under the other technologies, and
+in the scaled variables, negative values are refused. On such a fit
+\code{multipliers = TRUE} is refused, because the intercept would refer to the
+shifted variables, and so are \code{\link{dea_boot}}, \code{\link{dea_subsample}},
+\code{\link{dea_ladder}} and \code{\link{dea_reg}}, which re-solve from the
+stored data; shifting the variable before calling them gives the same scores.
+}
 \references{
+Ali, A. I. and Seiford, L. M. (1990). Translation invariance in data
+envelopment analysis. \emph{Operations Research Letters} 9, 403--405.
+
 Andersen, P. and Petersen, N. C. (1993). A procedure for ranking efficient
 units in data envelopment analysis. \emph{Management Science} 39, 1261--1264.
 

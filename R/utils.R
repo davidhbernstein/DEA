@@ -201,7 +201,11 @@
   if (any(X < 0) || any(Y < 0)) {
     stop("Negative values in `", xname, "` or `", yname, "`. The radial and slacks-based models ",
          "assume a non-negative technology; use dea_ddf(), whose translation ",
-         "property handles data of either sign.", call. = FALSE)
+         "property handles data of either sign. Under rts = \"vrs\", dea() ",
+         "also accepts negative outputs in input orientation and negative ",
+         "inputs in output orientation, and dea_add() negative values of ",
+         "either, because the scores there do not change when a variable is ",
+         "shifted.", call. = FALSE)
   }
   if (require_positive && (any(X <= 0) || any(Y <= 0))) {
     stop(model, "() divides by each DMU's own inputs and outputs, so every ",
@@ -498,6 +502,17 @@
 ## self_ref is FALSE -- is told the real reason instead of being sent to drop
 ## an `xref` it never had.
 .dea_require_plain_radial <- function(object, fn) {
+  ## A fit on translated data (dea() with negative values in the variables it
+  ## holds fixed) stores the original data; a procedure that re-solves from
+  ## object$x and object$y would solve on untranslated data, so it is refused
+  ## until each procedure translates for itself.
+  if (isTRUE(object$translated)) {
+    stop(fn, "() does not yet support a fit whose ",
+         if (identical(object$orientation, "in")) "outputs" else "inputs",
+         " include negative values (translated under rts = \"",
+         object$rts, "\"). Shift that variable to positive values yourself ",
+         "-- the scores will not change -- and refit.", call. = FALSE)
+  }
   kind <- if (inherits(object, "dea_nd")) "dea_nd" else
           if (inherits(object, "dea_wr")) "dea_wr" else
           if (inherits(object, "dea_categorical")) "dea_categorical" else NULL

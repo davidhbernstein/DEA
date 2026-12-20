@@ -160,6 +160,11 @@ test_that("negative data is refused, or warned about by the directional models [
       ## which a negative level breaks; it refuses with its own wording.
       expect_true(r$error, label = nm)
       expect_match(r$out$msg, "Negative values", label = nm)
+    } else if (identical(nm, "dea_add")) {
+      ## The additive model under vrs (its default) is translation invariant
+      ## in every variable (Ali and Seiford 1990), so a negative input is
+      ## shifted for the solve and the scores are those of the shifted data.
+      expect_scores_ok(r, e, nm)
     } else if (identical(e$domain, "any")) {
       ## The translation property makes a directional model defined on data
       ## of either sign; the default direction (the DMU's own levels) then
