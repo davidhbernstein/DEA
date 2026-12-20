@@ -29,7 +29,8 @@
     nirs = "<=",
     ndrs = ">=",
     fdh  = "=",
-    stop("Unknown rts '", rts, "'.", call. = FALSE))
+    stop("`rts` must be one of \"crs\", \"vrs\", \"nirs\", \"ndrs\" or ",
+         "\"fdh\"; got \"", rts, "\".", call. = FALSE))
 }
 
 ## ---------------------------------------------------------------------------

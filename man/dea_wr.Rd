@@ -48,6 +48,8 @@ output weights, one entry per column; either may be \code{NULL}.}
 combined with \code{c()}, or \code{NULL} for none.}
 \item{A, B}{Generator matrices for the admissible input and output weight
 cones, one row per generator and one column per input or output.
+Every entry must be zero or positive: each row is an admissible weight
+vector, and a negative entry would make the transformed data negative.
 \code{NULL} means the identity, which is no restriction.}
 \item{\dots}{Passed to \code{\link{dea}}.}
 }
