@@ -186,16 +186,20 @@
   invisible(TRUE)
 }
 
-.dea_check <- function(X, Y, require_positive = FALSE, model = "dea") {
+.dea_check <- function(X, Y, require_positive = FALSE, model = "dea",
+                       xname = "x", yname = "y") {
   model <- if (is.null(model)) "dea" else model
   if (nrow(X) != nrow(Y)) {
-    stop("`x` and `y` describe different numbers of DMUs (", nrow(X), " vs ",
-         nrow(Y), ").", call. = FALSE)
+    stop("`", xname, "` and `", yname, "` describe different numbers of DMUs (",
+         nrow(X), " vs ", nrow(Y), ").", call. = FALSE)
   }
   n <- nrow(X)
-  if (n < 1L) stop("No DMUs supplied: `x` and `y` have no rows.", call. = FALSE)
+  if (n < 1L) {
+    stop("No DMUs supplied: `", xname, "` and `", yname, "` have no rows.",
+         call. = FALSE)
+  }
   if (any(X < 0) || any(Y < 0)) {
-    stop("Negative values in `x` or `y`. The radial and slacks-based models ",
+    stop("Negative values in `", xname, "` or `", yname, "`. The radial and slacks-based models ",
          "assume a non-negative technology; use dea_ddf(), whose translation ",
          "property handles data of either sign.", call. = FALSE)
   }
