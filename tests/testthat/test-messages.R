@@ -54,3 +54,71 @@ test_that("a Malmquist panel with no overlap says to check `id`", {
                "Check that `id` gives each DMU the same label in every period.",
                fixed = TRUE)
 })
+
+## B10, R/utils.R (after #26).
+
+test_that("no DMUs names the arguments that have no rows", {
+  d <- dea_sim(20, 2, 1, seed = 1)
+  expect_error(dea(d$x[0, , drop = FALSE], d$y[0, , drop = FALSE]),
+               "No DMUs supplied: `x` and `y` have no rows.", fixed = TRUE)
+  ## dea_ddf() reaches the same check through .dea_check_rows(), which
+  ## .dea_data() currently calls with the names `xref` and `yref` even for a
+  ## self-referenced fit; that call is in R/dea.R and is left for a follow-up.
+  expect_error(dea_ddf(d$x[0, , drop = FALSE], d$y[0, , drop = FALSE]),
+               "No DMUs supplied:", fixed = TRUE)
+})
+
+test_that("a missing column lists the columns `data` has", {
+  df <- data.frame(labour = 1:12 + 1, capital = 12:1 + 1, out = 1:12)
+  expect_error(dea(c("labour", "kapital"), "out", data = df),
+               "column(s) not found in `data`: kapital. `data` has labour, capital, out.",
+               fixed = TRUE)
+})
+
+test_that("a DMU with no output is named, as one with no input is", {
+  x <- cbind(a = c(2, 3, 4, 5, 6, 7), b = c(5, 4, 3, 2, 6, 7))
+  y <- cbind(q = c(1, 2, 0, 3, 2, 1))
+  rownames(x) <- rownames(y) <- paste0("plant_", LETTERS[1:6])
+  expect_error(suppressWarnings(dea(x, y)),
+               "DMU(s) plant_C produce no output at all (every output is 0).",
+               fixed = TRUE)
+  x[2, ] <- 0
+  y[3, ] <- 1
+  expect_error(suppressWarnings(dea(x, y)),
+               "DMU(s) plant_B use no input at all (every input is 0).",
+               fixed = TRUE)
+})
+
+test_that("a zero in the evaluated set of dea_sbm() names the way out", {
+  d <- dea_sim(30, 2, 1, seed = 2)
+  xe <- d$x[1:3, ]; xe[1, 1] <- 0
+  expect_error(dea_sbm(xe, d$y[1:3, , drop = FALSE], xref = d$x, yref = d$y),
+               "Found 1 zero input and 0 zero output entries. Use dea()",
+               fixed = TRUE)
+})
+
+test_that("dea()'s infeasibility warning describes the radial program", {
+  d <- dea_sim(30, 2, 1, seed = 3)
+  ye <- d$y[1:2, , drop = FALSE] * 10
+  w <- character(0)
+  withCallingHandlers(
+    dea(d$x[1:2, ], ye, rts = "vrs", xref = d$x, yref = d$y),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd)); invokeRestart("muffleWarning")
+    })
+  w <- w[grepl("INFEASIBLE", w)]
+  expect_length(w, 1L)
+  expect_match(w, "at least its outputs in input orientation", fixed = TRUE)
+  expect_match(w, "whose frontier stops at the reference DMUs", fixed = TRUE)
+  expect_false(grepl("dea() has no such restriction", w, fixed = TRUE))
+  expect_false(grepl("every input and every output", w, fixed = TRUE))
+  ## The slacks-based measure keeps its own wording, which is right for it.
+  w2 <- character(0)
+  withCallingHandlers(
+    dea_sbm(d$x[1:2, ], ye, xref = d$x, yref = d$y),
+    warning = function(cnd) {
+      w2 <<- c(w2, conditionMessage(cnd)); invokeRestart("muffleWarning")
+    })
+  w2 <- w2[grepl("INFEASIBLE", w2)]
+  expect_match(w2, "every input and every output", fixed = TRUE)
+})
