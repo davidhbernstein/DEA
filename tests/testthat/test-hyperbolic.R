@@ -243,3 +243,47 @@ test_that("a DMU no reference DMU can ever reach is NA with status 2", {
     expect_true(all(is.finite(h$eff[c(1, 3)])), info = rts)
   }
 })
+
+test_that("a DMU far outside an external technology is bracketed by doubling delta", {
+  ## Reference A(1, 1), B(10, 20). The DMU (0.01, 10) needs 100 times its input
+  ## to reach A's, and (1, 0.1) is then below A: delta = 100 under vrs. The cone
+  ## bound sqrt(theta_crs) = sqrt(500) is 22.4, so the first upper end, 44.7,
+  ## is infeasible and the bracket has to double.
+  h <- dea_hyperbolic(cbind(0.01), cbind(10), rts = "vrs",
+                      xref = cbind(c(1, 10)), yref = cbind(c(1, 20)))
+  expect_equal(unname(h$eff), 100, tolerance = 1e-9)
+  expect_identical(h$status, 0L)
+  expect_equal(unname(h$lambda[1, ]), c(1, 0), tolerance = 1e-9)
+})
+
+test_that("peers = FALSE drops lambda but keeps the slacks and flags", {
+  d <- toy(25, 2, 1, 3, returns = 0.8)
+  a <- dea_hyperbolic(d$x, d$y, rts = "vrs")
+  b <- dea_hyperbolic(d$x, d$y, rts = "vrs", peers = FALSE)
+  expect_null(b$lambda)
+  expect_null(b$sum_lambda)
+  expect_identical(b$slack_x, a$slack_x)
+  expect_identical(b$efficient, a$efficient)
+  expect_identical(b$eff, a$eff)
+})
+
+test_that("a second stage that fails after every retry leaves NA, not a guess, and says so", {
+  ## Forced: every slack-maximising solve fails. DMUs on the frontier have no
+  ## bisection lambda to fall back on (their delta = 1 came from dea()), so
+  ## their slacks and flags are NA, with a warning; the rest keep the lambda the
+  ## bisection certified.
+  d <- toy(20, 2, 1, 5, returns = 0.8)
+  real <- .lp_solve_retry
+  local_mocked_bindings(.lp_solve_retry = function(lp, fresh, final = c(0L, 1L, 2L), accept = NULL) {
+    if (!is.null(accept)) return(list(status = 5L, lp = lp))
+    real(lp, fresh, final, accept)
+  })
+  expect_warning(h <- dea_hyperbolic(d$x, d$y, rts = "vrs"),
+                 "second-stage program failed numerically", fixed = TRUE)
+  on <- h$eff == 1
+  expect_true(any(on))
+  expect_true(all(is.na(h$efficient[on])))
+  expect_true(all(is.na(h$slack_x[on, ])))
+  expect_false(anyNA(h$efficient[!on]))
+  expect_false(anyNA(h$lambda[!on, ]))
+})
