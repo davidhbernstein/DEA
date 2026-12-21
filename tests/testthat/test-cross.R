@@ -189,3 +189,49 @@ test_that("a secondary solve that no rung can make feasible is a solver failure"
   expect_true(any(grepl("status 5", w)))
   expect_true(all(is.na(f$v)))
 })
+
+test_that("a solve whose weights break the program is caught even when its rows look fine", {
+  ## The check above read the row activities lpSolve reports, and the R 4.0.0
+  ## cell went on producing the 1.215 with it in place. So the rows are also
+  ## recomputed from the weights. Forced here: the solver's rows are left alone
+  ## and only the first weights it hands back are inflated, so every output
+  ## weight is half as large again -- the shape of the CI failure.
+  d <- toy(15, 2, 1, 7)
+  clean <- dea_cross(d$x, d$y, secondary = "benevolent")
+  real_get <- lpSolveAPI::get.variables
+  ## Only the secondary program has 2 + n rows; the first fit's multiplier
+  ## program, which also reads weights, is left alone.
+  hit <- 0L
+  local_mocked_bindings(get.variables = function(lprec) {
+    w <- real_get(lprec)
+    if (hit == 0L && dim(lprec)[1] == nrow(d$x) + 2L) {
+      hit <<- 1L
+      w[-(1:2)] <- 1.5 * w[-(1:2)]
+    }
+    w
+  }, .package = "lpSolveAPI")
+  f <- expect_silent(dea_cross(d$x, d$y, secondary = "benevolent"))
+  expect_identical(hit, 1L)
+  expect_equal(f$cross_matrix, clean$cross_matrix, tolerance = 1e-9)
+  expect_lte(max(f$cross_matrix, na.rm = TRUE), 1 + 1e-9)
+})
+
+test_that(".cross_violation() measures the secondary program's rows from the weights", {
+  d <- toy(12, 2, 1, 41)
+  f <- dea_cross(d$x, d$y, secondary = "benevolent")
+  sc <- .dea_scale(d$x, d$y, TRUE)
+  sumx <- colSums(sc$X)
+  w_of <- function(dd) c(f$v[dd, ] * sc$sx, f$u[dd, ] * sc$sy)
+  for (dd in seq_len(nrow(d$x))) {
+    expect_lt(.cross_violation(w_of(dd), dd, sc$X, sc$Y, sumx, f$own, 2L), 1e-8)
+  }
+  ## Scale the output weight up until the best-placed DMU scores 1.2 at them:
+  ## the technology row it breaks bounds what the check reports from below.
+  w <- w_of(1); vx <- drop(sc$X %*% w[1:2])
+  w[3] <- w[3] * 1.2 / max(drop(sc$Y %*% w[3]) / vx)
+  tech <- drop(sc$Y %*% w[3]) - vx
+  expect_equal(max(drop(sc$Y %*% w[3]) / vx), 1.2)
+  expect_gte(.cross_violation(w, 1L, sc$X, sc$Y, sumx, f$own, 2L), max(tech))
+  expect_gt(max(tech), 0.1 * min(vx))
+  expect_identical(.cross_violation(c(NA, 1, 1), 1L, sc$X, sc$Y, sumx, f$own, 2L), Inf)
+})
