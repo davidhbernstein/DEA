@@ -12,7 +12,8 @@ dea_add(x, y, data = NULL,
         measure = c("ram", "mip", "unweighted"),
         rts = c("vrs", "crs", "nirs", "ndrs"),
         peers = TRUE, scaling = TRUE,
-        xref = NULL, yref = NULL, dataref = NULL, \dots)
+        xref = NULL, yref = NULL, dataref = NULL,
+        super = FALSE, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs, in any of the forms accepted by
@@ -44,12 +45,23 @@ option --- the measure is defined on a convex technology.}
 \code{scaling} is ignored for \code{measure = "unweighted"}: that measure is
 defined on the caller's units, so rescaling the columns would change the
 answer rather than leave it alone.}
+\item{super}{Also compute the additive super-efficiency of Du, Liang and Zhu
+(2010), returned as \code{super_eff}; \code{eff} and the rest of the fit are
+unchanged. Only with \code{measure = "mip"}, whose weights it uses, and only
+when the reference set is the evaluated set. See Details.}
 \item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
 An object of class \code{"dea"} with \code{model = "additive"} and the chosen
 \code{measure} recorded. \code{efficient} is the Pareto-Koopmans efficient set
-on every scale.
+on every scale. With \code{super = TRUE}, also:
+\item{super_eff}{Named numeric vector: the additive super-efficiency
+\eqn{\delta \ge 1} of each DMU, 1 for every DMU that is not extreme
+efficient. \code{Inf} if the move drives a projected output to zero or below.}
+\item{super_status}{Integer lpSolve status of each DMU's super-efficiency
+program (0 = solved).}
+\code{super} stays \code{FALSE}: it marks a fit whose \code{eff} is a
+super-efficiency score, which this fit's is not.
 }
 \details{
 \strong{One model, three scales.} All three options solve the same program over
@@ -86,6 +98,24 @@ DMUs weakly dominates the evaluated point in every input and output. A point
 outside the estimated technology has none; \code{dea_add()} warns and reports
 \code{NA}. For the same reason \code{"ram"} can return a score below 0 when
 scoring out of sample, since a slack may then exceed the reference range.
+
+\strong{Additive super-efficiency} (\code{super = TRUE}, Du, Liang and Zhu
+2010) ranks the efficient DMUs. With DMU \eqn{o} taken out of the reference
+set, it finds the least weighted movement \eqn{t} that brings
+\eqn{(x_o + t^-, y_o - t^+)} back into the technology the others span,
+\deqn{\min \sum_i \frac{t^-_i}{(p+q) x_{io}} + \sum_r \frac{t^+_r}{(p+q) y_{ro}}
+\quad \textrm{s.t.} \quad X'\lambda - t^- \le x_o,\; Y'\lambda + t^+ \ge y_o,\;
+\lambda_o = 0,}
+with the returns-to-scale row, and reports Tone's (2002) ratio there,
+\eqn{\delta = (1 + \overline{t^-/x_o}) / (1 - \overline{t^+/y_o})}. A DMU
+that is not extreme efficient is dominated by the others, needs no move and
+scores 1; an extreme-efficient DMU scores above 1. Unlike radial and
+slacks-based super-efficiency (\code{\link{dea}(super = TRUE)},
+\code{\link{dea_sbm}}), the program is always feasible, because \eqn{t}
+absorbs any gap, so no DMU is lost under \code{"vrs"}. The weights are MIP's,
+which is why only \code{measure = "mip"} offers it. It is reported in its own
+field rather than in \code{eff} because it is a ratio \eqn{\ge 1} and does
+not share MIP's scale. It matches \code{deaR::model_addsupereff}.
 }
 \references{
 Charnes, A., Cooper, W. W., Golany, B., Seiford, L. and Stutz, J. (1985).
@@ -96,6 +126,14 @@ Cooper, W. W., Park, K. S. and Pastor, J. T. (1999). RAM: a range adjusted
 measure of inefficiency for use with additive models, and relations to other
 models and measures in DEA. \emph{Journal of Productivity Analysis} 11,
 5--42.
+
+Du, J., Liang, L. and Zhu, J. (2010). A slacks-based measure of
+super-efficiency in data envelopment analysis: a comment. \emph{European
+Journal of Operational Research} 204, 694--697.
+
+Tone, K. (2002). A slacks-based measure of super-efficiency in data
+envelopment analysis. \emph{European Journal of Operational Research} 143,
+32--41.
 }
 \seealso{\code{\link{dea_sbm}}, \code{\link{dea}}, \code{\link{dea_ddf}}}
 \examples{
@@ -118,4 +156,8 @@ max(abs(dea_add(x2, y, measure = "ram")$eff - dea_add(x, y, measure = "ram")$eff
 ## shown, so the warning is silenced in this example only.
 suppressWarnings(max(abs(dea_add(x2, y, measure = "unweighted")$eff -
                          dea_add(x, y, measure = "unweighted")$eff)))
+
+## Additive super-efficiency ranks the efficient DMUs; the rest score 1.
+m <- dea_add(x, y, measure = "mip", rts = "vrs", super = TRUE)
+head(sort(m$super_eff, decreasing = TRUE))
 }
