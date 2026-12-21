@@ -63,15 +63,14 @@
 }
 
 ## Benchmarking's ORIENTATION = "graph" is the hyperbolic graph measure, not a
-## directional distance: point there first, and to dea_ddf() for the other
-## technologies.
+## directional distance: point there, under every technology.
 .dea_graph_advice <- function(fun) {
   if (identical(fun, "dea_hyperbolic")) {
     return("dea_hyperbolic() is the graph measure already; remove it.")
   }
   paste0("Benchmarking's graph orientation is the hyperbolic measure, ",
-         "dea_hyperbolic(x, y), under rts = \"crs\". Under other returns to ",
-         "scale, a simultaneous input-output direction is dea_ddf(x, y, ",
+         "dea_hyperbolic(x, y, rts = ...), under any returns to scale. A ",
+         "simultaneous input-output direction is dea_ddf(x, y, ",
          "direction = \"both\").")
 }
 
@@ -215,9 +214,9 @@
   if (what == "orientation") {
     if (identical(.dea_norm(arg), "graph")) {
       return(paste0(" Benchmarking's graph orientation is the hyperbolic ",
-                    "measure, dea_hyperbolic(x, y), under rts = \"crs\"; under ",
-                    "other returns to scale, a simultaneous input-output ",
-                    "direction is dea_ddf(x, y, direction = \"both\")."))
+                    "measure, dea_hyperbolic(x, y, rts = ...), under any ",
+                    "returns to scale; a simultaneous input-output direction ",
+                    "is dea_ddf(x, y, direction = \"both\")."))
     }
     if (.dea_norm(arg) %in% c("inout", "dir")) {
       return(" A simultaneous input-output direction is dea_ddf(x, y, direction = \"both\").")
