@@ -20,11 +20,15 @@ then.
   its own variable's place. `cbind(matrix(0, n, 2), Y)` gives the names
   `"", "", y1, ...`, and 1.1.0 refused it as a partial match. A name that is out
   of place is still refused.
-* `dea_cross()` checks each rater's secondary solve against its constraints
-  before using the weights. On one test platform the solver reported an
-  optimum whose weights scored another DMU 1.215, which a cross-efficiency
-  cannot exceed, and it was used without warning. Such an answer is now
-  retried, and reported as a solver failure if no retry fixes it.
+* `dea_cross()` checks each rater's secondary weights against the Doyle-Green
+  program before using them, recomputing its rows from the weights themselves
+  rather than trusting the solver's account of them. On one test platform the
+  solver reported an optimum whose weights scored another DMU 1.215, which a
+  cross-efficiency cannot exceed, and it was used without warning. Such an
+  answer is now retried, and reported as a solver failure if no retry fixes it.
+* `dea_rts_test(method = "bootstrap")`, input orientation: a smoothed draw that
+  folds below zero is now redrawn instead of clamped. Clamped, it gave a
+  pseudo-DMU a crs/vrs ratio of 0 or Inf.
 * `efficiency(type = "score")` was backwards for two kinds of fit. On an
   output-oriented `dea_orderm()` or `dea_orderalpha()` fit it returned phi, so
   larger meant less efficient; it now returns `1 / eff`, as for a radial fit.
