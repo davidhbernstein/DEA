@@ -249,8 +249,9 @@ test_that("a DMU far outside an external technology is bracketed by doubling del
   ## to reach A's, and (1, 0.1) is then below A: delta = 100 under vrs. The cone
   ## bound sqrt(theta_crs) = sqrt(500) is 22.4, so the first upper end, 44.7,
   ## is infeasible and the bracket has to double.
-  h <- dea_hyperbolic(cbind(0.01), cbind(10), rts = "vrs",
-                      xref = cbind(c(1, 10)), yref = cbind(c(1, 20)))
+  expect_warning(h <- dea_hyperbolic(cbind(0.01), cbind(10), rts = "vrs",
+                                     xref = cbind(c(1, 10)), yref = cbind(c(1, 20))),
+                 "Only 2 DMUs", fixed = TRUE)
   expect_equal(unname(h$eff), 100, tolerance = 1e-9)
   expect_identical(h$status, 0L)
   expect_equal(unname(h$lambda[1, ]), c(1, 0), tolerance = 1e-9)
