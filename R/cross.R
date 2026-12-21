@@ -189,6 +189,29 @@ dea_cross <- function(x, y, data = NULL,
 ## the solver's (column-mean scaled) units. See the note in the loop below.
 .CROSS_VIOLATION_TOL <- 1e-8
 
+## The same bound for the rows recomputed in R from the weights. Measured
+## 2026-12-21 over 25,200 secondary solves (n = 100 to 400, p = 1 to 3, q = 1 to
+## 2, both secondary goals): the worst was 2.7e-9 and 99.9% were under 1e-10.
+## The broken solves this exists for break a row by 2.5e-4 (seed 30065) to 1e-3
+## (seed 31373). 1e-6 sits more than 200 times from each, wider than the solver
+## check's margin, because a false alarm here would send a sound solve down the
+## ladder on a platform no one measured.
+.CROSS_WEIGHT_TOL <- 1e-6
+
+## The largest amount by which weights w = (v, u) break rater dd's secondary
+## program, computed from the weights themselves and the scaled data rather
+## than from the solver's own account of its rows. Same rows, same units, as
+## the program built in .cross_secondary(): the normalisation, the held score,
+## and u'Y_j - v'X_j <= 0 for every j.
+.cross_violation <- function(w, dd, Xs, Ys, sumx, theta, p) {
+  v <- w[seq_len(p)]; u <- w[-seq_len(p)]
+  if (!all(is.finite(w))) return(Inf)
+  r1 <- sum((sumx - Xs[dd, ]) * v) - 1
+  r2 <- sum(Ys[dd, ] * u) - theta[dd] * sum(Xs[dd, ] * v)
+  tech <- drop(Ys %*% u) - drop(Xs %*% v)
+  max(0, abs(r1), abs(r2), tech, -w)
+}
+
 .cross_secondary <- function(XR, YR, theta, nr, p, q, scaling, benevolent) {
   sc  <- .dea_scale(XR, YR, scaling)
   Xs  <- sc$X; Ys <- sc$Y
@@ -237,9 +260,21 @@ dea_cross <- function(x, y, data = NULL,
     ## 11,880 secondary solves on 108 designs here, the worst violation of an
     ## accepted solve was 1.9e-9 and none exceeded 1e-8, so 1e-8 separates
     ## rounding from a broken answer by a factor of 1e5 on the broken side.
+    ##
+    ## That check alone did not hold. It read the row activities lpSolve reports
+    ## (get.constraints), and the same CI cell went on failing the same way, 1.215
+    ## again, on main at f892ee0 and on PR #36 -- after the check was in. A solve
+    ## whose reported rows disagree with its own variables passes a check that
+    ## trusts the rows. So the rows are now ALSO recomputed here, in R, from the
+    ## weights that are actually used: what the caller receives is what is checked.
     z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, dd); l },
                          final = c(0L, 1L),
-                         accept = function(l) .lp_violation(l) <= .CROSS_VIOLATION_TOL)
+                         accept = function(l) {
+                           .lp_violation(l) <= .CROSS_VIOLATION_TOL &&
+                             .cross_violation(lpSolveAPI::get.variables(l), dd,
+                                              Xs, Ys, sumx, theta, p) <=
+                               .CROSS_WEIGHT_TOL
+                         })
     st[dd] <- z$status
     if (!st[dd] %in% c(0L, 1L)) next
     v <- lpSolveAPI::get.variables(z$lp)
