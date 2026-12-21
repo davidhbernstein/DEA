@@ -105,11 +105,30 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
 
   one_rep <- function(b) {
     beta <- sample(refl, n, replace = TRUE)
-    tw   <- mean(beta) + (beta + h * stats::rnorm(n) - mean(beta)) / shrink
+    mb   <- mean(beta)
+    tw   <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
     ## Fold back across the boundary. The smoothed density is symmetric about
     ## 1, so folding is a measure-preserving map onto the correct half-line.
     st <- if (ori == "in") ifelse(tw > 1, 2 - tw, tw) else ifelse(tw < 1, 2 - tw, tw)
-    st <- if (ori == "in") pmin(pmax(st, .DEA_CONSTANTS$MIN_POS), 1) else pmax(st, 1)
+    ## The fold always lands at or below 1 (input) or at or above 1 (output),
+    ## but in input orientation a draw at or above 2, or at or below 0, lands
+    ## at theta <= 0, which is not an efficiency. It used to be clamped to
+    ## 1e-12, which multiplied that pseudo-DMU's inputs by about 1e12 and could
+    ## give an observed DMU a score of 1e12 (or NA) in that replication. Such a
+    ## draw is now redrawn -- a new resampled value, smoothed about the same
+    ## mean -- so theta* comes from the smoothed density restricted to (0, 1].
+    ## A replication with no such draw consumes the same random numbers as
+    ## before and gives the same scores. Output orientation folds onto
+    ## [1, Inf) and never needs it.
+    if (ori == "in") {
+      bad <- which(st <= 0)
+      while (length(bad)) {
+        b2 <- sample(refl, length(bad), replace = TRUE)
+        t2 <- mb + (b2 + h * stats::rnorm(length(bad)) - mb) / shrink
+        st[bad] <- ifelse(t2 > 1, 2 - t2, t2)
+        bad <- bad[st[bad] <= 0]
+      }
+    }
 
     ## The pseudo-sample: move each DMU along its own orientation so that its
     ## efficiency RELATIVE TO THE ESTIMATED FRONTIER is st instead of eff.

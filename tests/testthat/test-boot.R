@@ -65,3 +65,37 @@ test_that("`seed` reproduces a parallel bootstrap", {
   b <- dea_boot(f, B = 6, seed = 1, ncores = 2, progress = FALSE)
   expect_equal(a$boot, b$boot)
 })
+
+test_that("an input-oriented draw that folds below zero is redrawn, not clamped", {
+  ## DMU 7 scores 0.025, so the reflected set reaches 1.975 and, at this
+  ## bandwidth, smoothed draws above 2 are common. They fold to theta <= 0.
+  ## Clamped to 1e-12, such a draw put a pseudo-DMU at 1e12 times its inputs,
+  ## and the efficient DMUs scored about 1e12 (or NA) against it in that
+  ## replication.
+  x <- c(1, 2, 3, 4, 5, 6, 40); y <- c(1, 2, 2.5, 3, 3.2, 3.3, 1)
+  fit <- dea(x, y, rts = "vrs", orientation = "in")
+  b <- dea_boot(fit, B = 200, bw = 0.3, seed = 1, progress = FALSE)
+  expect_false(anyNA(b$boot))
+  expect_lt(max(b$boot), 1e3)
+  expect_true(all(is.finite(b$table$bias)))
+})
+
+test_that("the clamp's reproduction: data seed 200267, bootstrap seed 267, DMU 78", {
+  ## The design of the C1 coverage study (tools/c1_coverage.R, "mix", n = 200)
+  ## where the clamp was found. On 1.1.0, 47 of these 200 replications held NA
+  ## scores and DMU 78 -- the efficient DMU with the largest output -- scored
+  ## 1e12 in one. Its largest score is now about 262: under vrs only its own
+  ## pseudo-copy can score it, so a draw near theta = 0 still gives a large
+  ## score, and that tail belongs to the method.
+  skip_on_cran()
+  set.seed(200267)
+  x0 <- matrix(stats::runif(400, 1, 2), 200, 2)
+  y <- (x0[, 1] * x0[, 2])^0.4
+  a <- atan2(x0[, 2], x0[, 1]); s <- (a - atan(1/2)) / (atan(2) - atan(1/2))
+  th <- exp(-stats::rexp(200, 1 / (0.03 + 0.5 * s^2)))
+  fit <- dea(x0 / th, cbind(y), rts = "vrs")
+  b <- dea_boot(fit, B = 200, seed = 267, progress = FALSE)
+  expect_false(anyNA(b$boot))
+  expect_lt(max(b$boot[78, ]), 1e3)
+  expect_true(all(is.finite(b$table$bias)) && all(is.finite(b$table$se)))
+})
