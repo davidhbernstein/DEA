@@ -12,8 +12,21 @@ then.
   `dea(ORIENTATION = "graph")` under `rts = "crs"` now points to
   `dea_hyperbolic()` instead of `dea_ddf(direction = "both")`, which is a
   different measure; under other technologies it still points to `dea_ddf()`.
+* `plot()` methods for `dea_rts_test`, `dea_subsample`, `dea_reg` and
+  `dea_malmquist` objects, which fell through to `plot.default()` and stopped
+  with an unhelpful error. The test plot draws each statistic's null
+  distribution with the observed and critical values; the critical value
+  follows the p-value's own counting rule, so the picture always agrees with
+  the reported verdict. Subsampling intervals are drawn as `dea_boot()`'s are;
+  the regression plot shows each covariate's interval; the Malmquist plot shows
+  each component's spread on a log axis with its geometric mean.
 
 ## Bug fixes
+
+* `plot()` on a fit with one DMU, or with every score tied, stopped with
+  "missing value where TRUE/FALSE needed". It now draws the scores as points.
+* The small-sample warnings of `dea()`, `dea_ddf()` and `dea_weak()` no longer
+  say "1 inputs" or "1 outputs".
 
 * A direction, price vector or `xref`/`yref` matrix with some names left blank
   is read by position again, as in 1.0.0, provided every name it does have is in

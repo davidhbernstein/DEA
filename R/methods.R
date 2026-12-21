@@ -345,8 +345,22 @@ plot.dea <- function(x, ngrid = 400, ...) {
   e <- x$eff[is.finite(x$eff)]
   bound <- .dea_score_bound(x)
   dens <- .dea_density(e, bound)
-  h <- graphics::hist(e, breaks = "FD", plot = FALSE)
-  graphics::hist(e, breaks = "FD", freq = FALSE, col = "grey85",
+  if (!length(e)) stop("No DMU has a finite score to plot.", call. = FALSE)
+  if (length(unique(e)) < 2L) {
+    ## One DMU, or every score tied: a histogram would draw a bar of invented
+    ## width. Show the scores as what they are, points on the axis.
+    graphics::stripchart(e, method = "stack", pch = 16, col = "grey35",
+                         xlim = range(e, bound) + c(-0.05, 0.05),
+                         xlab = .dea_measure_label(x),
+                         main = paste0(.dea_model_label(x), ", ", toupper(x$rts)), ...)
+    graphics::abline(v = bound, lwd = 2, col = "steelblue")
+    return(invisible(structure(e, density = .dea_density(e, bound))))
+  }
+  ## Freedman-Diaconis needs a spread: with most scores tied at the frontier
+  ## the interquartile range is zero and so is its bin width.
+  brk <- if (stats::IQR(e) > 0) "FD" else "Sturges"
+  h <- graphics::hist(e, breaks = brk, plot = FALSE)
+  graphics::hist(e, breaks = brk, freq = FALSE, col = "grey85",
                  border = "white", xlab = .dea_measure_label(x),
                  ylim = c(0, max(h$density, dens$y, na.rm = TRUE)),
                  main = paste0(.dea_model_label(x), ", ", toupper(x$rts)), ...)
@@ -728,7 +742,14 @@ nobs.dea_cross <- function(object, ...) object$n
 ## score is drawn too, because the DISTANCE between the two is the bias being
 ## corrected and is the thing worth looking at.
 plot.dea_boot <- function(x, sort = TRUE, ...) {
-  tb <- x$table
+  .dea_plot_intervals(x$table, sort, x$alpha,
+                      xlab = if (x$orientation == "in") "efficiency (theta)" else "efficiency (phi)",
+                      main = paste0("Simar-Wilson bootstrap, B = ", x$B), ...)
+}
+
+## Shared by plot.dea_boot() and plot.dea_subsample(), whose tables have the
+## same columns: eff, bias_corrected, ci_lower, ci_upper.
+.dea_plot_intervals <- function(tb, sort, alpha, xlab, main, ...) {
   ok <- is.finite(tb$bias_corrected) & is.finite(tb$ci_lower) & is.finite(tb$ci_upper)
   tb <- tb[ok, , drop = FALSE]
   if (nrow(tb) == 0L) stop("No DMU has a finite interval to plot.", call. = FALSE)
@@ -736,9 +757,7 @@ plot.dea_boot <- function(x, sort = TRUE, ...) {
   i <- seq_len(nrow(tb))
   rng <- range(c(tb$ci_lower, tb$ci_upper, tb$eff), finite = TRUE)
   graphics::plot(tb$bias_corrected, i, xlim = rng, type = "n",
-                 xlab = if (x$orientation == "in") "efficiency (theta)" else "efficiency (phi)",
-                 ylab = "DMU, sorted", main = paste0("Simar-Wilson bootstrap, B = ", x$B),
-                 ...)
+                 xlab = xlab, ylab = "DMU, sorted", main = main, ...)
   graphics::segments(tb$ci_lower, i, tb$ci_upper, i, col = "grey70")
   graphics::points(tb$eff, i, pch = 4, cex = 0.5, col = "grey35")
   graphics::points(tb$bias_corrected, i, pch = 16, cex = 0.6, col = "steelblue")
@@ -747,7 +766,7 @@ plot.dea_boot <- function(x, sort = TRUE, ...) {
                    pch = c(4, 16, NA), lty = c(NA, NA, 1),
                    col = c("grey35", "steelblue", "grey70"),
                    legend = c("raw", "bias corrected",
-                              paste0(round(100 * (1 - x$alpha)), "% interval")))
+                              paste0(round(100 * (1 - alpha)), "% interval")))
   invisible(tb)
 }
 

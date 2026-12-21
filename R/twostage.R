@@ -392,3 +392,29 @@ summary.dea_reg <- function(object, ...) {
 
 nobs.dea_reg <- function(object, ...) object$n_used
 coef.dea_reg <- function(object, ...) object$coefficients
+
+## The covariates' coefficients with their intervals. The intercept and sigma
+## are left out: they are on other scales and are not what the regression is
+## run for. The zero line carries the sign convention -- on Shephard's
+## distance a coefficient to the RIGHT of it means LESS efficiency.
+plot.dea_reg <- function(x, ...) {
+  tb <- x$table[!x$table$term %in% c("(Intercept)", "sigma"), , drop = FALSE]
+  tb <- tb[is.finite(tb$estimate), , drop = FALSE]
+  if (nrow(tb) == 0L) stop("No covariate has a finite estimate to plot.", call. = FALSE)
+  i <- rev(seq_len(nrow(tb)))
+  rng <- range(c(0, tb$estimate, tb$lower, tb$upper), finite = TRUE)
+  op <- graphics::par(mar = pmax(graphics::par("mar"),
+                                 c(0, max(nchar(tb$term)) * 0.5 + 1, 0, 0)))
+  on.exit(graphics::par(op))
+  graphics::plot(tb$estimate, i, xlim = rng, ylim = c(0.5, nrow(tb) + 0.5),
+                 type = "n", yaxt = "n", ylab = "",
+                 xlab = "coefficient (> 0: less efficient)",
+                 main = paste0("Two-stage regression, ",
+                               round(100 * (1 - x$alpha)), "% intervals"), ...)
+  graphics::axis(2, at = i, labels = tb$term, las = 1)
+  graphics::abline(v = 0, lty = 2, col = "grey50")
+  ok <- is.finite(tb$lower) & is.finite(tb$upper)
+  graphics::segments(tb$lower[ok], i[ok], tb$upper[ok], i[ok], lwd = 2, col = "grey60")
+  graphics::points(tb$estimate, i, pch = 16, col = "steelblue")
+  invisible(tb)
+}
