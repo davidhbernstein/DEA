@@ -113,6 +113,7 @@
 }
 
 .dea_num <- function(m, what) {
+  .dea_refuse_logical(m, what)
   ## A data frame is converted column by column. as.matrix() on one with a
   ## factor or character column makes the whole matrix character, formatting
   ## the numeric columns to 7 significant digits on the way -- 2.123456789
@@ -144,6 +145,28 @@
     colnames(m) <- paste0(what, seq_len(ncol(m)))
   }
   m
+}
+
+## A TRUE/FALSE column is not a quantity. It used to be read as 0/1, which
+## puts an indicator -- urban, public, treated -- on the same footing as
+## staff-hours, and a DMU with FALSE then had a zero input or output, which
+## changes who is efficient. A factor or character column was already
+## refused; a logical one is the same mistake, so it is refused the same way
+## (decided 2026-12-21, #8). Not for `z`, the regressors of dea_reg(), where
+## an indicator is exactly what a dummy variable is.
+.dea_refuse_logical <- function(m, what) {
+  if (identical(what, "z")) return(invisible(TRUE))
+  bad <- if (is.data.frame(m)) names(m)[vapply(m, is.logical, logical(1))]
+         else if (is.logical(m)) (colnames(m) %||% paste0(what, seq_len(NCOL(m))))
+         else character(0)
+  if (!length(bad)) return(invisible(TRUE))
+  stop("`", what, "` has logical (TRUE/FALSE) column(s): ",
+       paste(utils::head(bad, 5), collapse = ", "),
+       if (length(bad) > 5) paste0(" and ", length(bad) - 5, " more") else "",
+       ". DEA inputs and outputs are quantities, and an indicator is not one. ",
+       "If the column marks a group of DMUs, use dea_categorical() or leave it ",
+       "out; if it really holds amounts of 0 and 1, convert it with ",
+       "as.numeric().", call. = FALSE)
 }
 
 ## Every column must be a number. A factor, a character column or a date is
@@ -485,6 +508,26 @@
          ") do not match the ", label, " (", paste(varnames, collapse = ", "),
          ") one to one. Name every entry after its variable, or pass them ",
          "unnamed in the variables' order.", call. = FALSE)
+  }
+  ## Fully named, and no name in common: still read by position, as 1.1.0
+  ## did, but no longer in silence. Names that share nothing with the
+  ## variables' usually mean a different data source or a renamed column, and
+  ## position is then only a guess at the pairing (decided 2026-12-21, #8).
+  ## Only for a reference set: a price or direction matrix is routinely named
+  ## after the prices (w1, p1), not the quantities. And not when either side's
+  ## names are the ones this package made up for an unnamed matrix (x1, x2 or
+  ## xref1, xref2; a vector's single column is named after the argument
+  ## itself), which say nothing about the pairing.
+  made_up <- function(v, stem) identical(v, paste0(stem, seq_along(v))) || identical(v, stem)
+  if (what %in% c("xref", "yref") && all(named) && length(nm) == length(varnames) &&
+      !made_up(varnames, sub("ref$", "", what)) && !made_up(nm, what)) {
+    warning("`", what, "` has names (", paste(utils::head(nm, 5), collapse = ", "),
+            if (length(nm) > 5) ", ..." else "", ") that match none of the ",
+            label, " (", paste(utils::head(varnames, 5), collapse = ", "),
+            if (length(varnames) > 5) ", ..." else "", "), so it is read by ",
+            "position. If that pairing is right, unname it with ",
+            "unname() to say so; if not, rename its columns after the ",
+            "variables.", call. = FALSE)
   }
   M
 }

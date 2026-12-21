@@ -27,8 +27,10 @@ test_that("partly matching xref names are refused; unrelated names are positiona
   xr <- d$x; colnames(xr) <- c("a", "z")
   expect_error(dea(d$x, d$y, xref = xr, yref = d$y), "one to one")
   xr <- d$x; colnames(xr) <- c("p1", "p2")
-  expect_equal(dea(d$x, d$y, xref = xr, yref = d$y)$eff, dea(d$x, d$y)$eff,
-               tolerance = 1e-9, ignore_attr = TRUE)
+  ## Read by position, as in 1.1.0, and since 2026-12-21 with a warning.
+  expect_warning(e <- dea(d$x, d$y, xref = xr, yref = d$y)$eff,
+                 "match none of the inputs", fixed = TRUE)
+  expect_equal(e, dea(d$x, d$y)$eff, tolerance = 1e-9, ignore_attr = TRUE)
   expect_equal(dea(unname(d$x), unname(d$y), xref = d$x, yref = d$y)$eff,
                dea(d$x, d$y)$eff, tolerance = 1e-9, ignore_attr = TRUE)
 })
