@@ -2,6 +2,7 @@
 \alias{dea_subsample}
 \alias{print.dea_subsample}
 \alias{summary.dea_subsample}
+\alias{plot.dea_subsample}
 \title{Confidence intervals by the m out of n bootstrap}
 \description{
 Subsampling intervals for radial efficiency scores: draw \eqn{m < n}
@@ -16,6 +17,7 @@ dea_subsample(object, m = NULL, B = 2000, alpha = 0.05,
 
 \method{print}{dea_subsample}(x, \dots)
 \method{summary}{dea_subsample}(object, \dots)
+\method{plot}{dea_subsample}(x, sort = TRUE, \dots)
 }
 \arguments{
 \item{object}{A self-referenced radial fit from \code{\link{dea}}. Unlike
@@ -33,13 +35,18 @@ comparable across \code{m}.}
 \item{window}{Half-width of the neighbourhood the volatility is computed over.}
 \item{seed, ncores, progress}{As in \code{\link{dea_boot}}.}
 \item{x}{An object of class \code{"dea_subsample"}.}
-\item{\dots}{Ignored.}
+\item{sort}{For \code{plot}, order the DMUs by their bias-corrected
+estimate. \code{FALSE} keeps the data order.}
+\item{\dots}{For \code{plot}, passed to \code{plot()}; otherwise ignored.}
 }
 \value{
 An object of class \code{"dea_subsample"} whose \code{table} has one row per DMU
 with \code{eff}, \code{bias_corrected}, \code{ci_lower}, \code{ci_upper} and
 \code{n_valid}. Also \code{m}, \code{m_grid}, \code{endpoint_path},
 \code{volatility}, \code{eligible} and \code{kappa}.
+
+\code{plot()} draws the intervals one row per DMU, as
+\code{\link{plot.dea_boot}} does, and returns the plotted rows invisibly.
 }
 \details{
 \code{\link{dea_boot}} resamples all \eqn{n} observations. For a boundary

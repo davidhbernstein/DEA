@@ -356,3 +356,12 @@ summary.dea_subsample <- function(object, ...) {
   }
   invisible(object)
 }
+
+## The same picture as plot.dea_boot(): one row per DMU, the interval as a
+## segment, the corrected and raw scores on it.
+plot.dea_subsample <- function(x, sort = TRUE, ...) {
+  .dea_plot_intervals(x$table, sort, x$alpha,
+                      xlab = if (x$orientation == "in") "efficiency (theta)" else "efficiency (phi)",
+                      main = paste0("Subsampling, m = ", x$m, " of n = ", x$n,
+                                    ", B = ", x$B), ...)
+}

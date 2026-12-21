@@ -5,6 +5,7 @@
 \alias{summary.dea_panel}
 \alias{print.dea_malmquist}
 \alias{summary.dea_malmquist}
+\alias{plot.dea_malmquist}
 \title{Panel data and the Malmquist productivity index}
 \description{
 \code{dea_panel()} holds a long-format panel --- one row per DMU per period ---
@@ -22,6 +23,8 @@ dea_malmquist(x, y = NULL, id = NULL, period = NULL, data = NULL,
               orientation = c("in", "out"),
               scale_decomposition = TRUE,
               scaling = TRUE, \dots)
+
+\method{plot}{dea_malmquist}(x, \dots)
 }
 \arguments{
 \item{x, y}{Inputs and outputs, stacked over DMU-periods, in any of the forms
@@ -42,7 +45,7 @@ growth.}
 part. Defined only for the \code{"crs"} index and ignored, with a warning if it
 was asked for explicitly, otherwise.}
 \item{scaling}{As in \code{\link{dea}}.}
-\item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
+\item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}. For \code{plot}, passed to \code{boxplot()}.}
 }
 \value{
 \code{dea_panel()} returns an object of class \code{"dea_panel"} with the
@@ -56,6 +59,10 @@ stacked \code{X} and \code{Y}, the \code{id} and \code{period} of each row, the
 \code{techch} and --- under \code{rts = "crs"} --- \code{purech} and
 \code{scalech}. \code{distances} carries the four distance functions each row
 was built from. A value above 1 is growth in every column.
+
+\code{plot()} draws each column's distribution across DMU-pairs on a log
+axis, with the geometric mean marked, and returns the geometric means
+invisibly. For \code{plot}, \code{x} is a \code{"dea_malmquist"} object.
 }
 \details{
 \strong{The four distance functions, and what their names mean.} For a DMU

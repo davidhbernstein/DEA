@@ -3,18 +3,45 @@
 Work toward 1.2.0, aimed at CRAN in April 2027. The version is 1.1.0.9000 until
 then.
 
+## New features
+
+* New `dea_hyperbolic()`: the hyperbolic graph measure of Färe, Grosskopf and
+  Lovell (1985), which contracts inputs and expands outputs by the same factor,
+  under constant returns to scale. It matches Benchmarking's
+  `ORIENTATION = "graph"`. Other technologies are refused for now (#8, C5).
+  `dea(ORIENTATION = "graph")` under `rts = "crs"` now points to
+  `dea_hyperbolic()` instead of `dea_ddf(direction = "both")`, which is a
+  different measure; under other technologies it still points to `dea_ddf()`.
+* `plot()` methods for `dea_rts_test`, `dea_subsample`, `dea_reg` and
+  `dea_malmquist` objects, which fell through to `plot.default()` and stopped
+  with an unhelpful error. The test plot draws each statistic's null
+  distribution with the observed and critical values; the critical value
+  follows the p-value's own counting rule, so the picture always agrees with
+  the reported verdict. Subsampling intervals are drawn as `dea_boot()`'s are;
+  the regression plot shows each covariate's interval; the Malmquist plot shows
+  each component's spread on a log axis with its geometric mean.
+
 ## Bug fixes
+
+* `plot()` on a fit with one DMU, or with every score tied, stopped with
+  "missing value where TRUE/FALSE needed". It now draws the scores as points.
+* The small-sample warnings of `dea()`, `dea_ddf()` and `dea_weak()` no longer
+  say "1 inputs" or "1 outputs".
 
 * A direction, price vector or `xref`/`yref` matrix with some names left blank
   is read by position again, as in 1.0.0, provided every name it does have is in
   its own variable's place. `cbind(matrix(0, n, 2), Y)` gives the names
   `"", "", y1, ...`, and 1.1.0 refused it as a partial match. A name that is out
   of place is still refused.
-* `dea_cross()` checks each rater's secondary solve against its constraints
-  before using the weights. On one test platform the solver reported an
-  optimum whose weights scored another DMU 1.215, which a cross-efficiency
-  cannot exceed, and it was used without warning. Such an answer is now
-  retried, and reported as a solver failure if no retry fixes it.
+* `dea_cross()` checks each rater's secondary weights against the Doyle-Green
+  program before using them, recomputing its rows from the weights themselves
+  rather than trusting the solver's account of them. On one test platform the
+  solver reported an optimum whose weights scored another DMU 1.215, which a
+  cross-efficiency cannot exceed, and it was used without warning. Such an
+  answer is now retried, and reported as a solver failure if no retry fixes it.
+* `dea_rts_test(method = "bootstrap")`, input orientation: a smoothed draw that
+  folds below zero is now redrawn instead of clamped. Clamped, it gave a
+  pseudo-DMU a crs/vrs ratio of 0 or Inf.
 * `efficiency(type = "score")` was backwards for two kinds of fit. On an
   output-oriented `dea_orderm()` or `dea_orderalpha()` fit it returned phi, so
   larger meant less efficient; it now returns `1 / eff`, as for a radial fit.
@@ -38,6 +65,10 @@ then.
   data negative, instead of reporting negative values in `x` or `y`.
 
 ## Documentation
+
+* `?dea_sbm` now shows that the oriented Russell measure (Färe and Lovell 1978)
+  is the oriented SBM, input score as is and output score inverted, pinned to
+  npsf and deaR in the tests (#8, C8).
 
 * New vignette, "DEA for Benchmarking, rDEA and deaR users": the call here for
   nine common tasks, and where the other packages report the same answer

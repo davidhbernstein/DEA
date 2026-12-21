@@ -54,8 +54,8 @@ dea_ddf <- function(x, y, data = NULL,
   X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
   n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
   if (nr < 3 * (p + q)) {
-    warning("Only ", nr, " reference DMUs for ", p, " inputs and ", q,
-            " outputs; with n < 3(p+q) most DMUs are efficient by dimension ",
+    warning("Only ", .dea_count(nr, "reference DMU"), " for ",
+            .dea_count(p, "input"), " and ", .dea_count(q, "output"), "; with n < 3(p+q) most DMUs are efficient by dimension ",
             "alone.", call. = FALSE)
   }
   dmu <- d$dmu

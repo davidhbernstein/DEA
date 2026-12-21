@@ -2,6 +2,7 @@
 \alias{dea_reg}
 \alias{print.dea_reg}
 \alias{summary.dea_reg}
+\alias{plot.dea_reg}
 \title{Two-stage efficiency regression (Simar and Wilson 2007)}
 \description{
 Regress efficiency on covariates, correctly. \code{dea_reg()} implements
@@ -15,6 +16,8 @@ dea_reg(object, z, data = NULL,
         algorithm = c("sw2", "sw1"),
         L1 = 100L, L2 = 2000L, alpha = 0.05,
         seed = NULL, progress = interactive())
+
+\method{plot}{dea_reg}(x, \dots)
 }
 \arguments{
 \item{object}{A radial fit from \code{\link{dea}}. Fits from \code{\link{dea_nd}}, \code{\link{dea_wr}} and
@@ -36,6 +39,8 @@ one is a full DEA sweep, so this is where the time goes.}
 \item{seed}{Passed to \code{set.seed()} for reproducibility. The caller's
 random-number stream is restored afterwards.}
 \item{progress}{Print a counter.}
+\item{x}{An object of class \code{"dea_reg"}.}
+\item{\dots}{For \code{plot}, passed to \code{plot()}.}
 }
 \value{
 An object of class \code{"dea_reg"}. \code{table} has one row per coefficient
@@ -44,6 +49,10 @@ bootstrap's own estimate of the bias in that coefficient. \code{delta} is the
 response the regression used, \code{delta_bc} and \code{bias} the corrected
 scores and the correction under Algorithm #2, and \code{boot} the full matrix
 of bootstrap replications.
+
+\code{plot()} draws each covariate's coefficient with its interval, the
+intercept and \code{sigma} left out, and returns those rows of \code{table}
+invisibly. A coefficient right of the zero line means less efficiency.
 }
 \details{
 \strong{Why not OLS, and why not Tobit.} Regressing DEA scores on covariates is

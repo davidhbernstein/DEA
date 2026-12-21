@@ -249,8 +249,8 @@
   ## and the scores carry no information.  The rule of thumb is n >= 3(p+q).
   d <- ncol(X) + ncol(Y)
   if (n < 3 * d) {
-    warning("Only ", n, " DMUs for ", ncol(X), " inputs and ", ncol(Y),
-            " outputs. With n < 3(p+q) = ", 3 * d, " most DMUs are efficient ",
+    warning("Only ", .dea_count(n, "DMU"), " for ", .dea_count(ncol(X), "input"),
+            " and ", .dea_count(ncol(Y), "output"), ". With n < 3(p+q) = ", 3 * d, " most DMUs are efficient ",
             "by dimension alone, not by performance -- see ?dea, 'the curse ",
             "of dimensionality'.", call. = FALSE)
   }
@@ -511,3 +511,6 @@
        ", and report numbers for a different model than the one fitted.",
        call. = FALSE)
 }
+
+## "1 input", "2 inputs": a count with its noun, singular when it is one.
+.dea_count <- function(k, noun) paste0(k, " ", noun, if (k == 1L) "" else "s")

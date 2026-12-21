@@ -215,3 +215,26 @@ summary.dea_malmquist <- function(object, ...) {
 }
 
 nobs.dea_malmquist <- function(object, ...) nrow(object$table)
+
+## Each component's distribution across DMU-pairs, on a log axis: a ratio index
+## is symmetric in logs, so a doubling and a halving sit the same distance from
+## the line at 1. The geometric means print.dea_malmquist() reports are marked.
+plot.dea_malmquist <- function(x, ...) {
+  cols <- intersect(c("malmquist", "effch", "techch", "purech", "scalech"),
+                    names(x$table))
+  L <- lapply(cols, function(cl) { v <- x$table[[cl]]; v[is.finite(v) & v > 0] })
+  names(L) <- cols
+  L <- L[lengths(L) > 0L]
+  if (!length(L)) stop("No DMU-pair has a finite index to plot.", call. = FALSE)
+  gm <- vapply(L, function(v) exp(mean(log(v))), numeric(1))
+  graphics::boxplot(L, log = "y", col = "grey90", border = "grey40",
+                    ylab = "index (> 1 is growth), log scale",
+                    main = paste0("Malmquist decomposition (",
+                                  if (x$orientation == "in") "input" else "output",
+                                  ", ", x$rts, ")"), ...)
+  graphics::abline(h = 1, lty = 2, col = "grey50")
+  graphics::points(seq_along(gm), gm, pch = 18, cex = 1.4, col = "steelblue")
+  graphics::legend("topright", bty = "n", pch = 18, col = "steelblue",
+                   legend = "geometric mean")
+  invisible(gm)
+}

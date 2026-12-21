@@ -344,3 +344,86 @@ test_that("the frontier plot is drawn from the reference technology", {
   fr <- plot(f, ngrid = 5)
   expect_equal(fr$y, c(2, 3.5, 4.25, 4.625, 5))
 })
+
+test_that("plot() has a method for the test, subsampling, regression and Malmquist classes", {
+  ## Found 2026-12-20: these four fell through to plot.default(), which drew
+  ## nothing useful or stopped with "'x' is a list" / "need finite 'ylim'".
+  skip_if_not_installed("grDevices")
+  d <- toy(n = 30, p = 2, q = 1, returns = 0.8, seed = 1)
+
+  ## The test, both null distributions. Each panel's critical value must sit
+  ## on the side the method rejects on, and agree with the reported verdict.
+  for (meth in c("bootstrap", "subsample")) {
+    rt <- suppressWarnings(dea_rts_test(d$x, d$y, method = meth, B = 49,
+                                        m = if (meth == "subsample") 20,
+                                        seed = 1, progress = FALSE))
+    pr <- draw(plot(rt))
+    expect_named(pr, c("replications", "observed", "critical"))
+    expect_identical(dim(pr$replications), c(49L, 2L))
+    rej <- if (meth == "bootstrap") pr$observed < pr$critical else pr$observed > pr$critical
+    expect_identical(unname(rej), unname(as.logical(rt$reject)))
+  }
+
+  fit <- dea(d$x, d$y, rts = "vrs")
+  ss <- suppressWarnings(dea_subsample(fit, m = 25, B = 100, seed = 1, progress = FALSE))
+  sp <- draw(plot(ss))
+  expect_true(is.data.frame(sp))
+  expect_false(is.unsorted(sp$bias_corrected))
+  expect_true(all(sp$ci_lower <= sp$bias_corrected + 1e-8))
+
+  set.seed(1)
+  n <- 60; X <- matrix(runif(2 * n, 1, 10), n, 2)
+  z <- cbind(z1 = runif(n), z2 = rnorm(n))
+  mu <- 1 + 0.8 * z[, 1] - 0.3 * z[, 2]; lo <- pnorm((1 - mu) / 0.5)
+  delta <- mu + 0.5 * qnorm(lo + (1 - lo) * runif(n))
+  y <- matrix(apply(X, 1, function(r) prod(r)^0.45) / delta, ncol = 1)
+  rg <- suppressWarnings(dea_reg(dea(X, y, rts = "vrs", orientation = "out", slack = FALSE),
+                                 z, algorithm = "sw1", L2 = 50, seed = 1, progress = FALSE))
+  rp <- draw(plot(rg))
+  ## Covariates only: the intercept and sigma are on other scales.
+  expect_identical(rp$term, c("z1", "z2"))
+
+  pan <- data.frame(id = rep(1:15, 3), t = rep(1:3, each = 15),
+                    x1 = seq(1, 2, length.out = 45), x2 = rev(seq(1, 3, length.out = 45)),
+                    y = 1 + (1:45 %% 7) / 7)
+  mq <- suppressWarnings(dea_malmquist(c("x1", "x2"), "y", id = "id", period = "t",
+                                       data = pan))
+  mp <- draw(plot(mq))
+  ## The marked points are the geometric means print() reports, pooled over
+  ## every DMU-pair.
+  v <- mq$table$malmquist; v <- v[is.finite(v) & v > 0]
+  expect_equal(mp[["malmquist"]], exp(mean(log(v))))
+})
+
+test_that("plot() on a one-DMU or all-tied fit draws points, not a broken histogram", {
+  ## Found 2026-12-20: hist(breaks = "FD") stopped with "missing value where
+  ## TRUE/FALSE needed" when the scores had no spread.
+  skip_if_not_installed("grDevices")
+  d <- toy(n = 30, p = 2, q = 1, seed = 1)
+  f1 <- suppressWarnings(dea(d$x[1, , drop = FALSE], d$y[1, , drop = FALSE]))
+  expect_equal(as.numeric(draw(plot(f1))), 1)
+  f3 <- suppressWarnings(dea(d$x[1:3, ], d$y[1:3, , drop = FALSE]))
+  expect_length(draw(plot(f3)), 3L)
+})
+
+test_that("the small-sample warnings count in the singular when it is one", {
+  ## Found 2026-12-20: "Only 3 DMUs for 1 inputs and 1 outputs".
+  x <- matrix(c(1, 2, 3), ncol = 1); y <- matrix(c(1, 3, 2), ncol = 1)
+  expect_warning(dea(x, y), "for 1 input and 1 output\\.")
+  expect_warning(dea_ddf(x, y), "for 1 input and 1 output;")
+})
+
+test_that("the drawn critical value reproduces the p-value's verdict exactly", {
+  ## Both tails, small and large B, observed values on and between the draws.
+  set.seed(42)
+  for (N in c(9L, 19L, 49L, 199L)) for (a in c(0.01, 0.05, 0.1)) {
+    d <- round(stats::runif(N), 2)              ## rounded: ties included
+    obs <- c(d[1:5], stats::runif(20))
+    lo <- DEA:::.rtst_critical(d, a, upper = FALSE)
+    hi <- DEA:::.rtst_critical(d, a, upper = TRUE)
+    for (o in obs) {
+      expect_identical(o < lo, (sum(d <= o) + 1) / (N + 1) < a)
+      expect_identical(o > hi, (sum(d >= o) + 1) / (N + 1) < a)
+    }
+  }
+})

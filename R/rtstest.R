@@ -321,8 +321,23 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
     one_rep <- function(b) {
       beta <- sample(refl, n, replace = TRUE)
-      tw   <- mean(beta) + (beta + h * stats::rnorm(n) - mean(beta)) / shrink
+      mb   <- mean(beta)
+      tw   <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
       st <- if (orientation == "in") ifelse(tw > 1, 2 - tw, tw) else ifelse(tw < 1, 2 - tw, tw)
+      ## As in dea_boot(): an input-oriented draw at or above 2 folds to
+      ## theta <= 0, which is not an efficiency. Clamped to 1e-12, it put a
+      ## pseudo-DMU at about 1e12 times its inputs, whose crs/vrs ratio then
+      ## came out 0 or Inf. It is redrawn instead; a replication with no such
+      ## draw uses the same random numbers as before.
+      if (orientation == "in") {
+        bad <- which(st <= 0)
+        while (length(bad)) {
+          b2 <- sample(refl, length(bad), replace = TRUE)
+          t2 <- mb + (b2 + h * stats::rnorm(length(bad)) - mb) / shrink
+          st[bad] <- ifelse(t2 > 1, 2 - t2, t2)
+          bad <- bad[st[bad] <= 0]
+        }
+      }
       st <- if (orientation == "in") pmin(pmax(st, .DEA_CONSTANTS$MIN_POS), 1) else pmax(st, 1)
       if (orientation == "in") {
         Xb <- Xs * (e0 / st); Yb <- Ys
@@ -522,3 +537,50 @@ summary.dea_rts_test <- function(object, ...) {
 }
 
 nobs.dea_rts_test <- function(object, ...) object$n
+
+## The null distribution of each statistic with the observed value on it,
+## which is the whole test in one picture. Under the bootstrap the statistic
+## itself is drawn and the test rejects in the LOWER tail; under subsampling
+## the scaled tau = m^kappa (1 - S) is drawn and the test rejects in the UPPER
+## tail, so the shaded tail follows the method rather than being fixed.
+plot.dea_rts_test <- function(x, ...) {
+  sub <- identical(x$method, "subsample")
+  D   <- if (sub) x$boot_tau else x$boot
+  obs <- if (sub) x$tau else x$statistic
+  if (is.null(D) || !any(is.finite(D)))
+    stop("No finite replication to plot.", call. = FALSE)
+  op <- graphics::par(mfrow = c(1L, ncol(D)))
+  on.exit(graphics::par(op))
+  crit <- numeric(ncol(D))
+  for (k in seq_len(ncol(D))) {
+    d <- D[is.finite(D[, k]), k]
+    crit[k] <- .rtst_critical(d, x$alpha, upper = sub)
+    o <- obs[[k]]
+    graphics::hist(d, breaks = if (length(unique(d)) > 1L && stats::IQR(d) > 0) "FD" else "Sturges",
+                   col = "grey85", border = "white",
+                   xlim = range(d, o, crit[k], finite = TRUE),
+                   xlab = if (sub) paste0("tau, ", colnames(D)[k]) else colnames(D)[k],
+                   main = paste0("H0: ", toupper(x$h0), ",  p = ",
+                                 format(x$p_value[[k]], digits = 3)), ...)
+    if (is.finite(crit[k])) graphics::abline(v = crit[k], lty = 2, col = "grey40")
+    graphics::abline(v = o, lwd = 2, col = "darkorange")
+  }
+  graphics::legend("topright", bty = "n", lty = c(1, 2), lwd = c(2, 1),
+                   col = c("darkorange", "grey40"),
+                   legend = c("observed", paste0("critical value, alpha = ", x$alpha)))
+  invisible(list(replications = D, observed = obs,
+                 critical = stats::setNames(crit, colnames(D))))
+}
+
+## The critical value the reported verdict actually uses. The p-value counts
+## the observed statistic as a draw, (#{draws at or past it} + 1) / (N + 1), so
+## it rejects when at most K = ceiling(alpha (N + 1)) - 2 draws are at or past
+## it -- that is, strictly beyond the (K + 1)-th most extreme draw. A plain
+## quantile() interpolates and can sit on the wrong side of a draw, drawing a
+## line the verdict contradicts. -Inf / Inf: B is too small to ever reject.
+.rtst_critical <- function(d, alpha, upper) {
+  d <- sort(d[is.finite(d)])
+  K <- ceiling(alpha * (length(d) + 1)) - 2L
+  if (K < 0L) return(if (upper) Inf else -Inf)
+  if (upper) d[length(d) - K] else d[K + 1L]
+}

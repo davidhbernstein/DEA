@@ -2,6 +2,7 @@
 \alias{dea_rts_test}
 \alias{print.dea_rts_test}
 \alias{summary.dea_rts_test}
+\alias{plot.dea_rts_test}
 \title{Nonparametric test of returns to scale}
 \description{
 Test whether the technology as a whole may be taken to be constant-returns (or
@@ -22,6 +23,7 @@ dea_rts_test(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
 \method{print}{dea_rts_test}(x, \dots)
 \method{summary}{dea_rts_test}(object, \dots)
+\method{plot}{dea_rts_test}(x, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs, in any of the forms accepted by
@@ -58,8 +60,8 @@ left as it was found.}
 \item{progress}{Print a replication counter.}
 \item{scaling}{As in \code{\link{dea}}. The statistic is units invariant either
 way; this only conditions the programs.}
-\item{object}{An object of class \code{"dea_rts_test"}.}
-\item{\dots}{Ignored.}
+\item{object}{An object of class \code{"dea_rts_test"}. For \code{plot}, \code{x} is.}
+\item{\dots}{For \code{plot}, passed to \code{hist()}; otherwise ignored.}
 }
 \value{
 An object of class \code{"dea_rts_test"}, a list whose components include
@@ -80,6 +82,12 @@ the observed \eqn{n^\kappa(1-S_n)} and the \code{B} by 2 matrix of
 \item{m_grid, critical_path, volatility}{Subsampling with \code{m} chosen:
 the candidates, the \eqn{1-\alpha} quantile of \code{boot_tau} at each, and
 the volatility the choice minimised.}
+
+\code{plot()} draws the null distribution of each statistic with the observed
+value and the critical value marked: the statistic itself under the
+bootstrap, which rejects in the lower tail, and \eqn{m^\kappa(1-S^*_m)} under
+subsampling, which rejects in the upper. It returns the replications, the
+observed values and the critical values invisibly.
 }
 \details{
 Under the null the restricted technology is the true one, so the restricted and
@@ -349,7 +357,7 @@ sim <- dea_sim(80, p = 2, q = 1, returns = 0.6, seed = 2)
 ## Output oriented: see 'What this test cannot be asked' above. Subsampling,
 ## the default, picks m by minimum volatility; r$m is the one it chose.
 ## B_select is cut from its default of 200 only to keep the example quick.
-r <- dea_rts_test(sim$x, sim$y, orientation = "out", B = 299, B_select = 50,
+r <- dea_rts_test(sim$x, sim$y, orientation = "out", B = 299, B_select = 25,
                   seed = 1, progress = FALSE)
 r
 head(r$table)

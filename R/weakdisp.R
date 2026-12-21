@@ -105,8 +105,9 @@ dea_weak <- function(x, y, bad, data = NULL,
   dmu <- .dea_dmu_names(X, Y, "x")
   d <- p + q + nb
   if (n < 3 * d) {
-    warning("Only ", n, " DMUs for ", p, " inputs, ", q, " good and ", nb,
-            " bad output(s); with n < 3(p+q+b) = ", 3 * d, " most DMUs are ",
+    warning("Only ", .dea_count(n, "DMU"), " for ", .dea_count(p, "input"), ", ",
+            q, " good and ", nb, " bad output", if (q + nb == 1L) "" else "s",
+            "; with n < 3(p+q+b) = ", 3 * d, " most DMUs are ",
             "efficient by dimension alone.", call. = FALSE)
   }
 
