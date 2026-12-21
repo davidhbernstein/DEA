@@ -349,7 +349,7 @@ sim <- dea_sim(80, p = 2, q = 1, returns = 0.6, seed = 2)
 ## Output oriented: see 'What this test cannot be asked' above. Subsampling,
 ## the default, picks m by minimum volatility; r$m is the one it chose.
 ## B_select is cut from its default of 200 only to keep the example quick.
-r <- dea_rts_test(sim$x, sim$y, orientation = "out", B = 299, B_select = 50,
+r <- dea_rts_test(sim$x, sim$y, orientation = "out", B = 299, B_select = 25,
                   seed = 1, progress = FALSE)
 r
 head(r$table)
