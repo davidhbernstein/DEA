@@ -121,7 +121,13 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     ## R is a determinant of I - H_LL with H a projection, so it lies in
     ## [0, 1]; rounding can put it a hair outside.
     R <- pmin(pmax(R, 0), 1)
-    keep <- order(R)[seq_len(min(last, length(R)))]
+    ## Ties are broken by the subsets' lexicographic order (combn()'s), and
+    ## values equal to 10 significant digits count as tied. The determinants
+    ## of two subsets that are equal in exact arithmetic come out an ulp or
+    ## two apart, and which one is smaller depends on the platform: on the R
+    ## 4.0.0 CI cell the five-DMU example's tie at 5/117 put {3, 5} before
+    ## {2, 5}, the reverse of R 4.3, and imat followed it.
+    keep <- order(signif(R, 10), seq_along(R))[seq_len(min(last, length(R)))]
     rmin[r] <- R[keep[1L]]
     lr <- log(R[keep] / rmin[r])
     ratio[seq_along(lr), r] <- lr
