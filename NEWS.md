@@ -23,6 +23,13 @@ then.
 
 ## Bug fixes
 
+* `dea_boot()` in input orientation no longer clamps a smoothed draw that folds
+  to theta <= 0. It set that pseudo-DMU's efficiency to 1e-12, which multiplied
+  its inputs by about 1e12, so an observed DMU could score 1e12, or NA, in that
+  replication, and its bias, standard error and bias-corrected score broke with
+  it. Such a draw is now redrawn about the same mean, as `dea_rts_test()` does,
+  so theta* comes from the smoothed density restricted to (0, 1]. A
+  replication with no such draw gives the same scores as before.
 * `plot()` on a fit with one DMU, or with every score tied, stopped with
   "missing value where TRUE/FALSE needed". It now draws the scores as points.
 * The small-sample warnings of `dea()`, `dea_ddf()` and `dea_weak()` no longer

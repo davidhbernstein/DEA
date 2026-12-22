@@ -117,7 +117,12 @@ without rescaling the pseudo-sample is overdispersed.
 \eqn{\theta^* = 2 - \tilde\theta^*} where \eqn{\tilde\theta^* > 1} for an input
 orientation, and the mirror for an output orientation. The smoothed density is
 symmetric about 1 by construction, so folding is measure preserving and no mass
-crosses the boundary.
+crosses the boundary. In input orientation a smoothed draw at or above 2 (or at
+or below 0) would fold to \eqn{\theta^* \le 0}, which is not an efficiency;
+such a draw is redrawn, so \eqn{\theta^*} comes from the smoothed density
+restricted to \eqn{(0, 1]}. (Version 1.1.0 clamped it to \eqn{10^{-12}}, which
+could give an observed DMU a score near \eqn{10^{12}} in that replication.
+A replication with no such draw gives the same scores as before.)
 
 \item \emph{Build the pseudo-sample.} Move each DMU along its own orientation
 so that its efficiency \emph{relative to the estimated frontier} becomes
