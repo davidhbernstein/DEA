@@ -11,14 +11,19 @@
 cat_fixture <- function(n = 90, seed = 21) {
   set.seed(seed)
   x <- matrix(runif(n * 2, 2, 10), n, 2,
-              dimnames = list(NULL, c("staff", "budget")))
+    dimnames = list(NULL, c("staff", "budget"))
+  )
   env <- rep(1:3, length.out = n)
   boost <- c(1.0, 1.15, 1.32)[env]
   y <- matrix((x[, 1] * x[, 2])^0.4 * boost * exp(-abs(rnorm(n, 0, 0.2))), n, 1,
-              dimnames = list(NULL, "output"))
-  list(x = x, y = y, env = env,
-       cf = factor(c("deprived", "average", "affluent")[env],
-                   levels = c("deprived", "average", "affluent"), ordered = TRUE))
+    dimnames = list(NULL, "output")
+  )
+  list(
+    x = x, y = y, env = env,
+    cf = factor(c("deprived", "average", "affluent")[env],
+      levels = c("deprived", "average", "affluent"), ordered = TRUE
+    )
+  )
 }
 
 test_that("a DMU is never given a peer from a more favourable category", {
@@ -26,9 +31,9 @@ test_that("a DMU is never given a peer from a more favourable category", {
   f <- cat_fixture()
   r <- dea_categorical(f$x, f$y, f$cf)
   ki <- as.integer(r$category)
-  forbidden <- outer(ki, ki, function(a, b) b > a)   # peer better placed
+  forbidden <- outer(ki, ki, function(a, b) b > a) # peer better placed
   expect_true(all(r$lambda[forbidden] == 0))
-  expect_true(any(r$lambda[!forbidden] > 0))         # and the rest is used
+  expect_true(any(r$lambda[!forbidden] > 0)) # and the rest is used
   # The reference set is the cumulative count, by construction.
   expect_equal(r$reference_size, cumsum(table(f$cf))[ki], ignore_attr = TRUE)
 })
@@ -42,9 +47,12 @@ test_that("the two ends of the nest match the fits they must equal", {
     # The TOP category is scored against everybody, so its scores are the
     # pooled ones exactly.
     top <- which(ki == 3L)
-    expect_equal(unname(r$eff[top]), unname(r$pooled_eff[top]), tolerance = 1e-9)
+    expect_equal(unname(r$eff[top]), unname(r$pooled_eff[top]),
+      tolerance = 1e-9
+    )
     expect_equal(unname(r$category_effect[top]), rep(0, length(top)),
-                 tolerance = 1e-9)
+      tolerance = 1e-9
+    )
 
     # The BOTTOM category is scored against itself alone, so its scores are an
     # ordinary fit on that subset.
@@ -80,24 +88,30 @@ test_that("a numeric rank and an ordered factor are the same thing", {
   expect_equal(b$category_levels, c("1", "2", "3"))
 })
 
-test_that("an unordered grouping is refused rather than ordered alphabetically", {
+test_that("an unordered grouping is refused, not ordered alphabetically", {
   # The failure this function exists to prevent: alphabetical order is not an
   # ordering of environments, and inventing one answers a question nobody asked.
   f <- cat_fixture()
   plain <- factor(as.character(f$cf))
   expect_error(dea_categorical(f$x, f$y, plain), "unordered factor")
-  expect_error(dea_categorical(f$x, f$y, plain), "separate analysis|separate one")
+  expect_error(
+    dea_categorical(f$x, f$y, plain),
+    "separate analysis|separate one"
+  )
   expect_error(dea_categorical(f$x, f$y, as.character(f$cf)), "ordered factor")
 })
 
 test_that("the other refusals fire", {
   f <- cat_fixture(60)
   expect_error(dea_categorical(f$x, f$y, f$cf[-1]), "length")
-  bad <- f$cf; bad[3] <- NA
+  bad <- f$cf
+  bad[3] <- NA
   expect_error(dea_categorical(f$x, f$y, bad), "missing value")
   expect_error(dea_categorical(f$x, f$y, rep(1L, 60)), "only one distinct")
-  expect_error(dea_categorical(f$x, f$y, "nope", data = as.data.frame(f$x)),
-               "not found")
+  expect_error(
+    dea_categorical(f$x, f$y, "nope", data = as.data.frame(f$x)),
+    "not found"
+  )
 })
 
 test_that("a category whose reference set is too small is reported", {
@@ -109,8 +123,10 @@ test_that("a category whose reference set is too small is reported", {
   set.seed(4)
   x <- matrix(runif(30 * 2, 2, 10), 30, 2)
   y <- matrix(runif(30, 1, 5), 30, 1)
-  cf <- factor(rep(c("a", "b"), times = c(6, 24)), levels = c("a", "b"),
-               ordered = TRUE)
+  cf <- factor(rep(c("a", "b"), times = c(6, 24)),
+    levels = c("a", "b"),
+    ordered = TRUE
+  )
   expect_warning(r <- dea_categorical(x, y, cf), "rule of thumb")
   expect_warning(dea_categorical(x, y, cf), "falls on the lowest")
   expect_equal(min(r$reference_size), 6L)
@@ -136,9 +152,11 @@ test_that("the methods run and the no-effect case is called out", {
   set.seed(8)
   n <- 60
   xx <- matrix(runif(n * 2, 2, 10), n, 2)
-  yy <- matrix((xx[, 1] * xx[, 2])^0.4, n, 1)        # everyone on one frontier
-  cc <- factor(rep(c("a", "b"), length.out = n), levels = c("a", "b"),
-               ordered = TRUE)
+  yy <- matrix((xx[, 1] * xx[, 2])^0.4, n, 1) # everyone on one frontier
+  cc <- factor(rep(c("a", "b"), length.out = n),
+    levels = c("a", "b"),
+    ordered = TRUE
+  )
   z <- dea_categorical(xx, yy, cc)
   expect_lt(max(abs(z$category_effect)), 1e-8)
   expect_output(print(z), "doing no work here")

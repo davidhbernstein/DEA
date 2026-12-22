@@ -10,12 +10,15 @@
 weak_fixture <- function(n = 50, seed = 7, coupling = 1.1) {
   set.seed(seed)
   x <- matrix(runif(n * 2, 5, 20), n, 2,
-              dimnames = list(NULL, c("capital", "energy")))
+    dimnames = list(NULL, c("capital", "energy"))
+  )
   g <- matrix((x[, 1] * x[, 2])^0.4 * exp(-abs(rnorm(n, 0, 0.2))), n, 1,
-              dimnames = list(NULL, "product"))
+    dimnames = list(NULL, "product")
+  )
   # Null-joint by construction: bads rise with goods, so nobody is clean.
   b <- matrix(g[, 1]^coupling * exp(rnorm(n, 0, 0.15)), n, 1,
-              dimnames = list(NULL, "CO2"))
+    dimnames = list(NULL, "CO2")
+  )
   list(x = x, y = g, bad = b)
 }
 
@@ -34,30 +37,43 @@ test_that("the bad output row is an equality, which is the whole model", {
                   f$x[ok, 1]), 1e-7)
 })
 
-test_that("Kuosmanen contains Fare-Grosskopf, and coincides with it under crs", {
+test_that("Kuosmanen contains Fare-Grosskopf and coincides with it under crs", {
   # mu = 0 is always feasible, so the two-vector technology contains the
   # one-vector one and its beta can only be the larger. That is an identity,
   # so a violation is a bug rather than a surprise.
   for (dirn in c("goods_bads", "bads", "all")) {
     for (coup in c(1.1, 0.3)) {
       f <- weak_fixture(40, seed = 12, coupling = coup)
-      k <- suppressWarnings(dea_weak(f$x, f$y, f$bad, direction = dirn,
-                                     technology = "kuosmanen"))
-      fg <- suppressWarnings(dea_weak(f$x, f$y, f$bad, direction = dirn,
-                                      technology = "fare"))
+      k <- suppressWarnings(dea_weak(f$x, f$y, f$bad,
+        direction = dirn,
+        technology = "kuosmanen"
+      ))
+      fg <- suppressWarnings(dea_weak(f$x, f$y, f$bad,
+        direction = dirn,
+        technology = "fare"
+      ))
       expect_gt(min(k$eff - fg$eff, na.rm = TRUE), -1e-8)
       # Under crs mu only adds slack free disposal already allows.
-      kc <- suppressWarnings(dea_weak(f$x, f$y, f$bad, direction = dirn,
-                                      rts = "crs", technology = "kuosmanen"))
+      kc <- suppressWarnings(dea_weak(f$x, f$y, f$bad,
+        direction = dirn,
+        rts = "crs", technology = "kuosmanen"
+      ))
       fc <- suppressWarnings(suppressMessages(
-        dea_weak(f$x, f$y, f$bad, direction = dirn, rts = "crs",
-                 technology = "fare")))
+        dea_weak(f$x, f$y, f$bad,
+          direction = dirn, rts = "crs",
+          technology = "fare"
+        )
+      ))
       expect_equal(unname(kc$eff), unname(fc$eff), tolerance = 1e-8)
     }
   }
-  expect_message(dea_weak(weak_fixture(40)$x, weak_fixture(40)$y,
-                          weak_fixture(40)$bad, rts = "crs", technology = "fare"),
-                 "ignored here")
+  expect_message(
+    dea_weak(weak_fixture(40)$x, weak_fixture(40)$y,
+      weak_fixture(40)$bad,
+      rts = "crs", technology = "fare"
+    ),
+    "ignored here"
+  )
 })
 
 test_that("the extra intensity vector is used, and only where it can be", {
@@ -72,13 +88,15 @@ test_that("the extra intensity vector is used, and only where it can be", {
   expect_true(all(rowSums(k$lambda)[used] < 1 - 1e-8))
   # And the two vectors together are a convex combination.
   expect_equal(unname(rowSums(k$lambda) + rowSums(k$mu)), rep(1, 60),
-               tolerance = 1e-7)
+    tolerance = 1e-7
+  )
   # The one-vector form has no mu at all.
   expect_null(suppressWarnings(
-    dea_weak(f$x, f$y, f$bad, technology = "fare"))$mu)
+    dea_weak(f$x, f$y, f$bad, technology = "fare")
+  )$mu)
 })
 
-test_that("beta is zero on the frontier and never negative on an observed DMU", {
+test_that("beta is zero on the frontier, never negative on an observed DMU", {
   f <- weak_fixture()
   w <- dea_weak(f$x, f$y, f$bad)
   expect_true(all(w$eff >= -1e-9, na.rm = TRUE))
@@ -94,7 +112,8 @@ test_that("null-jointness is checked, not imposed", {
   # and a clean DMU lets the frontier claim clean production is feasible.
   f <- weak_fixture(40)
   expect_true(dea_weak(f$x, f$y, f$bad)$null_joint)
-  b2 <- f$bad; b2[1:3, 1] <- 0
+  b2 <- f$bad
+  b2[1:3, 1] <- 0
   expect_warning(w <- dea_weak(f$x, f$y, b2), "null-jointness")
   expect_false(w$null_joint)
   expect_equal(w$n_clean, 3L)
@@ -106,14 +125,23 @@ test_that("null-jointness is checked, not imposed", {
 test_that("the direction is validated and its sign convention enforced", {
   f <- weak_fixture(40)
   # Every component is a MAGNITUDE; the signs are in the program.
-  expect_error(dea_weak(f$x, f$y, f$bad, direction = c(0, 0, 1, -1)),
-               "negative entries")
-  expect_error(dea_weak(f$x, f$y, f$bad, direction = c(0, 0, 0, 0)),
-               "all zero")
-  expect_error(dea_weak(f$x, f$y, f$bad, direction = c(1, 2)), "length p \\+ q \\+ b")
+  expect_error(
+    dea_weak(f$x, f$y, f$bad, direction = c(0, 0, 1, -1)),
+    "negative entries"
+  )
+  expect_error(
+    dea_weak(f$x, f$y, f$bad, direction = c(0, 0, 0, 0)),
+    "all zero"
+  )
+  expect_error(
+    dea_weak(f$x, f$y, f$bad, direction = c(1, 2)),
+    "length p \\+ q \\+ b"
+  )
   expect_error(dea_weak(f$x, f$y, f$bad, direction = "sideways"), "direction")
-  expect_error(dea_weak(f$x, f$y, f$bad[-1, , drop = FALSE]),
-               "different numbers of DMUs")
+  expect_error(
+    dea_weak(f$x, f$y, f$bad[-1, , drop = FALSE]),
+    "different numbers of DMUs"
+  )
   expect_error(dea_weak(f$x, -f$y, f$bad), "Negative values")
   # A user-supplied direction is honoured.
   w <- dea_weak(f$x, f$y, f$bad, direction = c(0, 0, 1, 1))

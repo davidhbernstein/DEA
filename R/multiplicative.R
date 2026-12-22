@@ -75,7 +75,6 @@ dea_mult <- function(x, y, data = NULL,
                      rts = c("vrs", "crs", "nirs", "ndrs"),
                      peers = TRUE,
                      xref = NULL, yref = NULL, dataref = NULL) {
-
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
   t0 <- proc.time()[["elapsed"]]
@@ -83,23 +82,35 @@ dea_mult <- function(x, y, data = NULL,
   # Validate the data the caller actually supplied. Positivity is checked here
   # because the model takes logs, not because the additive program needs it.
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_mult",
-                 require_positive = TRUE)
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
+    require_positive = TRUE
+  )
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
   dmu <- d$dmu
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
 
   if (!identical(rts, "vrs")) {
     warning("rts = \"", rts, "\" drops the convexity row, which is what makes ",
-            "this model units invariant. Multiplying one input column by 1000 ",
-            "moved the mean objective from 0.442 to 2.188 under \"crs\" on a ",
-            "40-DMU design, against no change at all under \"vrs\": without ",
-            "that row the log-space technology is a cone anchored at ",
-            "x = y = 1, a point that moves whenever a unit changes. This is ",
-            "the 1982 model, and the 1983 paper exists to fix exactly this. ",
-            "See ?dea_mult.", call. = FALSE)
+      "this model units invariant. Multiplying one input column by 1000 ",
+      "moved the mean objective from 0.442 to 2.188 under \"crs\" on a ",
+      "40-DMU design, against no change at all under \"vrs\": without ",
+      "that row the log-space technology is a cone anchored at ",
+      "x = y = 1, a point that moves whenever a unit changes. This is ",
+      "the 1982 model, and the 1983 paper exists to fix exactly this. ",
+      "See ?dea_mult.",
+      call. = FALSE
+    )
   }
 
-  lX <- log(X); lY <- log(Y); lXR <- log(XR); lYR <- log(YR)
+  lX <- log(X)
+  lY <- log(Y)
+  lXR <- log(XR)
+  lYR <- log(YR)
 
   # Straight to the internal sweep: the public dea_add() would refuse this
   # data for having negative entries, which every value below 1 produces.
@@ -108,22 +119,26 @@ dea_mult <- function(x, y, data = NULL,
   # units and would change the model.
   res <- .dea_additive(lX, lY, lXR, lYR, rts, "unweighted", peers, n, nr, p, q)
 
-  z <- res$eff                              # the total log-slack, >= 0
+  z <- res$eff # the total log-slack, >= 0
   z[is.finite(z) & abs(z) < .DEA_CONSTANTS$TOL_EFF] <- 0
   eff <- exp(-z)
   names(eff) <- dmu
 
-  lsx <- res$sx; lsy <- res$sy
+  lsx <- res$sx
+  lsy <- res$sy
   lsx[abs(lsx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
   lsy[abs(lsy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-  dimnames(lsx) <- list(dmu, colnames(X)); dimnames(lsy) <- list(dmu, colnames(Y))
+  dimnames(lsx) <- list(dmu, colnames(X))
+  dimnames(lsy) <- list(dmu, colnames(Y))
 
   # The back-transformation. These are the model's own quantities: a factor,
   # not a difference. ratio_x is in (0, 1] and ratio_y in [1, Inf).
-  rx <- exp(-lsx); ry <- exp(lsy)
+  rx <- exp(-lsx)
+  ry <- exp(lsy)
   # ... and the same thing as a difference, so that the inherited methods and
   # anyone reading `slack_x` out of habit get the caller's units.
-  sx <- X * (1 - rx); sy <- Y * (ry - 1)
+  sx <- X * (1 - rx)
+  sy <- Y * (ry - 1)
   dimnames(sx) <- dimnames(rx) <- list(dmu, colnames(X))
   dimnames(sy) <- dimnames(ry) <- list(dmu, colnames(Y))
 
@@ -156,13 +171,22 @@ dea_mult <- function(x, y, data = NULL,
 print.dea_mult <- function(x, ...) {
   cat("--- Multiplicative (piecewise Cobb-Douglas) model ---\n")
   cat("technology:  ", toupper(x$rts),
-      if (identical(x$rts, "vrs")) "  (units invariant)" else
-        "  (NOT units invariant -- see ?dea_mult)", "\n", sep = "")
+    if (identical(x$rts, "vrs")) {
+      "  (units invariant)"
+    } else {
+      "  (NOT units invariant -- see ?dea_mult)"
+    }, "\n",
+    sep = ""
+  )
   cat("DMUs: ", x$n, "   inputs: ", x$p, "   outputs: ", x$q,
-      "   (", format(round(x$total_time, 3)), " sec)\n", sep = "")
+    "   (", format(round(x$total_time, 3)), " sec)\n",
+    sep = ""
+  )
   cat("\nefficiency, exp(-total log slack); 1 = on the frontier\n")
   print(round(summary(x$eff[is.finite(x$eff)]), 4))
-  cat("\nefficient DMUs: ", sum(x$efficient, na.rm = TRUE), " of ", x$n, "\n", sep = "")
+  cat("\nefficient DMUs: ", sum(x$efficient, na.rm = TRUE), " of ", x$n, "\n",
+    sep = ""
+  )
   cat("\nmean factor each input could be multiplied by\n")
   print(round(colMeans(x$ratio_x, na.rm = TRUE), 4))
   cat("\nmean factor each output could be multiplied by\n")
@@ -173,7 +197,9 @@ print.dea_mult <- function(x, ...) {
 summary.dea_mult <- function(object, ...) {
   print(object)
   cat("\nThe peer target is a weighted GEOMETRIC mean of the peers, not an\n",
-      "arithmetic one: target x_i = prod_j x_ij^lambda_j.\n", sep = "")
+    "arithmetic one: target x_i = prod_j x_ij^lambda_j.\n",
+    sep = ""
+  )
   cat("\nfirst rows: efficiency and the input factors\n")
   print(utils::head(round(cbind(eff = object$eff, object$ratio_x), 4), 10))
   invisible(object)

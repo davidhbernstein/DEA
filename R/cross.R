@@ -40,50 +40,72 @@ dea_cross <- function(x, y, data = NULL,
                       self = TRUE,
                       scaling = TRUE,
                       xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_cross", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_cross",
+    parent.frame()
+  )
 
   call <- match.call()
-  secondary <- .match_arg_ci(secondary, c("benevolent", "aggressive", "none"),
-                             "secondary")
+  secondary <- .match_arg_ci(
+    secondary, c("benevolent", "aggressive", "none"),
+    "secondary"
+  )
   rts <- .match_arg_ci(rts, c("crs", "vrs"), "rts")
   t0 <- proc.time()[["elapsed"]]
 
   if (rts == "vrs" && secondary != "none") {
     stop("secondary = \"", secondary, "\" is defined here only for ",
-         "rts = \"crs\". Under variable returns the cross-efficiency ratio ",
-         "carries the intercept u0, is not bounded by 1 and can be negative, ",
-         "so \"maximize everyone else's average\" is optimizing a quantity ",
-         "that is not an efficiency. Use rts = \"crs\", or ",
-         "secondary = \"none\" and read the result as descriptive.",
-         call. = FALSE)
+      "rts = \"crs\". Under variable returns the cross-efficiency ratio ",
+      "carries the intercept u0, is not bounded by 1 and can be negative, ",
+      "so \"maximize everyone else's average\" is optimizing a quantity ",
+      "that is not an efficiency. Use rts = \"crs\", or ",
+      "secondary = \"none\" and read the result as descriptive.",
+      call. = FALSE
+    )
   }
 
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_cross")
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
 
   # The secondary goal is about the OTHER DMUs, and with a single rater there
   # are none: its objective row is all zeros, which lpSolveAPI rejected with
   # "Model has not been optimized" -- an error about the solver, not the data.
   if (nr < 2L && secondary != "none") {
-    stop("secondary = \"", secondary, "\" chooses each rater's weights by their ",
-         "effect on the other DMUs, and the reference set has only one DMU, ",
-         "so there are none. Use secondary = \"none\", or score against a ",
-         "reference set of at least two DMUs.", call. = FALSE)
+    stop("secondary = \"", secondary,
+      "\" chooses each rater's weights by their ",
+      "effect on the other DMUs, and the reference set has only one DMU, ",
+      "so there are none. Use secondary = \"none\", or score against a ",
+      "reference set of at least two DMUs.",
+      call. = FALSE
+    )
   }
 
   # The RATERS are the reference DMUs and the RATED are the evaluated ones.
   # They coincide in ordinary use, and separating them is what lets a fixed
   # panel of raters score newcomers.
   fit <- .dea_quiet_dup_names(
-    dea(XR, YR, rts = rts, orientation = "in", slack = FALSE,
-        peers = FALSE, scaling = scaling, multipliers = TRUE))
-  V <- fit$v; U <- fit$u; u0 <- fit$u0 %||% rep(0, nr)
+    dea(XR, YR,
+      rts = rts, orientation = "in", slack = FALSE,
+      peers = FALSE, scaling = scaling, multipliers = TRUE
+    )
+  )
+  V <- fit$v
+  U <- fit$u
+  u0 <- fit$u0 %||% rep(0, nr)
 
   if (secondary != "none") {
     dg <- .cross_secondary(XR, YR, fit$eff, nr, p, q, scaling,
-                           benevolent = identical(secondary, "benevolent"))
-    V <- dg$v; U <- dg$u
+      benevolent = identical(secondary, "benevolent")
+    )
+    V <- dg$v
+    U <- dg$u
     # Said separately from the "fewer raters" warning below, which cannot tell
     # a solver failure from a zero denominator. The program always has an
     # answer (see .cross_secondary()), so a rater lost here is a numerical
@@ -91,12 +113,13 @@ dea_cross <- function(x, y, data = NULL,
     lost <- !dg$status %in% c(0L, 1L) & is.finite(fit$eff)
     if (any(lost)) {
       warning(sum(lost), " rater(s) lost their ", secondary, " weights: the ",
-              "secondary program failed numerically (lpSolve status ",
-              paste(sort(unique(dg$status[lost])), collapse = "/"), ") after ",
-              "every retry, though it always has a solution. Their rows of ",
-              "`cross_matrix` are NA. First: ",
-              paste(utils::head(d$ref[lost], 5), collapse = ", "), ".",
-              call. = FALSE)
+        "secondary program failed numerically (lpSolve status ",
+        paste(sort(unique(dg$status[lost])), collapse = "/"), ") after ",
+        "every retry, though it always has a solution. Their rows of ",
+        "`cross_matrix` are NA. First: ",
+        paste(utils::head(d$ref[lost], 5), collapse = ", "), ".",
+        call. = FALSE
+      )
     }
   }
 
@@ -114,7 +137,8 @@ dea_cross <- function(x, y, data = NULL,
   # average up by 1/n of the whole gap.
   keep <- matrix(TRUE, nr, n)
   if (!self && d$self) diag(keep) <- FALSE
-  Em <- E; Em[!keep] <- NA_real_
+  Em <- E
+  Em[!keep] <- NA_real_
 
   # An appraisal can be missing for two reasons, and averaging with
   # na.rm = TRUE alone would hide both. A rater whose weights did not solve
@@ -131,26 +155,30 @@ dea_cross <- function(x, y, data = NULL,
   cross <- rep(NA_real_, n)
   cross[have > 0L] <- colMeans(Em[, have > 0L, drop = FALSE], na.rm = TRUE)
   spread <- vapply(seq_len(n), function(j) {
-    z <- Em[, j]; z <- z[is.finite(z)]
+    z <- Em[, j]
+    z <- z[is.finite(z)]
     if (length(z) == 0L) NA_real_ else diff(range(z))
   }, numeric(1))
   names(cross) <- names(spread) <- d$dmu
 
   if (any(have == 0L)) {
     warning(sum(have == 0L), " of ", n, " rated DMU(s) received NO usable ",
-            "appraisal and are reported as NA. This happens when the weights ",
-            "of every rater value the DMU's inputs at zero -- most often ",
-            "because its inputs are all zero, so v'x is zero whatever v is, ",
-            "and the cross-efficiency ratio has no denominator. See ",
-            "`cross_matrix` for which appraisals are missing.", call. = FALSE)
+      "appraisal and are reported as NA. This happens when the weights ",
+      "of every rater value the DMU's inputs at zero -- most often ",
+      "because its inputs are all zero, so v'x is zero whatever v is, ",
+      "and the cross-efficiency ratio has no denominator. See ",
+      "`cross_matrix` for which appraisals are missing.",
+      call. = FALSE
+    )
   }
   if (any(have > 0L & have < want)) {
     warning(sum(have > 0L & have < want), " of ", n, " rated DMU(s) were ",
-            "scored by FEWER raters than the panel holds, and their means are ",
-            "over the raters that did appraise them. The others are NA in ",
-            "`cross_matrix`, either because a rater's weights did not solve ",
-            "or because that rater values the DMU's inputs at zero.",
-            call. = FALSE)
+      "scored by FEWER raters than the panel holds, and their means are ",
+      "over the raters that did appraise them. The others are NA in ",
+      "`cross_matrix`, either because a rater's weights did not solve ",
+      "or because that rater values the DMU's inputs at zero.",
+      call. = FALSE
+    )
   }
 
   structure(list(
@@ -204,8 +232,11 @@ dea_cross <- function(x, y, data = NULL,
 # the program built in .cross_secondary(): the normalisation, the held score,
 # and u'Y_j - v'X_j <= 0 for every j.
 .cross_violation <- function(w, dd, Xs, Ys, sumx, theta, p) {
-  v <- w[seq_len(p)]; u <- w[-seq_len(p)]
-  if (!all(is.finite(w))) return(Inf)
+  v <- w[seq_len(p)]
+  u <- w[-seq_len(p)]
+  if (!all(is.finite(w))) {
+    return(Inf)
+  }
   r1 <- sum((sumx - Xs[dd, ]) * v) - 1
   r2 <- sum(Ys[dd, ] * u) - theta[dd] * sum(Xs[dd, ] * v)
   tech <- drop(Ys %*% u) - drop(Xs %*% v)
@@ -213,18 +244,22 @@ dea_cross <- function(x, y, data = NULL,
 }
 
 .cross_secondary <- function(XR, YR, theta, nr, p, q, scaling, benevolent) {
-  sc  <- .dea_scale(XR, YR, scaling)
-  Xs  <- sc$X; Ys <- sc$Y
-  sumx <- colSums(Xs); sumy <- colSums(Ys)
+  sc <- .dea_scale(XR, YR, scaling)
+  Xs <- sc$X
+  Ys <- sc$Y
+  sumx <- colSums(Xs)
+  sumy <- colSums(Ys)
 
   nv <- p + q
   # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(2L + nr, nv)
-    lpSolveAPI::lp.control(lp, sense = if (benevolent) "max" else "min",
-                           epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral")
-    for (i in seq_len(p)) lpSolveAPI::set.column(lp, i,     c(0, 0, -Xs[, i]))
-    for (r in seq_len(q)) lpSolveAPI::set.column(lp, p + r, c(0, 0,  Ys[, r]))
+    lpSolveAPI::lp.control(lp,
+      sense = if (benevolent) "max" else "min",
+      epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral"
+    )
+    for (i in seq_len(p)) lpSolveAPI::set.column(lp, i, c(0, 0, -Xs[, i]))
+    for (r in seq_len(q)) lpSolveAPI::set.column(lp, p + r, c(0, 0, Ys[, r]))
     lpSolveAPI::set.constr.type(lp, c("=", "=", rep("<=", nr)))
     lpSolveAPI::set.rhs(lp, c(1, 0, rep(0, nr)))
     lp
@@ -249,7 +284,8 @@ dea_cross <- function(x, y, data = NULL,
   # recovered three; the n = 600 case (seed 30065) failed fresh as well and
   # needed the scaling stage, so the whole ladder is needed, not just a rebuild.
   st <- integer(nr)
-  V <- matrix(NA_real_, nr, p); U <- matrix(NA_real_, nr, q)
+  V <- matrix(NA_real_, nr, p)
+  U <- matrix(NA_real_, nr, q)
   for (dd in seq_len(nr)) {
     aim(lp, dd)
     # AN "OPTIMAL" ANSWER IS CHECKED BEFORE IT IS USED. On the R 4.0.0 CI
@@ -262,23 +298,32 @@ dea_cross <- function(x, y, data = NULL,
     # rounding from a broken answer by a factor of 1e5 on the broken side.
     #
     # That check alone did not hold. It read the row activities lpSolve reports
-    # (get.constraints), and the same CI cell went on failing the same way, 1.215
-    # again, on main at f892ee0 and on PR #36 -- after the check was in. A solve
-    # whose reported rows disagree with its own variables passes a check that
-    # trusts the rows. So the rows are now ALSO recomputed here, in R, from the
-    # weights that are actually used: what the caller receives is what is checked.
-    z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, dd); l },
-                         final = c(0L, 1L),
-                         accept = function(l) {
-                           .lp_violation(l) <= .CROSS_VIOLATION_TOL &&
-                             .cross_violation(lpSolveAPI::get.variables(l), dd,
-                                              Xs, Ys, sumx, theta, p) <=
-                               .CROSS_WEIGHT_TOL
-                         })
+    # (get.constraints), and the same CI cell went on failing the same way,
+    # 1.215 again, on main at f892ee0 and on PR #36 -- after the check was in. A
+    # solve whose reported rows disagree with its own variables passes a check
+    # that trusts the rows. So the rows are now ALSO recomputed here, in R, from
+    # the weights that are actually used: what the caller receives is what is
+    # checked.
+    z <- .lp_solve_retry(lp, function() {
+      l <- build()
+      aim(l, dd)
+      l
+    },
+    final = c(0L, 1L),
+    accept = function(l) {
+      .lp_violation(l) <= .CROSS_VIOLATION_TOL &&
+        .cross_violation(
+          lpSolveAPI::get.variables(l), dd,
+          Xs, Ys, sumx, theta, p
+        ) <=
+          .CROSS_WEIGHT_TOL
+    }
+    )
     st[dd] <- z$status
     if (!st[dd] %in% c(0L, 1L)) next
     v <- lpSolveAPI::get.variables(z$lp)
-    V[dd, ] <- v[seq_len(p)]; U[dd, ] <- v[p + seq_len(q)]
+    V[dd, ] <- v[seq_len(p)]
+    U[dd, ] <- v[p + seq_len(q)]
   }
   # Back into the caller's units, exactly as in .dea_multipliers().
   list(v = sweep(V, 2L, sc$sx, "/"), u = sweep(U, 2L, sc$sy, "/"), status = st)

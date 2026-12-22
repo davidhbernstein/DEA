@@ -6,11 +6,11 @@
 # solver's tolerance -- these are about deciding when a number that "should"
 # be 0 or 1 actually is, not about statistical precision.
 .DEA_CONSTANTS <- list(
-  TOL_EFF    = 1e-9,   # snap an efficiency this close to 1 onto 1
-  TOL_LAMBDA = 1e-8,   # a lambda below this is not a peer
-  TOL_SLACK  = 1e-8,   # a slack below this is zero
-  LP_EPSEL   = 1e-12,  # lpSolveAPI rounding epsilon
-  MIN_POS    = 1e-12,  # floor for a denominator that must be positive
+  TOL_EFF = 1e-9, # snap an efficiency this close to 1 onto 1
+  TOL_LAMBDA = 1e-8, # a lambda below this is not a peer
+  TOL_SLACK = 1e-8, # a slack below this is zero
+  LP_EPSEL = 1e-12, # lpSolveAPI rounding epsilon
+  MIN_POS = 1e-12, # floor for a denominator that must be positive
   # Solver settings to try, in order, each on a FRESH program, when the plain
   # rebuild still fails. These are the second remedy, not a variant of the
   # first: rebuilding fixes the basis-state class and does nothing for this
@@ -26,9 +26,11 @@
   # phi = 1, matching Benchmarking and the duality argument at
   # .lp_solve_retry(). It is last so that every case the scaling modes already
   # recovered gets exactly the answer it got before.
-  LP_FALLBACK = list(list(scaling = "range"),
-                     list(scaling = "mean"),
-                     list(simplextype = c("primal", "primal")))
+  LP_FALLBACK = list(
+    list(scaling = "range"),
+    list(scaling = "mean"),
+    list(simplextype = c("primal", "primal"))
+  )
 )
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
@@ -39,15 +41,20 @@
 # asked. Nothing downstream notices, because a matrix `x` never consults
 # `data`. Refuse anything that could not possibly be a data source.
 .dea_check_data_arg <- function(data) {
-  if (is.null(data)) return(invisible(TRUE))
+  if (is.null(data)) {
+    return(invisible(TRUE))
+  }
   if (is.data.frame(data) || is.matrix(data) || is.list(data) ||
-      is.environment(data)) return(invisible(TRUE))
+        is.environment(data)) {
+    return(invisible(TRUE))
+  }
   stop("`data` must be a data frame (or matrix/list), not ",
-       if (is.character(data)) paste0("the string \"", data[1], "\""),
-       if (!is.character(data)) paste0("a ", class(data)[1]),
-       ". If you meant to set another argument, name it -- `data` is the ",
-       "third positional argument of every entry point in this package.",
-       call. = FALSE)
+    if (is.character(data)) paste0("the string \"", data[1], "\""),
+    if (!is.character(data)) paste0("a ", class(data)[1]),
+    ". If you meant to set another argument, name it -- `data` is the ",
+    "third positional argument of every entry point in this package.",
+    call. = FALSE
+  )
 }
 
 # Resolve an x/y argument into a numeric matrix with one row per DMU.
@@ -64,52 +71,71 @@
   .dea_check_data_arg(data)
   if (inherits(arg, "formula")) {
     if (is.null(data)) {
-      stop("`", what, "` was given as a formula, which needs `data`.", call. = FALSE)
+      stop("`", what, "` was given as a formula, which needs `data`.",
+        call. = FALSE
+      )
     }
     if (length(arg) != 2L) {
-      stop("`", what, "` must be a ONE-sided formula such as ~ x1 + x2.", call. = FALSE)
+      stop("`", what, "` must be a ONE-sided formula such as ~ x1 + x2.",
+        call. = FALSE
+      )
     }
     tt <- stats::terms(arg, data = data)
     # na.pass, not the default na.omit: model.matrix() would otherwise drop
     # rows with a missing value without a word, so the fit silently had fewer
     # DMUs (or, with the NA in x only, failed on a row count). .dea_num()
     # below is where missing values are refused, with the reason.
-    mf <- stats::model.frame(tt, data = as.data.frame(data),
-                             na.action = stats::na.pass)
+    mf <- stats::model.frame(tt,
+      data = as.data.frame(data),
+      na.action = stats::na.pass
+    )
     # model.matrix() turns a factor or character variable into 0/1 dummy
     # columns, which DEA would then read as inputs or outputs in their own
     # right: ~ labor + region gave an input "regionWest" without a word.
     # Covariates for the second-stage regression are the exception: there
     # dummies are exactly what a factor should become.
     if (!factors) .dea_refuse_nonnumeric(mf, what)
-    m  <- stats::model.matrix(tt, data = mf)
-    m  <- m[, colnames(m) != "(Intercept)", drop = FALSE]
+    m <- stats::model.matrix(tt, data = mf)
+    m <- m[, colnames(m) != "(Intercept)", drop = FALSE]
     if (!ncol(m)) stop("`", what, "` selected no variables.", call. = FALSE)
     return(.dea_num(m, what))
   }
   if (is.character(arg)) {
     if (is.null(data)) {
-      stop("`", what, "` was given as column names, which needs `data`.", call. = FALSE)
+      stop("`", what, "` was given as column names, which needs `data`.",
+        call. = FALSE
+      )
     }
     data <- as.data.frame(data)
     miss <- setdiff(arg, names(data))
     if (length(miss)) {
       have <- names(data)
       stop("`", what, "`: column(s) not found in `data`: ",
-           paste(miss, collapse = ", "), ". `data` has ",
-           paste(utils::head(have, 10L), collapse = ", "),
-           if (length(have) > 10L) paste0(" and ", length(have) - 10L, " more"),
-           ".", call. = FALSE)
+        paste(miss, collapse = ", "), ". `data` has ",
+        paste(utils::head(have, 10L), collapse = ", "),
+        if (length(have) > 10L) paste0(" and ", length(have) - 10L, " more"),
+        ".",
+        call. = FALSE
+      )
     }
     return(.dea_num(data[, arg, drop = FALSE], what))
   }
-  if (is.data.frame(arg)) return(.dea_num(arg, what))
-  if (is.vector(arg) && is.numeric(arg)) {
-    return(.dea_num(matrix(arg, ncol = 1L, dimnames = list(names(arg), what)), what))
+  if (is.data.frame(arg)) {
+    return(.dea_num(arg, what))
   }
-  if (is.matrix(arg)) return(.dea_num(arg, what))
+  if (is.vector(arg) && is.numeric(arg)) {
+    return(.dea_num(
+      matrix(arg, ncol = 1L, dimnames = list(names(arg), what)),
+      what
+    ))
+  }
+  if (is.matrix(arg)) {
+    return(.dea_num(arg, what))
+  }
   stop("`", what, "` must be a matrix, data frame, numeric vector, or -- with ",
-       "`data` -- column names or a one-sided formula.", call. = FALSE)
+    "`data` -- column names or a one-sided formula.",
+    call. = FALSE
+  )
 }
 
 .dea_num <- function(m, what) {
@@ -124,22 +150,27 @@
     # data frame has real ones, none when they are the automatic 1..n.
     rn <- if (.row_names_info(m) > 0L) row.names(m) else NULL
     m <- matrix(as.double(unlist(m, use.names = FALSE)), nrow(m), ncol(m),
-                dimnames = list(rn, names(m)))
+      dimnames = list(rn, names(m))
+    )
   } else if (!is.numeric(m) && !is.logical(m)) {
     stop("`", what, "` is ", typeof(m), ", not numeric. Inputs and outputs ",
-         "must be numbers.", call. = FALSE)
+      "must be numbers.",
+      call. = FALSE
+    )
   }
   storage.mode(m) <- "double"
   if (!is.numeric(m) || any(!is.finite(m))) {
     stop("`", what, "` contains missing or non-finite values. DEA has no ",
-         "missing-data theory: drop or impute those rows before calling.",
-         call. = FALSE)
+      "missing-data theory: drop or impute those rows before calling.",
+      call. = FALSE
+    )
   }
   # A zero-column matrix (df[, character(0)], or x[, 0]) used to fail below
   # with R's own "length of 'dimnames' [2] not equal to array extent".
   if (!ncol(m)) {
     stop("`", what, "` has no columns. Give at least one variable.",
-         call. = FALSE)
+      call. = FALSE
+    )
   }
   if (is.null(colnames(m))) {
     colnames(m) <- paste0(what, seq_len(ncol(m)))
@@ -155,39 +186,58 @@
 # (decided 2026-12-21, #8). Not for `z`, the regressors of dea_reg(), where
 # an indicator is exactly what a dummy variable is.
 .dea_refuse_logical <- function(m, what) {
-  if (identical(what, "z")) return(invisible(TRUE))
-  bad <- if (is.data.frame(m)) names(m)[vapply(m, is.logical, logical(1))]
-         else if (is.logical(m)) (colnames(m) %||% paste0(what, seq_len(NCOL(m))))
-         else character(0)
-  if (!length(bad)) return(invisible(TRUE))
+  if (identical(what, "z")) {
+    return(invisible(TRUE))
+  }
+  bad <- if (is.data.frame(m)) {
+    names(m)[vapply(m, is.logical, logical(1))]
+  } else if (is.logical(m)) {
+    (colnames(m) %||% paste0(what, seq_len(NCOL(m))))
+  } else {
+    character(0)
+  }
+  if (!length(bad)) {
+    return(invisible(TRUE))
+  }
   stop("`", what, "` has logical (TRUE/FALSE) column(s): ",
-       paste(utils::head(bad, 5), collapse = ", "),
-       if (length(bad) > 5) paste0(" and ", length(bad) - 5, " more") else "",
-       ". DEA inputs and outputs are quantities, and an indicator is not one. ",
-       "If the column marks a group of DMUs, use dea_categorical() or leave it ",
-       "out; if it really holds amounts of 0 and 1, convert it with ",
-       "as.numeric().", call. = FALSE)
+    paste(utils::head(bad, 5), collapse = ", "),
+    if (length(bad) > 5) paste0(" and ", length(bad) - 5, " more") else "",
+    ". DEA inputs and outputs are quantities, and an indicator is not one. ",
+    "If the column marks a group of DMUs, use dea_categorical() or leave it ",
+    "out; if it really holds amounts of 0 and 1, convert it with ",
+    "as.numeric().",
+    call. = FALSE
+  )
 }
 
 # Every column must be a number. A factor, a character column or a date is
 # refused by name rather than coerced: coercion either fails later with a
 # message about missing values, or succeeds and gives the wrong data.
 .dea_refuse_nonnumeric <- function(df, what) {
-  ok <- vapply(df, function(v) (is.numeric(v) || is.logical(v)) &&
-                 !is.factor(v) && !inherits(v, c("Date", "POSIXt", "difftime")),
-               logical(1))
+  ok <- vapply(
+    df, function(v) {
+      (is.numeric(v) || is.logical(v)) &&
+        !is.factor(v) && !inherits(v, c("Date", "POSIXt", "difftime"))
+    },
+    logical(1)
+  )
   if (!all(ok)) {
     bad <- names(df)[!ok]
     stop("`", what, "` has non-numeric column(s): ",
-         paste(bad, collapse = ", "), " (",
-         paste(vapply(df[!ok], function(v) class(v)[1L], ""), collapse = ", "),
-         "). ",
-         if (identical(what, "z"))
-           "Pass `z` as a one-sided formula to enter a factor as dummy variables."
-         else
-           paste0("Inputs and outputs must be numbers; a factor or character ",
-                  "column is not turned into codes or dummy variables. Convert ",
-                  "it explicitly or leave it out."), call. = FALSE)
+      paste(bad, collapse = ", "), " (",
+      paste(vapply(df[!ok], function(v) class(v)[1L], ""), collapse = ", "),
+      "). ",
+      if (identical(what, "z")) {
+        "Pass `z` as a one-sided formula to enter a factor as dummy variables."
+      } else {
+        paste0(
+          "Inputs and outputs must be numbers; a factor or character ",
+          "column is not turned into codes or dummy variables. Convert ",
+          "it explicitly or leave it out."
+        )
+      },
+      call. = FALSE
+    )
   }
   invisible(TRUE)
 }
@@ -200,11 +250,14 @@
 .dea_check_rows <- function(X, Y, xname = "x", yname = "y") {
   if (nrow(X) != nrow(Y)) {
     stop("`", xname, "` and `", yname, "` describe different numbers of DMUs (",
-         nrow(X), " vs ", nrow(Y), ").", call. = FALSE)
+      nrow(X), " vs ", nrow(Y), ").",
+      call. = FALSE
+    )
   }
   if (nrow(X) < 1L) {
     stop("No DMUs supplied: `", xname, "` and `", yname, "` have no rows.",
-         call. = FALSE)
+      call. = FALSE
+    )
   }
   invisible(TRUE)
 }
@@ -214,39 +267,47 @@
   model <- if (is.null(model)) "dea" else model
   if (nrow(X) != nrow(Y)) {
     stop("`", xname, "` and `", yname, "` describe different numbers of DMUs (",
-         nrow(X), " vs ", nrow(Y), ").", call. = FALSE)
+      nrow(X), " vs ", nrow(Y), ").",
+      call. = FALSE
+    )
   }
   n <- nrow(X)
   if (n < 1L) {
     stop("No DMUs supplied: `", xname, "` and `", yname, "` have no rows.",
-         call. = FALSE)
+      call. = FALSE
+    )
   }
   if (any(X < 0) || any(Y < 0)) {
-    stop("Negative values in `", xname, "` or `", yname, "`. The radial and slacks-based models ",
-         "assume a non-negative technology; use dea_ddf(), whose translation ",
-         "property handles data of either sign. Under rts = \"vrs\", dea() ",
-         "also accepts negative outputs in input orientation and negative ",
-         "inputs in output orientation, and dea_add() negative values of ",
-         "either, because the scores there do not change when a variable is ",
-         "shifted.", call. = FALSE)
+    stop("Negative values in `", xname, "` or `", yname,
+      "`. The radial and slacks-based models ",
+      "assume a non-negative technology; use dea_ddf(), whose translation ",
+      "property handles data of either sign. Under rts = \"vrs\", dea() ",
+      "also accepts negative outputs in input orientation and negative ",
+      "inputs in output orientation, and dea_add() negative values of ",
+      "either, because the scores there do not change when a variable is ",
+      "shifted.",
+      call. = FALSE
+    )
   }
   if (require_positive && (any(X <= 0) || any(Y <= 0))) {
     stop(model, "() divides by each DMU's own inputs and outputs, so every ",
-         "value must be strictly positive. Found ", sum(X <= 0), " zero input ",
-         "and ", sum(Y <= 0), " zero output entries. Use dea() (radial ",
-         "efficiency tolerates zeros) or dea_ddf() with an explicit direction.",
-         call. = FALSE)
+      "value must be strictly positive. Found ", sum(X <= 0), " zero input ",
+      "and ", sum(Y <= 0), " zero output entries. Use dea() (radial ",
+      "efficiency tolerates zeros) or dea_ddf() with an explicit direction.",
+      call. = FALSE
+    )
   }
   if (any(rowSums(Y) <= 0)) {
     # Named as the fit will label them, as the no-input refusal below is;
     # this one gave row numbers even when the DMUs had names.
     bad <- .dea_dmu_names(X, Y)[rowSums(Y) <= 0]
     stop("DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
-         if (length(bad) > 5) ", ..." else "",
-         " produce no output at all (every output is 0). Such a DMU has no ",
-         "well-defined output efficiency and distorts the input-oriented ",
-         "frontier; drop it, or check whether missing values were coded as 0.",
-         call. = FALSE)
+      if (length(bad) > 5) ", ..." else "",
+      " produce no output at all (every output is 0). Such a DMU has no ",
+      "well-defined output efficiency and distorts the input-oriented ",
+      "frontier; drop it, or check whether missing values were coded as 0.",
+      call. = FALSE
+    )
   }
   # The mirror image of the rule above, and it was missing until 1.1.0. A
   # reference DMU that uses no input at all produces output from nothing. Any
@@ -265,21 +326,27 @@
     # dea_nd()'s refusal does. No `what`, so no second warning about names.
     bad <- .dea_dmu_names(X, Y)[rowSums(X) <= 0]
     stop("DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
-         if (length(bad) > 5) ", ..." else "",
-         " use no input at all (every input is 0). Output from no input makes the constant-",
-         "returns frontier unbounded, and such a DMU has no well-defined input ",
-         "efficiency; drop it, or check whether missing values were coded as 0.",
-         call. = FALSE)
+      if (length(bad) > 5) ", ..." else "",
+      " use no input at all (every input is 0). Output from no input makes ",
+      "the constant-",
+      "returns frontier unbounded, and such a DMU has no well-defined input ",
+      "efficiency; drop it, or check whether missing values were coded as 0.",
+      call. = FALSE
+    )
   }
   # Not an error -- DEA is defined for any n -- but with few DMUs relative to
   # the number of dimensions almost everything is efficient by construction
   # and the scores carry no information.  The rule of thumb is n >= 3(p+q).
   d <- ncol(X) + ncol(Y)
   if (n < 3 * d) {
-    warning("Only ", .dea_count(n, "DMU"), " for ", .dea_count(ncol(X), "input"),
-            " and ", .dea_count(ncol(Y), "output"), ". With n < 3(p+q) = ", 3 * d, " most DMUs are efficient ",
-            "by dimension alone, not by performance -- see ?dea, 'the curse ",
-            "of dimensionality'.", call. = FALSE)
+    warning("Only ", .dea_count(n, "DMU"), " for ",
+      .dea_count(ncol(X), "input"),
+      " and ", .dea_count(ncol(Y), "output"), ". With n < 3(p+q) = ", 3 * d,
+      " most DMUs are efficient ",
+      "by dimension alone, not by performance -- see ?dea, 'the curse ",
+      "of dimensionality'.",
+      call. = FALSE
+    )
   }
   invisible(TRUE)
 }
@@ -295,7 +362,8 @@
   if (!on) {
     return(list(X = X, Y = Y, sx = rep(1, ncol(X)), sy = rep(1, ncol(Y))))
   }
-  sx <- colMeans(X); sy <- colMeans(Y)
+  sx <- colMeans(X)
+  sy <- colMeans(Y)
   sx[!is.finite(sx) | sx <= 0] <- 1
   sy[!is.finite(sy) | sy <= 0] <- 1
   list(X = sweep(X, 2L, sx, "/"), Y = sweep(Y, 2L, sy, "/"), sx = sx, sy = sy)
@@ -303,7 +371,9 @@
 
 .dea_dmu_names <- function(X, Y, what = NULL) {
   nm <- rownames(X) %||% rownames(Y)
-  if (is.null(nm)) return(as.character(seq_len(nrow(X))))
+  if (is.null(nm)) {
+    return(as.character(seq_len(nrow(X))))
+  }
   if (!is.null(what)) .dea_warn_dup_names(nm, what)
   nm
 }
@@ -313,22 +383,34 @@
 # The fit itself is unaffected, so this warns rather than stops.
 .dea_warn_dup_names <- function(nm, what) {
   dup <- unique(nm[duplicated(nm)])
-  if (!length(dup)) return(invisible(NULL))
+  if (!length(dup)) {
+    return(invisible(NULL))
+  }
   shown <- utils::head(dup, 3L)
-  more <- if (length(dup) > 3L) paste0(" and ", length(dup) - 3L, " more") else ""
+  more <- if (length(dup) > 3L) {
+    paste0(
+      " and ", length(dup) - 3L,
+      " more"
+    )
+  } else {
+    ""
+  }
   warning(warningCondition(paste0(
     "Unit names repeat in `", what, "`: ",
     paste0("\"", shown, "\"", collapse = ", "), more,
     ". Results label units by name, so units that share a name cannot ",
     "be told apart in the scores, peers or lambdas. Give each unit its ",
-    "own name, for example with make.unique()."), class = "dea_dup_names"))
+    "own name, for example with make.unique()."
+  ), class = "dea_dup_names"))
   invisible(NULL)
 }
 
 # For a refit on data the caller has already checked (and warned about).
-.dea_quiet_dup_names <- function(expr)
-  withCallingHandlers(expr, dea_dup_names = function(w)
-    invokeRestart("muffleWarning"))
+.dea_quiet_dup_names <- function(expr) {
+  withCallingHandlers(expr, dea_dup_names = function(w) {
+    invokeRestart("muffleWarning")
+  })
+}
 
 
 # The evaluated set faces a weaker standard than the reference set: it does
@@ -337,14 +419,18 @@
 .dea_check_eval <- function(X, Y, require_positive = FALSE, model = "dea") {
   if (any(X < 0) || any(Y < 0)) {
     stop("Negative values in the evaluated `x`/`y`. Use dea_ddf(), whose ",
-         "translation property handles data of either sign.", call. = FALSE)
+      "translation property handles data of either sign.",
+      call. = FALSE
+    )
   }
   if (require_positive && (any(X <= 0) || any(Y <= 0))) {
     stop(model, "() divides by each evaluated DMU's own inputs and outputs, ",
-         "so every value must be strictly positive. Found ", sum(X <= 0),
-         " zero input and ", sum(Y <= 0), " zero output entries. Use dea() ",
-         "(radial efficiency tolerates zeros) or dea_ddf() with an explicit ",
-         "direction.", call. = FALSE)
+      "so every value must be strictly positive. Found ", sum(X <= 0),
+      " zero input and ", sum(Y <= 0), " zero output entries. Use dea() ",
+      "(radial efficiency tolerates zeros) or dea_ddf() with an explicit ",
+      "direction.",
+      call. = FALSE
+    )
   }
   invisible(TRUE)
 }
@@ -364,10 +450,16 @@
 .RTS_ALIAS <- c(drs = "nirs", irs = "ndrs", nirts = "nirs", ndrts = "ndrs")
 
 .match_arg_ci <- function(arg, choices, what) {
-  if (missing(arg) || is.null(arg)) return(choices[1L])
+  if (missing(arg) || is.null(arg)) {
+    return(choices[1L])
+  }
   if (length(arg) > 1L) {
-    if (identical(as.character(arg), as.character(choices))) return(choices[1L])
-    stop("`", what, "` must be a single value; got ", length(arg), ".", call. = FALSE)
+    if (identical(as.character(arg), as.character(choices))) {
+      return(choices[1L])
+    }
+    stop("`", what, "` must be a single value; got ", length(arg), ".",
+      call. = FALSE
+    )
   }
   a <- tolower(as.character(arg))
   # "h0" names a technology too -- dea_rts_test(h0 = "drs") must mean the
@@ -375,8 +467,11 @@
   if (what %in% c("rts", "h0") && a %in% names(.RTS_ALIAS)) a <- .RTS_ALIAS[[a]]
   hit <- match(a, tolower(choices))
   if (is.na(hit)) {
-    stop("`", what, "` must be one of ", paste0("\"", choices, "\"", collapse = ", "),
-         "; got \"", arg, "\".", .dea_value_hint(arg, choices, what), call. = FALSE)
+    stop("`", what, "` must be one of ",
+      paste0("\"", choices, "\"", collapse = ", "),
+      "; got \"", arg, "\".", .dea_value_hint(arg, choices, what),
+      call. = FALSE
+    )
   }
   choices[hit]
 }
@@ -413,21 +508,28 @@
 .dea_report_mult_unsolved <- function(status, env_status, n, super) {
   bad <- !status %in% c(0L, 1L)
   if (super) bad <- bad & env_status != 2L
-  if (!any(bad)) return(invisible(NULL))
+  if (!any(bad)) {
+    return(invisible(NULL))
+  }
   warning(sum(bad), " of ", n, " DMU(s) returned NA MULTIPLIERS: the dual ",
-          "program did not solve (lpSolve status ",
-          paste(sort(unique(status[bad])), collapse = "/"),
-          "). The efficiency scores are unaffected -- they come from the ",
-          "envelopment program, which has its own `status`. This one is in ",
-          "`mult_status`. A dual reported infeasible where the envelopment ",
-          "program solved contradicts strong duality and means the program ",
-          "could not be solved reliably at these magnitudes; rescale the ",
-          "columns.", call. = FALSE)
+    "program did not solve (lpSolve status ",
+    paste(sort(unique(status[bad])), collapse = "/"),
+    "). The efficiency scores are unaffected -- they come from the ",
+    "envelopment program, which has its own `status`. This one is in ",
+    "`mult_status`. A dual reported infeasible where the envelopment ",
+    "program solved contradicts strong duality and means the program ",
+    "could not be solved reliably at these magnitudes; rescale the ",
+    "columns.",
+    call. = FALSE
+  )
   invisible(NULL)
 }
 
 .dea_report_unsolved <- function(status, n, self_ref, model,
-                                 requires = "some convex combination of the reference DMUs") {
+                                 requires = paste0(
+                                   "some convex combination of the reference ",
+                                   "DMUs"
+                                 )) {
   n_inf <- sum(status == 2L)
   n_unb <- sum(status == 3L)
   n_num <- sum(!status %in% c(0L, 1L, 2L, 3L))
@@ -439,19 +541,36 @@
     # warning.
     radial <- identical(model, "dea")
     warning(n_inf, " of ", n, " DMU(s) gave an INFEASIBLE program and are ",
-            "reported as NA. ", model, " needs ", requires,
-            if (radial)
-              paste0(" to match the evaluated point on the side the score ",
-                     "does not scale: at least its outputs in input ",
-                     "orientation, at most its inputs in output orientation")
-            else " to weakly dominate the evaluated point in every input and every output",
-            "; a point outside the estimated technology has none. ",
-            if (!self_ref && radial)
-              "That can happen when scoring against an external `xref`/`yref` under variable or one-sided returns, whose frontier stops at the reference DMUs."
-            else if (!self_ref)
-              "That is expected when scoring against an external `xref`/`yref`; dea() has no such restriction."
-            else "On a self-referenced fit this is unusual -- check `status`.",
-            call. = FALSE)
+      "reported as NA. ", model, " needs ", requires,
+      if (radial) {
+        paste0(
+          " to match the evaluated point on the side the score ",
+          "does not scale: at least its outputs in input ",
+          "orientation, at most its inputs in output orientation"
+        )
+      } else {
+        paste0(
+          " to weakly dominate the evaluated point in every input and every ",
+          "output"
+        )
+      },
+      "; a point outside the estimated technology has none. ",
+      if (!self_ref && radial) {
+        paste0(
+          "That can happen when scoring against an external `xref`/`yref` ",
+          "under variable or one-sided returns, whose frontier stops at the ",
+          "reference DMUs."
+        )
+      } else if (!self_ref) {
+        paste0(
+          "That is expected when scoring against an external `xref`/`yref`; ",
+          "dea() has no such restriction."
+        )
+      } else {
+        "On a self-referenced fit this is unusual -- check `status`."
+      },
+      call. = FALSE
+    )
   }
   # Status 3 is lpSolve's UNBOUNDED, a statement about the data rather than
   # a conditioning problem. It used to be reported as a numerical failure,
@@ -460,18 +579,24 @@
   # reference set, whose outputs can be scaled up without limit.
   if (n_unb > 0L) {
     warning(n_unb, " of ", n, " DMU(s) gave an UNBOUNDED program (lpSolve ",
-            "status 3) and are reported as NA. The score can grow without ",
-            "limit; the usual cause is an evaluated DMU with zero in every ",
-            "output, scored output-oriented, so no expansion of its outputs ",
-            "ever reaches the frontier.", call. = FALSE)
+      "status 3) and are reported as NA. The score can grow without ",
+      "limit; the usual cause is an evaluated DMU with zero in every ",
+      "output, scored output-oriented, so no expansion of its outputs ",
+      "ever reaches the frontier.",
+      call. = FALSE
+    )
   }
   if (n_num > 0L) {
     warning(n_num, " of ", n, " DMU(s) FAILED NUMERICALLY (lpSolve status ",
-            paste(sort(unique(status[!status %in% c(0L, 1L, 2L, 3L)])), collapse = "/"),
-            ") and are reported as NA. This is a conditioning problem, not a ",
-            "statement about the data: it means the linear program could not ",
-            "be solved reliably at these magnitudes. Rescale the columns, or ",
-            "use a measure that normalizes them.", call. = FALSE)
+      paste(sort(unique(status[!status %in% c(0L, 1L, 2L, 3L)])),
+        collapse = "/"
+      ),
+      ") and are reported as NA. This is a conditioning problem, not a ",
+      "statement about the data: it means the linear program could not ",
+      "be solved reliably at these magnitudes. Rescale the columns, or ",
+      "use a measure that normalizes them.",
+      call. = FALSE
+    )
   }
   invisible(NULL)
 }
@@ -494,20 +619,24 @@
 # caller's order and their names disagree, and neither can be trusted.
 .align_by_name <- function(M, varnames, what, label) {
   nm <- colnames(M)
-  if (is.null(nm) || is.null(varnames) || anyDuplicated(varnames)) return(M)
+  if (is.null(nm) || is.null(varnames) || anyDuplicated(varnames)) {
+    return(M)
+  }
   if (setequal(nm, varnames) && !anyDuplicated(nm)) {
     return(M[, match(varnames, nm), drop = FALSE])
   }
   named <- !is.na(nm) & nzchar(nm)
   if (!all(named) && length(nm) == length(varnames) &&
-      all(nm[named] == varnames[named])) {
+        all(nm[named] == varnames[named])) {
     return(M)
   }
   if (length(intersect(nm, varnames))) {
     stop("`", what, "` is named, but its names (", paste(nm, collapse = ", "),
-         ") do not match the ", label, " (", paste(varnames, collapse = ", "),
-         ") one to one. Name every entry after its variable, or pass them ",
-         "unnamed in the variables' order.", call. = FALSE)
+      ") do not match the ", label, " (", paste(varnames, collapse = ", "),
+      ") one to one. Name every entry after its variable, or pass them ",
+      "unnamed in the variables' order.",
+      call. = FALSE
+    )
   }
   # Fully named, and no name in common: still read by position, as 1.1.0
   # did, but no longer in silence. Names that share nothing with the
@@ -518,16 +647,26 @@
   # names are the ones this package made up for an unnamed matrix (x1, x2 or
   # xref1, xref2; a vector's single column is named after the argument
   # itself), which say nothing about the pairing.
-  made_up <- function(v, stem) identical(v, paste0(stem, seq_along(v))) || identical(v, stem)
-  if (what %in% c("xref", "yref") && all(named) && length(nm) == length(varnames) &&
-      !made_up(varnames, sub("ref$", "", what)) && !made_up(nm, what)) {
-    warning("`", what, "` has names (", paste(utils::head(nm, 5), collapse = ", "),
-            if (length(nm) > 5) ", ..." else "", ") that match none of the ",
-            label, " (", paste(utils::head(varnames, 5), collapse = ", "),
-            if (length(varnames) > 5) ", ..." else "", "), so it is read by ",
-            "position. If that pairing is right, unname it with ",
-            "unname() to say so; if not, rename its columns after the ",
-            "variables.", call. = FALSE)
+  made_up <- function(v, stem) {
+    identical(
+      v, paste0(stem, seq_along(v))
+    ) || identical(v, stem)
+  }
+  if (what %in% c(
+    "xref",
+    "yref"
+  ) && all(named) && length(nm) == length(varnames) &&
+    !made_up(varnames, sub("ref$", "", what)) && !made_up(nm, what)) {
+    warning("`", what, "` has names (",
+      paste(utils::head(nm, 5), collapse = ", "),
+      if (length(nm) > 5) ", ..." else "", ") that match none of the ",
+      label, " (", paste(utils::head(varnames, 5), collapse = ", "),
+      if (length(varnames) > 5) ", ..." else "", "), so it is read by ",
+      "position. If that pairing is right, unname it with ",
+      "unname() to say so; if not, rename its columns after the ",
+      "variables.",
+      call. = FALSE
+    )
   }
   M
 }
@@ -551,23 +690,39 @@
   # until each procedure translates for itself.
   if (isTRUE(object$translated)) {
     stop(fn, "() does not yet support a fit whose ",
-         if (identical(object$orientation, "in")) "outputs" else "inputs",
-         " include negative values (translated under rts = \"",
-         object$rts, "\"). Shift that variable to positive values yourself ",
-         "-- the scores will not change -- and refit.", call. = FALSE)
+      if (identical(object$orientation, "in")) "outputs" else "inputs",
+      " include negative values (translated under rts = \"",
+      object$rts, "\"). Shift that variable to positive values yourself ",
+      "-- the scores will not change -- and refit.",
+      call. = FALSE
+    )
   }
-  kind <- if (inherits(object, "dea_nd")) "dea_nd" else
-          if (inherits(object, "dea_wr")) "dea_wr" else
-          if (inherits(object, "dea_categorical")) "dea_categorical" else NULL
-  if (is.null(kind)) return(invisible(NULL))
+  kind <- if (inherits(object, "dea_nd")) {
+    "dea_nd"
+  } else if (inherits(
+    object, "dea_wr"
+  )) {
+    "dea_wr"
+  } else if (inherits(
+    object, "dea_categorical"
+  )) {
+    "dea_categorical"
+  } else {
+    NULL
+  }
+  if (is.null(kind)) {
+    return(invisible(NULL))
+  }
   what <- switch(kind,
     dea_nd = "non-discretionary variables",
     dea_wr = "weight restrictions",
-    dea_categorical = "categorical reference sets")
+    dea_categorical = "categorical reference sets"
+  )
   stop(fn, "() supports fits from dea() only; this is a ", kind, "() fit. ",
-       "It would re-solve the model as plain radial DEA, dropping the ", what,
-       ", and report numbers for a different model than the one fitted.",
-       call. = FALSE)
+    "It would re-solve the model as plain radial DEA, dropping the ", what,
+    ", and report numbers for a different model than the one fitted.",
+    call. = FALSE
+  )
 }
 
 # "1 input", "2 inputs": a count with its noun, singular when it is one.

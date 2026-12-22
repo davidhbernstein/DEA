@@ -47,8 +47,11 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs", "fdh"), "rts")
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")
 
-  pn <- if (inherits(x, "dea_panel")) x else
-        dea_panel(x, y, id, period, data = data)
+  pn <- if (inherits(x, "dea_panel")) {
+    x
+  } else {
+    dea_panel(x, y, id, period, data = data)
+  }
 
   width <- .window_widths(width, pn$n_period)
 
@@ -62,16 +65,18 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
       # self-referenced one on the stacked window; nothing about it knows
       # that some of its rows are the same unit at different dates.
       f <- suppressWarnings(dea(pn$X[i, , drop = FALSE],
-                                pn$Y[i, , drop = FALSE],
-                                rts = rts, orientation = orientation,
-                                slack = FALSE, peers = FALSE,
-                                scaling = scaling))
+        pn$Y[i, , drop = FALSE],
+        rts = rts, orientation = orientation,
+        slack = FALSE, peers = FALSE,
+        scaling = scaling
+      ))
       rows[[length(rows) + 1L]] <- data.frame(
         width = as.integer(w), window = as.integer(k),
         win_from = per[1L], win_to = per[w],
         id = pn$id[i], period = as.character(pn$period)[i],
         eff = as.numeric(f$eff), status = as.integer(f$status),
-        stringsAsFactors = FALSE)
+        stringsAsFactors = FALSE
+      )
     }
   }
 
@@ -80,8 +85,9 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
   bad <- sum(!is.finite(tab$eff))
   if (bad) {
     warning(bad, " DMU-period(s) across all windows were not solved and are ",
-            "NA. See the `status` column for the lpSolve return codes.",
-            call. = FALSE)
+      "NA. See the `status` column for the lpSolve return codes.",
+      call. = FALSE
+    )
   }
 
   structure(list(
@@ -96,18 +102,26 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
 # whole numbers only. A width equal to the panel's length is one window -- a
 # pooled fit, not an error, and the only case the method degenerates in.
 .window_widths <- function(width, n_period) {
-  if (!length(width) || anyNA(width) || !is.numeric(width))
+  if (!length(width) || anyNA(width) || !is.numeric(width)) {
     stop("`width` must be one or more whole numbers.", call. = FALSE)
-  if (any(width != as.integer(width)))
-    stop("`width` must be whole: a window is a count of periods.", call. = FALSE)
+  }
+  if (any(width != as.integer(width))) {
+    stop("`width` must be whole: a window is a count of periods.",
+      call. = FALSE
+    )
+  }
   width <- sort(unique(as.integer(width)))
   if (any(width < 2L)) {
     stop("`width` must be at least 2; a window of one period is just a ",
-         "period-by-period fit, which dea() already does.", call. = FALSE)
+      "period-by-period fit, which dea() already does.",
+      call. = FALSE
+    )
   }
   if (any(width > n_period)) {
     stop("`width` of ", paste(width[width > n_period], collapse = ", "),
-         " exceeds the panel's ", n_period, " period(s).", call. = FALSE)
+      " exceeds the panel's ", n_period, " period(s).",
+      call. = FALSE
+    )
   }
   width
 }
@@ -129,10 +143,12 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
 # that meant nothing.
 .window_stability <- function(tab) {
   key <- factor(tab$id, levels = unique(tab$id))
-  f <- function(fun) vapply(split(tab$eff, key), function(v) {
-    v <- v[is.finite(v)]
-    if (length(v)) fun(v) else NA_real_
-  }, numeric(1))
+  f <- function(fun) {
+    vapply(split(tab$eff, key), function(v) {
+      v <- v[is.finite(v)]
+      if (length(v)) fun(v) else NA_real_
+    }, numeric(1))
+  }
   # Range of each (width, DMU, period) cell, then the largest per DMU.
   # The cell key is built from integer codes, not from the labels: the
   # labels of interaction() are pasted with ".", so id "a.b" in period "1"
@@ -141,37 +157,57 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
   ok <- is.finite(tab$eff)
   code <- function(v) match(v, unique(v))
   cell <- factor(paste(code(tab$width[ok]), code(tab$id[ok]),
-                       code(tab$period[ok]), sep = ":"))
-  cr <- vapply(split(tab$eff[ok], cell), function(v) max(v) - min(v),
-               numeric(1))
+    code(tab$period[ok]),
+    sep = ":"
+  ))
+  cr <- vapply(
+    split(tab$eff[ok], cell), function(v) max(v) - min(v),
+    numeric(1)
+  )
   cid <- vapply(split(as.character(tab$id[ok]), cell), `[`, character(1), 1L)
   ldr <- vapply(levels(key), function(k) {
     v <- cr[cid == k]
     if (length(v)) max(v) else NA_real_
   }, numeric(1))
-  data.frame(id = levels(key), n = as.integer(table(key)),
-             mean = f(mean), min = f(min), max = f(max),
-             range = f(max) - f(min), ldr = unname(ldr), row.names = NULL,
-             stringsAsFactors = FALSE)
+  data.frame(
+    id = levels(key), n = as.integer(table(key)),
+    mean = f(mean), min = f(min), max = f(max),
+    range = f(max) - f(min), ldr = unname(ldr), row.names = NULL,
+    stringsAsFactors = FALSE
+  )
 }
 
 print.dea_window <- function(x, ...) {
   cat("--- Window analysis (",
-      if (x$orientation == "in") "input" else "output", " oriented, rts = ",
-      x$rts, ") ---\n", sep = "")
+    if (x$orientation == "in") "input" else "output", " oriented, rts = ",
+    x$rts, ") ---\n",
+    sep = ""
+  )
   cat("DMUs: ", x$panel$n_id, "   periods: ", x$panel$n_period,
-      "   DMU-periods: ", x$panel$n, "\n", sep = "")
-  cat("period order: ", paste(x$panel$periods, collapse = " < "), "\n", sep = "")
+    "   DMU-periods: ", x$panel$n, "\n",
+    sep = ""
+  )
+  cat("period order: ", paste(x$panel$periods, collapse = " < "), "\n",
+    sep = ""
+  )
   cat("width(s): ", paste(x$width, collapse = ", "), "   windows: ",
-      paste(x$n_window, collapse = ", "), "   fits scored: ", nrow(x$table),
-      "\n", sep = "")
+    paste(x$n_window, collapse = ", "), "   fits scored: ", nrow(x$table),
+    "\n",
+    sep = ""
+  )
   cat("\nmean efficiency by window\n")
   print(round(.window_means(x$table), 4))
-  if (x$unsolved) cat("\nnot solved: ", x$unsolved, " DMU-period(s)\n", sep = "")
+  if (x$unsolved) {
+    cat("\nnot solved: ", x$unsolved, " DMU-period(s)\n",
+      sep = ""
+    )
+  }
   if (length(x$width) == 1L) {
     cat("\nThe width is not pinned down by theory. Try two or three widths -- ",
-        "`width` takes\na vector -- and read the answer as stable only where ",
-        "it does not move.\n", sep = "")
+      "`width` takes\na vector -- and read the answer as stable only where ",
+      "it does not move.\n",
+      sep = ""
+    )
   }
   invisible(x)
 }
@@ -190,19 +226,30 @@ summary.dea_window <- function(object, ...) {
   print(object)
   st <- .window_stability(object$table)
   cat("\nstability across windows, by DMU (first ", min(10L, nrow(st)), " of ",
-      nrow(st), ")\n", sep = "")
+    nrow(st), ")\n",
+    sep = ""
+  )
   pr <- st
-  for (cl in c("mean", "min", "max", "range", "ldr")) pr[[cl]] <- round(pr[[cl]], 4)
+  for (cl in c(
+    "mean", "min", "max", "range",
+    "ldr"
+  )) {
+    pr[[cl]] <- round(pr[[cl]], 4)
+  }
   print(utils::head(pr, 10))
   v <- st$ldr[is.finite(st$ldr)]
   if (length(v)) {
     cat("\nsame DMU-period, different windows (ldr): median ",
-        format(round(stats::median(v), 4)), ", max ", format(round(max(v), 4)),
-        " (DMU ", st$id[which.max(st$ldr)], ")\n", sep = "")
+      format(round(stats::median(v), 4)), ", max ", format(round(max(v), 4)),
+      " (DMU ", st$id[which.max(st$ldr)], ")\n",
+      sep = ""
+    )
     cat("A DMU whose ldr is large is not being measured by a stable ",
-        "technology;\nits score depends on which periods the window happens ",
-        "to contain. `range`\nalso includes its change between periods, ",
-        "which is not instability.\n", sep = "")
+      "technology;\nits score depends on which periods the window happens ",
+      "to contain. `range`\nalso includes its change between periods, ",
+      "which is not instability.\n",
+      sep = ""
+    )
   }
   invisible(object)
 }
@@ -213,25 +260,38 @@ plot.dea_window <- function(x, ...) {
   tab <- x$table
   pos <- match(tab$win_to, x$panel$periods)
   key <- paste(tab$width, pos)
-  agg <- tapply(tab$eff, factor(key, levels = unique(key)),
-                function(v) { v <- v[is.finite(v)]
-                              if (length(v)) mean(v) else NA_real_ })
+  agg <- tapply(
+    tab$eff, factor(key, levels = unique(key)),
+    function(v) {
+      v <- v[is.finite(v)]
+      if (length(v)) mean(v) else NA_real_
+    }
+  )
   wd <- as.integer(sub(" .*", "", names(agg)))
   px <- as.integer(sub(".* ", "", names(agg)))
-  plot(range(px), range(agg, na.rm = TRUE), type = "n",
-       xlab = "window (last period)", ylab = "mean efficiency",
-       main = "Window analysis", xaxt = "n", ...)
-  graphics::axis(1, at = sort(unique(px)), labels = x$panel$periods[sort(unique(px))])
+  plot(range(px), range(agg, na.rm = TRUE),
+    type = "n",
+    xlab = "window (last period)", ylab = "mean efficiency",
+    main = "Window analysis", xaxt = "n", ...
+  )
+  graphics::axis(1,
+    at = sort(unique(px)),
+    labels = x$panel$periods[sort(unique(px))]
+  )
   for (i in seq_along(x$width)) {
     k <- wd == x$width[i]
     graphics::lines(px[k], agg[k], type = "b", pch = 16, lty = i)
   }
   if (length(x$width) > 1L) {
-    legend("topright", legend = paste("width", x$width),
-           lty = seq_along(x$width), pch = 16, bty = "n")
+    legend("topright",
+      legend = paste("width", x$width),
+      lty = seq_along(x$width), pch = 16, bty = "n"
+    )
   }
-  invisible(data.frame(width = wd, period = x$panel$periods[px],
-                       mean_eff = as.numeric(agg), row.names = NULL))
+  invisible(data.frame(
+    width = wd, period = x$panel$periods[px],
+    mean_eff = as.numeric(agg), row.names = NULL
+  ))
 }
 
 nobs.dea_window <- function(object, ...) nrow(object$table)

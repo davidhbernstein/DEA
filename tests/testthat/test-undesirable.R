@@ -13,9 +13,12 @@ bad_fixture <- function(n = 40, seed = 4) {
   set.seed(seed)
   x <- matrix(runif(n * 2, 2, 10), n, 2, dimnames = list(NULL, c("x1", "x2")))
   g <- matrix((x[, 1] * x[, 2])^0.4 * exp(-abs(rnorm(n, 0, 0.2))), n, 1,
-              dimnames = list(NULL, "good"))
+    dimnames = list(NULL, "good")
+  )
   # Null-joint with the good output: more good, more bad.
-  b <- matrix(g[, 1]^1.2 * exp(rnorm(n, 0, 0.15)), n, 1, dimnames = list(NULL, "CO2"))
+  b <- matrix(g[, 1]^1.2 * exp(rnorm(n, 0, 0.15)), n, 1,
+    dimnames = list(NULL, "CO2")
+  )
   list(x = x, y = g, bad = b)
 }
 
@@ -26,7 +29,8 @@ test_that("the translate route does not depend on the constant", {
   base <- dea_undesirable(f$x, f$y, f$bad)$eff
   for (w in c(max(f$bad) + 1, max(f$bad) + 50, 100, 1000)) {
     expect_equal(dea_undesirable(f$x, f$y, f$bad, trans = w)$eff, base,
-                 tolerance = 1e-8)
+      tolerance = 1e-8
+    )
   }
   # And it is the same answer as transforming by hand and calling dea().
   # dea_undesirable() adds refusals and a diagnostic, not a new program.
@@ -40,8 +44,10 @@ test_that("a constant large enough to lose the data warns", {
   # are wrong. So the gate is asserted, not assumed.
   f <- bad_fixture()
   base <- dea_undesirable(f$x, f$y, f$bad)$eff
-  expect_warning(dea_undesirable(f$x, f$y, f$bad, trans = 1e5),
-                 "relative spread")
+  expect_warning(
+    dea_undesirable(f$x, f$y, f$bad, trans = 1e5),
+    "relative spread"
+  )
   expect_silent(dea_undesirable(f$x, f$y, f$bad, trans = 1e3))
   # The thing the gate is protecting against: a clean solve and a wrong answer.
   r <- suppressWarnings(dea_undesirable(f$x, f$y, f$bad, trans = 1e9))
@@ -54,14 +60,21 @@ test_that("the translate route refuses every model it is not valid for", {
   for (rts in c("crs", "nirs", "ndrs")) {
     expect_error(dea_undesirable(f$x, f$y, f$bad, rts = rts), "Seiford-Zhu")
   }
-  expect_error(dea_undesirable(f$x, f$y, f$bad, orientation = "out"), "Seiford-Zhu")
+  expect_error(
+    dea_undesirable(f$x, f$y, f$bad, orientation = "out"),
+    "Seiford-Zhu"
+  )
   # The input route needs no invariance, so it is available everywhere.
-  for (rts in c("vrs", "crs", "nirs", "ndrs")) for (ori in c("in", "out")) {
-    r <- dea_undesirable(f$x, f$y, f$bad, method = "input", rts = rts,
-                         orientation = ori)
-    expect_s3_class(r, "dea_undesirable")
-    expect_equal(r$p, 3L)          # the bad joined the inputs
-    expect_equal(r$q, 1L)
+  for (rts in c("vrs", "crs", "nirs", "ndrs")) {
+    for (ori in c("in", "out")) {
+      r <- dea_undesirable(f$x, f$y, f$bad,
+        method = "input", rts = rts,
+        orientation = ori
+      )
+      expect_s3_class(r, "dea_undesirable")
+      expect_equal(r$p, 3L) # the bad joined the inputs
+      expect_equal(r$q, 1L)
+    }
   }
 })
 
@@ -74,7 +87,8 @@ test_that("the refused combinations really are the ones that move", {
   moved <- function(rts, ori) {
     e <- lapply(c(max(f$bad) + 1, 1000), function(w) {
       yy <- cbind(f$y, w - f$bad)
-      suppressWarnings(dea(f$x, yy, rts = rts, orientation = ori,
+      suppressWarnings(dea(f$x, yy,
+                           rts = rts, orientation = ori,
                            slack = FALSE)$eff)
     })
     max(abs(e[[1]] - e[[2]]))
@@ -84,8 +98,10 @@ test_that("the refused combinations really are the ones that move", {
   # orders of magnitude more than the cell that is invariant.
   inv <- moved("vrs", "in")
   expect_lt(inv, 1e-8)
-  for (cell in list(c("vrs", "out"), c("crs", "in"), c("crs", "out"),
-                    c("nirs", "in"), c("ndrs", "in"))) {
+  for (cell in list(
+    c("vrs", "out"), c("crs", "in"), c("crs", "out"),
+    c("nirs", "in"), c("ndrs", "in")
+  )) {
     expect_gt(moved(cell[1], cell[2]), max(1e-3, 1e4 * inv))
   }
 })
@@ -112,7 +128,8 @@ test_that("a cleaner DMU is never scored worse, all else equal", {
   f <- bad_fixture(30)
   for (m in c("translate", "input")) {
     base <- dea_undesirable(f$x, f$y, f$bad, method = m)$eff
-    b2 <- f$bad; b2[1] <- b2[1] * 0.5      # DMU 1 pollutes half as much
+    b2 <- f$bad
+    b2[1] <- b2[1] * 0.5 # DMU 1 pollutes half as much
     alt <- dea_undesirable(f$x, f$y, b2, method = m)$eff
     expect_gte(alt[1], base[1] - 1e-9)
   }
@@ -120,17 +137,23 @@ test_that("a cleaner DMU is never scored worse, all else equal", {
 
 test_that("arguments are validated", {
   f <- bad_fixture(30)
-  expect_error(dea_undesirable(f$x, f$y, f$bad[-1, , drop = FALSE]),
-               "different numbers of DMUs")
+  expect_error(
+    dea_undesirable(f$x, f$y, f$bad[-1, , drop = FALSE]),
+    "different numbers of DMUs"
+  )
   expect_error(dea_undesirable(f$x, f$y, f$bad, trans = c(1, 2)), "length 1")
   expect_error(dea_undesirable(f$x, f$y, f$bad, trans = NA_real_), "finite")
   # A constant below the largest bad leaves the transformed output negative.
-  expect_error(dea_undesirable(f$x, f$y, f$bad, trans = min(f$bad)),
-               "non-positive")
+  expect_error(
+    dea_undesirable(f$x, f$y, f$bad, trans = min(f$bad)),
+    "non-positive"
+  )
   expect_error(dea_undesirable(f$x, f$y, f$bad, method = "weak"), "method")
   expect_output(print(dea_undesirable(f$x, f$y, f$bad)), "Seiford-Zhu")
-  expect_output(print(dea_undesirable(f$x, f$y, f$bad, method = "input")),
-                "Hailu-Veeman")
+  expect_output(
+    print(dea_undesirable(f$x, f$y, f$bad, method = "input")),
+    "Hailu-Veeman"
+  )
   # The print method must still show the underlying fit.
   expect_output(print(dea_undesirable(f$x, f$y, f$bad)), "theta")
 })

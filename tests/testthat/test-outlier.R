@@ -31,20 +31,25 @@ test_that("the five-DMU example matches the hand-worked determinants", {
 test_that("it agrees with Benchmarking::outlier.ap", {
   # Values from Benchmarking 0.33, outlier.ap(x, y, NDEL = 3, NLEN = 10), on
   # the data below. Benchmarking is not a dependency, so they are typed in.
-  set.seed(42); n <- 25
+  set.seed(42)
+  n <- 25
   x <- matrix(runif(2 * n, 1, 10), n, 2)
   y <- matrix((x[, 1] * x[, 2])^0.4 * runif(n, .6, 1), n, 1)
-  x[7, 1] <- 30; y[19, 1] <- y[19, 1] * 3
+  x[7, 1] <- 30
+  y[19, 1] <- y[19, 1] * 3
   o <- dea_outlier(x, y, ndel = 3, nlen = 10)
   expect_equal(unname(o$rmin),
-               c(0.155761260326932, 0.0225017898226428, 0.0170288451772095),
-               tolerance = 1e-10)
+    c(0.155761260326932, 0.0225017898226428, 0.0170288451772095),
+    tolerance = 1e-10
+  )
   expect_equal(unname(o$ratio[2, ]),
-               c(0.903927685955541, 1.69283048013307, 0.0139024352446009),
-               tolerance = 1e-10)
+    c(0.903927685955541, 1.69283048013307, 0.0139024352446009),
+    tolerance = 1e-10
+  )
   expect_equal(unname(o$ratio[10, ]),
-               c(1.7790528706661, 1.82191094593313, 0.130888432927438),
-               tolerance = 1e-10)
+    c(1.7790528706661, 1.82191094593313, 0.130888432927438),
+    tolerance = 1e-10
+  )
   expect_equal(o$imat, matrix(c(19L, 7L, 7L, NA, 19L, 19L, NA, NA, 21L), 3, 3))
 })
 
@@ -72,27 +77,34 @@ test_that("the closed forms agree with the general determinant", {
   o <- dea_outlier(d$x, d$y, ndel = 4, nlen = 5)
   L <- o$imat[4, ]
   expect_equal(unname(o$rmin[4]),
-               det(crossprod(Z[-L, ])) / det(crossprod(Z)), tolerance = 1e-10)
+    det(crossprod(Z[-L, ])) / det(crossprod(Z)),
+    tolerance = 1e-10
+  )
 })
 
 test_that("rescaling a column leaves every ratio unchanged", {
   d <- dea_sim(30, 2, 1, seed = 5)
   a <- dea_outlier(d$x, d$y, ndel = 2)
-  x2 <- d$x; x2[, 1] <- x2[, 1] * 1000
+  x2 <- d$x
+  x2[, 1] <- x2[, 1] * 1000
   b <- dea_outlier(x2, d$y * 0.01, ndel = 2)
   expect_equal(a$subsets$ratio, b$subsets$ratio, tolerance = 1e-10)
   expect_identical(a$imat, b$imat)
 })
 
 test_that("an outlier that is DMU 1 is found (outlier.ap reports NA there)", {
-  set.seed(1); n <- 12
-  x <- matrix(runif(n, 1, 2)); y <- matrix(x[, 1] * runif(n, .5, 1))
-  x[1, 1] <- 10; y[1, 1] <- 1
+  set.seed(1)
+  n <- 12
+  x <- matrix(runif(n, 1, 2))
+  y <- matrix(x[, 1] * runif(n, .5, 1))
+  x[1, 1] <- 10
+  y[1, 1] <- 1
   o <- dea_outlier(x, y, ndel = 2)
   expect_identical(o$imat[1, 1], 1L)
   # The same DMU moved to the end is still found, as row 12.
   p <- dea_outlier(x[c(2:12, 1), , drop = FALSE], y[c(2:12, 1), , drop = FALSE],
-                   ndel = 1)
+    ndel = 1
+  )
   expect_identical(p$imat[1, 1], 12L)
   expect_equal(unname(p$rmin), unname(o$rmin[1]), tolerance = 1e-12)
 })
@@ -112,14 +124,21 @@ test_that("`fit` marks DMUs that are efficient and in no other reference set", {
   o <- dea_outlier(d$x, d$y, ndel = 2, fit = f)
   expect_identical(o$isolated, iso)
   first <- o$subsets[1, ]
-  expect_identical(first$isolated,
-                   paste(intersect(strsplit(first$dmus, ", ")[[1]], iso),
-                         collapse = ", "))
+  expect_identical(
+    first$isolated,
+    paste(intersect(strsplit(first$dmus, ", ")[[1]], iso),
+      collapse = ", "
+    )
+  )
   expect_output(print(o), "no other DMU's reference set")
-  expect_error(dea_outlier(d$x, d$y, fit = dea(d$x[1:20, ], d$y[1:20, ])),
-               "same 30 DMUs")
-  expect_error(dea_outlier(d$x, d$y, fit = dea(d$x, d$y, xref = d$x, yref = d$y)),
-               "scored against")
+  expect_error(
+    dea_outlier(d$x, d$y, fit = dea(d$x[1:20, ], d$y[1:20, ])),
+    "same 30 DMUs"
+  )
+  expect_error(
+    dea_outlier(d$x, d$y, fit = dea(d$x, d$y, xref = d$x, yref = d$y)),
+    "scored against"
+  )
   expect_error(dea_outlier(d$x, d$y, fit = list(n = 30)), "dea\\(\\) fit")
 })
 
@@ -128,8 +147,10 @@ test_that("dea_outlier() refuses what it cannot compute", {
   expect_error(dea_outlier(d$x, d$y, ndel = 0), "single whole number")
   expect_error(dea_outlier(d$x, d$y, ndel = 1.5), "single whole number")
   expect_error(dea_outlier(d$x, d$y, nlen = 1), "at least 2")
-  expect_error(dea_outlier(d$x[1:5, ], d$y[1:5, , drop = FALSE], ndel = 3),
-               "at least p \\+ q \\+ ndel = 6")
+  expect_error(
+    dea_outlier(d$x[1:5, ], d$y[1:5, , drop = FALSE], ndel = 3),
+    "at least p \\+ q \\+ ndel = 6"
+  )
   expect_error(dea_outlier(cbind(d$x, d$x[, 1] * 2), d$y), "linearly dependent")
   big <- dea_sim(60, 2, 1, seed = 2)
   expect_error(dea_outlier(big$x, big$y, ndel = 5), "subsets, more than")
@@ -141,19 +162,27 @@ test_that("print and plot work and return their input", {
   o <- dea_outlier(d$x, d$y, ndel = 3, nlen = 8)
   expect_output(print(o), "Wilson \\(1993\\)")
   expect_identical(nrow(o$ratio), 8L)
-  pdf(NULL); on.exit(dev.off())
+  pdf(NULL)
+  on.exit(dev.off())
   expect_identical(plot(o), o$ratio)
-  expect_named(o$subsets, c("deleted", "rank", "ratio", "log_ratio", "dmus",
-                            "index"))
+  expect_named(o$subsets, c(
+    "deleted", "rank", "ratio", "log_ratio", "dmus",
+    "index"
+  ))
 })
 
-test_that("a group that leaves a rank-deficient remainder has ratio exactly 0, and the rest Inf", {
+test_that(paste0(
+  "a group that leaves a rank-deficient remainder has ratio exactly 0, and ",
+  "the rest Inf"
+), {
   # Integer data with many ties. Removing DMUs 5 and 10 leaves the other
   # eight spanning only four of the five columns, so R = 0 in exact
   # arithmetic; the determinant itself comes out near 1e-16, which used to
   # rank these groups by rounding noise and give log ratios near 33.
-  x <- cbind(c(5, 9, 5, 5, 5, 5, 9, 5, 5, 9), c(5, 5, 9, 5, 5, 9, 9, 5, 5, 5),
-             c(9, 9, 9, 1, 9, 5, 5, 9, 5, 1))
+  x <- cbind(
+    c(5, 9, 5, 5, 5, 5, 9, 5, 5, 9), c(5, 5, 9, 5, 5, 9, 9, 5, 5, 5),
+    c(9, 9, 9, 1, 9, 5, 5, 9, 5, 1)
+  )
   y <- cbind(c(9, 9, 9, 1, 1, 5, 5, 9, 5, 9), c(5, 9, 9, 9, 9, 9, 5, 5, 9, 5))
   Z <- cbind(x, y)
   expect_identical(qr(Z[-c(5, 10), ])$rank, 4L)

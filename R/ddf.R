@@ -41,7 +41,10 @@ dea_ddf <- function(x, y, data = NULL,
                     peers = TRUE,
                     scaling = TRUE,
                     xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_ddf", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_ddf",
+    parent.frame()
+  )
 
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
@@ -50,23 +53,37 @@ dea_ddf <- function(x, y, data = NULL,
   # Deliberately NOT .dea_check()'s non-negativity rule -- handling data of
   # either sign is the reason this estimator exists.
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_ddf",
-                 allow_negative = TRUE)
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+    allow_negative = TRUE
+  )
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
   if (nr < 3 * (p + q)) {
     warning("Only ", .dea_count(nr, "reference DMU"), " for ",
-            .dea_count(p, "input"), " and ", .dea_count(q, "output"), "; with n < 3(p+q) most DMUs are efficient by dimension ",
-            "alone.", call. = FALSE)
+      .dea_count(p, "input"), " and ", .dea_count(q, "output"),
+      "; with n < 3(p+q) most DMUs are efficient by dimension ",
+      "alone.",
+      call. = FALSE
+    )
   }
   dmu <- d$dmu
 
   G <- .ddf_direction(direction, X, Y, XR, YR, n, p, q)
-  sc  <- .dea_scale(XR, YR, scaling && all(XR > 0) && all(YR > 0))
-  XRs <- sc$X; YRs <- sc$Y
-  Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
+  sc <- .dea_scale(XR, YR, scaling && all(XR > 0) && all(YR > 0))
+  XRs <- sc$X
+  YRs <- sc$Y
+  Xs <- sweep(X, 2L, sc$sx, "/")
+  Ys <- sweep(Y, 2L, sc$sy, "/")
   # Rescaling the direction alongside the data is what keeps beta unchanged.
-  Gs <- cbind(sweep(G[, seq_len(p), drop = FALSE], 2L, sc$sx, "/"),
-              sweep(G[, p + seq_len(q), drop = FALSE], 2L, sc$sy, "/"))
+  Gs <- cbind(
+    sweep(G[, seq_len(p), drop = FALSE], 2L, sc$sx, "/"),
+    sweep(G[, p + seq_len(q), drop = FALSE], 2L, sc$sy, "/")
+  )
 
   # Built as a function rather than inline so that it can be REBUILT. The
   # object is reused across all n DMUs and only the evaluated DMU's column and
@@ -78,10 +95,16 @@ dea_ddf <- function(x, y, data = NULL,
   build <- function() {
     nrows <- p + q + (!is.null(rr))
     lp <- lpSolveAPI::make.lp(nrows, nr + 1L)
-    lpSolveAPI::lp.control(lp, sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
-                           verbose = "neutral")
+    lpSolveAPI::lp.control(lp,
+      sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
+      verbose = "neutral"
+    )
     rts_one <- if (is.null(rr)) numeric(0) else 1
-    for (j in seq_len(nr)) lpSolveAPI::set.column(lp, j + 1L, c(XRs[j, ], YRs[j, ], rts_one))
+    for (j in seq_len(nr)) {
+      lpSolveAPI::set.column(
+        lp, j + 1L, c(XRs[j, ], YRs[j, ], rts_one)
+      )
+    }
     lpSolveAPI::set.constr.type(lp, rep("<=", p), seq_len(p))
     lpSolveAPI::set.constr.type(lp, rep(">=", q), p + seq_len(q))
     if (!is.null(rr)) {
@@ -96,9 +119,11 @@ dea_ddf <- function(x, y, data = NULL,
   # Point the program at DMU o. Kept separate from the loop so the retry can
   # repeat it exactly rather than approximately.
   aim <- function(lp, o) {
-    lpSolveAPI::set.column(lp, 1L,
+    lpSolveAPI::set.column(
+      lp, 1L,
       c(1, Gs[o, seq_len(p)], -Gs[o, p + seq_len(q)]),
-      c(0L, seq_len(p), p + seq_len(q)))
+      c(0L, seq_len(p), p + seq_len(q))
+    )
     lpSolveAPI::set.rhs(lp, c(Xs[o, ], Ys[o, ]), seq_len(p + q))
   }
 
@@ -112,29 +137,40 @@ dea_ddf <- function(x, y, data = NULL,
   if (is.null(ideal)) ideal <- logical(n)
   if (any(ideal)) {
     warning(sum(ideal), " DMU(s) attain the best value in EVERY input and ",
-            "output of the reference set (first: ",
-            paste(utils::head(which(ideal), 5), collapse = ", "),
-            "), so they are the range direction's ideal point. Their beta is 0 ",
-            "with no program to solve, and their peers are reported as NA.",
-            call. = FALSE)
+      "output of the reference set (first: ",
+      paste(utils::head(which(ideal), 5), collapse = ", "),
+      "), so they are the range direction's ideal point. Their beta is 0 ",
+      "with no program to solve, and their peers are reported as NA.",
+      call. = FALSE
+    )
   }
 
-  beta <- numeric(n); st <- integer(n)
+  beta <- numeric(n)
+  st <- integer(n)
   L <- if (peers) matrix(0, n, nr) else NULL
   fin <- .lp_final(X, Y, XR, YR)
   for (o in seq_len(n)) {
     if (ideal[o]) {
-      beta[o] <- 0; st[o] <- 0L
+      beta[o] <- 0
+      st[o] <- 0L
       if (peers) L[o, ] <- NA_real_
       next
     }
     aim(lp, o)
     # The shared three-stage retry. Infeasible (2) is final only where it can
     # be an answer -- see .lp_final().
-    z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, o); l },
-                         final = fin)
+    z <- .lp_solve_retry(lp, function() {
+      l <- build()
+      aim(l, o)
+      l
+    },
+    final = fin
+    )
     st[o] <- z$status
-    if (!st[o] %in% c(0L, 1L)) { beta[o] <- NA_real_; next }
+    if (!st[o] %in% c(0L, 1L)) {
+      beta[o] <- NA_real_
+      next
+    }
     beta[o] <- lpSolveAPI::get.objective(z$lp)
     if (peers) L[o, ] <- lpSolveAPI::get.variables(z$lp)[-1L]
   }
@@ -146,7 +182,8 @@ dea_ddf <- function(x, y, data = NULL,
   # whose outputs exceed everything the reference set can produce has no
   # feasible point at all.
   .dea_report_unsolved(st, n, d$self, "dea_ddf",
-                       requires = "some convex combination of the reference DMUs")
+    requires = "some convex combination of the reference DMUs"
+  )
   beta[is.finite(beta) & abs(beta) < .DEA_CONSTANTS$TOL_EFF] <- 0
   names(beta) <- dmu
   if (!is.null(L)) {
@@ -189,39 +226,56 @@ dea_ddf <- function(x, y, data = NULL,
 # it is only a scale and nothing depends on which set it comes from.
 .ddf_direction <- function(direction, X, Y, XR, YR, n, p, q) {
   if (is.character(direction)) {
-    direction <- .match_arg_ci(direction,
-                               c("both", "in", "out", "unit", "mean", "range"),
-                               "direction")
+    direction <- .match_arg_ci(
+      direction,
+      c("both", "in", "out", "unit", "mean", "range"),
+      "direction"
+    )
     G <- switch(direction,
       both = cbind(X, Y),
       `in` = cbind(X, matrix(0, n, q)),
-      out  = cbind(matrix(0, n, p), Y),
+      out = cbind(matrix(0, n, p), Y),
       unit = matrix(1, n, p + q),
       mean = matrix(rep(c(colMeans(X), colMeans(Y)), each = n), n, p + q),
-      range = .ddf_range_direction(X, Y, XR, YR, n, p, q))
+      range = .ddf_range_direction(X, Y, XR, YR, n, p, q)
+    )
   } else if (is.matrix(direction) || is.data.frame(direction)) {
     G <- as.matrix(direction)
     if (nrow(G) != n || ncol(G) != p + q) {
       stop("`direction` given as a matrix must be ", n, " x ", p + q,
-           " (one row per DMU, inputs then outputs); got ", nrow(G), " x ",
-           ncol(G), ".", call. = FALSE)
+        " (one row per DMU, inputs then outputs); got ", nrow(G), " x ",
+        ncol(G), ".",
+        call. = FALSE
+      )
     }
     storage.mode(G) <- "double"
   } else if (is.numeric(direction)) {
     if (length(direction) != p + q) {
       stop("`direction` given as a vector must have length p + q = ", p + q,
-           " (inputs then outputs); got ", length(direction), ".", call. = FALSE)
+        " (inputs then outputs); got ", length(direction), ".",
+        call. = FALSE
+      )
     }
     G <- matrix(rep(direction, each = n), n, p + q,
-                dimnames = list(NULL, names(direction)))
+      dimnames = list(NULL, names(direction))
+    )
   } else {
     stop("`direction` must be one of \"both\", \"in\", \"out\", \"unit\", ",
-         "\"mean\", \"range\", or a numeric vector/matrix.", call. = FALSE)
+      "\"mean\", \"range\", or a numeric vector/matrix.",
+      call. = FALSE
+    )
   }
-  if (!is.character(direction))
-    G <- .align_by_name(G, c(colnames(X), colnames(Y)), "direction",
-                        "inputs then outputs")
-  if (any(!is.finite(G))) stop("`direction` contains non-finite values.", call. = FALSE)
+  if (!is.character(direction)) {
+    G <- .align_by_name(
+      G, c(colnames(X), colnames(Y)), "direction",
+      "inputs then outputs"
+    )
+  }
+  if (any(!is.finite(G))) {
+    stop("`direction` contains non-finite values.",
+      call. = FALSE
+    )
+  }
   # An all-zero row is fatal in general -- there is no distance to measure
   # along -- but under "range" it is not an error at all, it is the ideal
   # point, and dea_ddf() answers those DMUs without an LP. See
@@ -231,15 +285,19 @@ dea_ddf <- function(x, y, data = NULL,
   if (!is.null(ideal)) zero <- zero & !ideal
   if (any(zero)) {
     bad <- which(zero)
-    stop("`direction` is all zero for DMU(s) ", paste(utils::head(bad, 5), collapse = ", "),
-         ". A zero direction has no distance to measure along; this usually ",
-         "means direction = \"out\" was used on a DMU whose outputs are all 0.",
-         call. = FALSE)
+    stop("`direction` is all zero for DMU(s) ",
+      paste(utils::head(bad, 5), collapse = ", "),
+      ". A zero direction has no distance to measure along; this usually ",
+      "means direction = \"out\" was used on a DMU whose outputs are all 0.",
+      call. = FALSE
+    )
   }
   if (any(G < 0)) {
     warning("`direction` has negative entries. A direction vector points the ",
-            "way improvement lies, so a negative input entry asks for the ",
-            "input to GROW; check this is intended.", call. = FALSE)
+      "way improvement lies, so a negative input entry asks for the ",
+      "input to GROW; check this is intended.",
+      call. = FALSE
+    )
   }
   G
 }
@@ -285,10 +343,13 @@ dea_ddf <- function(x, y, data = NULL,
   if (any(out > 0)) {
     who <- which(out > 0)
     warning(length(who), " DMU(s) lie outside the reference set's range in at ",
-            "least one coordinate (first: ", paste(utils::head(who, 5), collapse = ", "),
-            "). Those coordinates are already better than anything the ",
-            "technology contains, so their direction components are clamped to ",
-            "zero rather than pointing backwards.", call. = FALSE)
+      "least one coordinate (first: ",
+      paste(utils::head(who, 5), collapse = ", "),
+      "). Those coordinates are already better than anything the ",
+      "technology contains, so their direction components are clamped to ",
+      "zero rather than pointing backwards.",
+      call. = FALSE
+    )
     gx[gx < 0] <- 0
     gy[gy < 0] <- 0
   }

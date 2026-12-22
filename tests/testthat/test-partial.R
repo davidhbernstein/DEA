@@ -20,7 +20,9 @@ test_that("the limits are the FDH score exactly, in both orientations", {
   for (o in c("in", "out")) {
     fdh <- dea(s$x, s$y, rts = "fdh", orientation = o)$eff
     expect_equal(unname(dea_orderm(s$x, s$y, m = 1e6, orientation = o)$eff),
-                 unname(fdh), tolerance = 1e-12)
+      unname(fdh),
+      tolerance = 1e-12
+    )
     a1 <- dea_orderalpha(s$x, s$y, alpha = 1, orientation = o)
     expect_equal(unname(a1$eff), unname(fdh), tolerance = 1e-12)
     expect_equal(unname(a1$fdh), unname(fdh), tolerance = 1e-12)
@@ -44,8 +46,12 @@ test_that("the closed form is the expectation Monte Carlo approximates", {
     # m = 1 is the plain mean of the comparable units' ratios.
     m1 <- dea_orderm(s$x, s$y, m = 1, orientation = o)
     expect_equal(unname(m1$eff[1:4]),
-                 vapply(1:4, function(i) mean(brute_ratios(s$x, s$y, i, o)),
-                        numeric(1)), tolerance = 1e-12)
+      vapply(
+        1:4, function(i) mean(brute_ratios(s$x, s$y, i, o)),
+        numeric(1)
+      ),
+      tolerance = 1e-12
+    )
   }
 })
 
@@ -54,16 +60,19 @@ test_that("order-alpha is the conditional quantile by definition", {
   # Exact rationals: with k ratios, F jumps by 1/k, and a floating-point
   # 1 - alpha landing a hair below l/k once made the reference -- not the
   # implementation -- pick the wrong rank.
-  for (o in c("in", "out")) for (al in c(0.5, 0.9, 0.95)) {
-    f <- dea_orderalpha(s$x, s$y, alpha = al, orientation = o)
-    for (i in 1:5) {
-      r <- sort(brute_ratios(s$x, s$y, i, o)); k <- length(r)
-      ref <- if (o == "in") {
-        r[which(seq_len(k) / k > 1 - al + 1e-12)[1]]
-      } else {
-        r[utils::tail(which((k - seq_len(k) + 1) / k > 1 - al + 1e-12), 1)]
+  for (o in c("in", "out")) {
+    for (al in c(0.5, 0.9, 0.95)) {
+      f <- dea_orderalpha(s$x, s$y, alpha = al, orientation = o)
+      for (i in 1:5) {
+        r <- sort(brute_ratios(s$x, s$y, i, o))
+        k <- length(r)
+        ref <- if (o == "in") {
+          r[which(seq_len(k) / k > 1 - al + 1e-12)[1]]
+        } else {
+          r[utils::tail(which((k - seq_len(k) + 1) / k > 1 - al + 1e-12), 1)]
+        }
+        expect_equal(unname(f$eff[i]), ref, tolerance = 1e-12)
       }
-      expect_equal(unname(f$eff[i]), ref, tolerance = 1e-12)
     }
   }
 })
@@ -79,16 +88,17 @@ test_that("scores move monotonically toward the full frontier", {
   expect_true(all(ao <= bo + 1e-12))
   # And in alpha.
   expect_true(all(dea_orderalpha(s$x, s$y, alpha = 0.8)$eff >=
-                  dea_orderalpha(s$x, s$y, alpha = 0.99)$eff - 1e-12))
+                    dea_orderalpha(s$x, s$y, alpha = 0.99)$eff - 1e-12))
 })
 
 test_that("one gross outlier moves the partial scores far less than FDH", {
   s <- dea_sim(150, p = 2, q = 1, seed = 4)
-  x2 <- s$x; x2[1, ] <- x2[1, ] / 10
+  x2 <- s$x
+  x2[1, ] <- x2[1, ] / 10
   moved <- function(f) mean(abs(f(x2, s$y) - f(s$x, s$y))[-1])
   full <- moved(function(x, y) dea(x, y, rts = "fdh")$eff)
-  om   <- moved(function(x, y) dea_orderm(x, y, m = 25)$eff)
-  oa   <- moved(function(x, y) dea_orderalpha(x, y, alpha = 0.95)$eff)
+  om <- moved(function(x, y) dea_orderm(x, y, m = 25)$eff)
+  oa <- moved(function(x, y) dea_orderalpha(x, y, alpha = 0.95)$eff)
   expect_lt(om, full / 2)
   expect_lt(oa, full / 10)
 })
@@ -107,13 +117,17 @@ test_that("units invariant, permutation invariant, and named", {
 test_that("an external reference set reports units with nothing comparable", {
   s <- dea_sim(60, p = 1, q = 1, seed = 3)
   top <- order(s$y[, 1])[1:20]
-  f <- suppressWarnings(dea_orderm(s$x, s$y, m = 10,
-                                   xref = s$x[top, , drop = FALSE],
-                                   yref = s$y[top, , drop = FALSE]))
+  f <- suppressWarnings(dea_orderm(s$x, s$y,
+    m = 10,
+    xref = s$x[top, , drop = FALSE],
+    yref = s$y[top, , drop = FALSE]
+  ))
   expect_true(any(f$status == 2L))
   expect_true(all(is.na(f$eff[f$status == 2L])))
-  expect_warning(dea_orderm(s$x, s$y, m = 10, xref = s$x[top, , drop = FALSE],
-                            yref = s$y[top, , drop = FALSE]))
+  expect_warning(dea_orderm(s$x, s$y,
+    m = 10, xref = s$x[top, , drop = FALSE],
+    yref = s$y[top, , drop = FALSE]
+  ))
 })
 
 test_that("arguments are validated and the methods run", {
@@ -127,25 +141,36 @@ test_that("arguments are validated and the methods run", {
   expect_output(summary(f), "fdh")
   expect_equal(efficiency(f), f$eff)
   expect_equal(nobs(f), 40L)
-  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
   expect_s3_class(plot(f), "data.frame")
 })
 
-test_that("efficiency(type = 'score') puts partial frontiers on the input scale", {
+test_that("efficiency(type = 'score') puts partial frontiers on input scale", {
   # Issue 21, R2: the method ignored `type`, so an output-oriented fit
   # returned phi (0.93 to 3.48 here, larger worse) as its "score".
   s <- dea_sim(40, 2, 1, seed = 1)
   for (est in c("orderm", "orderalpha")) {
-    f_in  <- if (est == "orderm") dea_orderm(s$x, s$y, m = 10) else
-               dea_orderalpha(s$x, s$y)
-    f_out <- if (est == "orderm") dea_orderm(s$x, s$y, m = 10, orientation = "out") else
-               dea_orderalpha(s$x, s$y, orientation = "out")
+    f_in <- if (est == "orderm") {
+      dea_orderm(s$x, s$y, m = 10)
+    } else {
+      dea_orderalpha(s$x, s$y)
+    }
+    f_out <- if (est == "orderm") {
+      dea_orderm(s$x, s$y, m = 10, orientation = "out")
+    } else {
+      dea_orderalpha(s$x, s$y, orientation = "out")
+    }
     expect_identical(efficiency(f_in, type = "score"), f_in$eff, info = est)
-    expect_identical(efficiency(f_out, type = "score"), 1 / f_out$eff, info = est)
+    expect_identical(efficiency(f_out, type = "score"), 1 / f_out$eff,
+      info = est
+    )
     expect_identical(efficiency(f_in), f_in$eff, info = est)
     expect_identical(efficiency(f_out), f_out$eff, info = est)
     expect_lte(max(efficiency(f_out, type = "score"), na.rm = TRUE),
-               1 / min(f_out$eff, na.rm = TRUE), label = est)
+      1 / min(f_out$eff, na.rm = TRUE),
+      label = est
+    )
     expect_error(efficiency(f_out, type = "ratio"), "type")
   }
   # Beyond the partial frontier the score passes 1, in either orientation.

@@ -7,8 +7,10 @@
 test_that("the diagonal of the cross matrix is the ordinary DEA score", {
   d <- toy(30, p = 2, q = 2, returns = 0.9)
   f <- dea_cross(d$x, d$y, secondary = "none")
-  own <- suppressWarnings(dea(d$x, d$y, rts = "crs", orientation = "in",
-                              slack = FALSE))$eff
+  own <- suppressWarnings(dea(d$x, d$y,
+    rts = "crs", orientation = "in",
+    slack = FALSE
+  ))$eff
   expect_equal(unname(diag(f$cross_matrix)), unname(own), tolerance = 1e-8)
   expect_equal(unname(f$own), unname(own), tolerance = 1e-12)
 })
@@ -56,19 +58,23 @@ test_that("excluding the self-appraisal lowers every score it can change", {
 
 test_that("a secondary goal under variable returns is refused, with a reason", {
   d <- toy(30, p = 2, q = 2, returns = 0.9)
-  expect_error(dea_cross(d$x, d$y, rts = "vrs", secondary = "benevolent"),
-               "not bounded by 1")
+  expect_error(
+    dea_cross(d$x, d$y, rts = "vrs", secondary = "benevolent"),
+    "not bounded by 1"
+  )
   # But descriptive cross-efficiency under vrs is allowed.
   f <- dea_cross(d$x, d$y, rts = "vrs", secondary = "none")
   expect_s3_class(f, "dea_cross")
   expect_false(is.null(f$u0))
 })
 
-test_that("an external rater panel scores outsiders, without a maverick index", {
+test_that("an external rater panel scores outsiders, with no maverick index", {
   ref <- toy(50, p = 2, q = 2, returns = 0.9, seed = 5)
-  ev  <- toy(12, p = 2, q = 2, returns = 0.9, seed = 6)
-  f <- dea_cross(ev$x, ev$y, secondary = "benevolent",
-                 xref = ref$x, yref = ref$y)
+  ev <- toy(12, p = 2, q = 2, returns = 0.9, seed = 6)
+  f <- dea_cross(ev$x, ev$y,
+    secondary = "benevolent",
+    xref = ref$x, yref = ref$y
+  )
   expect_identical(dim(f$cross_matrix), c(50L, 12L))
   expect_identical(length(f$eff), 12L)
   expect_null(f$own)
@@ -96,16 +102,22 @@ test_that("a DMU with no usable appraisal is NA, not NaN, and says so", {
   # only by base R's "no non-missing arguments to max" -- which tells the
   # reader nothing they can act on.
   set.seed(3)
-  xr <- cbind(runif(12, 1, 3), runif(12, 1, 3)); yr <- cbind(runif(12, 1, 3))
-  xe <- rbind(c(2, 2), c(0, 0)); ye <- rbind(2, 1)
+  xr <- cbind(runif(12, 1, 3), runif(12, 1, 3))
+  yr <- cbind(runif(12, 1, 3))
+  xe <- rbind(c(2, 2), c(0, 0))
+  ye <- rbind(2, 1)
 
-  expect_warning(f <- dea_cross(xe, ye, xref = xr, yref = yr, rts = "crs",
-                                secondary = "benevolent"),
-                 "NO usable appraisal")
+  expect_warning(
+    f <- dea_cross(xe, ye,
+      xref = xr, yref = yr, rts = "crs",
+      secondary = "benevolent"
+    ),
+    "NO usable appraisal"
+  )
   expect_true(is.na(f$eff[2]))
   expect_true(is.na(f$spread[2]))
-  expect_false(is.nan(f$eff[2]))          # NA, and specifically not NaN
-  expect_true(is.finite(f$eff[1]))        # the ordinary DMU is untouched
+  expect_false(is.nan(f$eff[2])) # NA, and specifically not NaN
+  expect_true(is.finite(f$eff[1])) # the ordinary DMU is untouched
   expect_true(is.finite(f$spread[1]))
 })
 
@@ -118,7 +130,9 @@ test_that("ordinary cross-efficiency is unchanged by the NA handling", {
   expect_true(all(is.finite(f$spread)))
   # The mean over a full column is exactly colMeans, which is what the old
   # code computed and what the new code must still compute.
-  expect_equal(unname(f$eff), unname(colMeans(f$cross_matrix)), tolerance = 1e-12)
+  expect_equal(unname(f$eff), unname(colMeans(f$cross_matrix)),
+    tolerance = 1e-12
+  )
 })
 
 test_that("the secondary program recovers raters the reused solver loses", {
@@ -144,20 +158,25 @@ test_that("a rater lost after every retry is reported as a solver failure", {
   # leave it to the generic "fewer raters" message.
   d <- toy(12, 2, 1, 41)
   real_retry <- .lp_solve_retry
-  local_mocked_bindings(.lp_solve_retry = function(lp, fresh, final, accept = NULL) {
-    r <- real_retry(lp, fresh, final, accept); r$status <- 5L; r
+  local_mocked_bindings(.lp_solve_retry = function(lp, fresh, final,
+                                                   accept = NULL) {
+    r <- real_retry(lp, fresh, final, accept)
+    r$status <- 5L
+    r
   })
   w <- character()
   f <- withCallingHandlers(dea_cross(d$x, d$y, secondary = "aggressive"),
     warning = function(cond) {
-      w <<- c(w, conditionMessage(cond)); invokeRestart("muffleWarning")
-    })
+      w <<- c(w, conditionMessage(cond))
+      invokeRestart("muffleWarning")
+    }
+  )
   expect_true(any(grepl("lost their aggressive weights", w)))
   expect_true(any(grepl("status 5", w)))
   expect_true(all(is.na(f$v)))
 })
 
-test_that("an 'optimal' secondary solve that breaks its constraints is not used", {
+test_that("an 'optimal' secondary solve breaking its constraints is not used", {
   # Seen only on the R 4.0.0 CI cell: status 0 with weights that scored a DMU
   # 1.215. Forced here by making the first violation check report a broken
   # answer. The ladder must move on and return the same weights a clean solve
@@ -171,12 +190,12 @@ test_that("an 'optimal' secondary solve that breaks its constraints is not used"
     if (calls == 1L) 1e-3 else real_viol(lp)
   })
   f <- expect_silent(dea_cross(d$x, d$y, secondary = "benevolent"))
-  expect_gt(calls, nrow(d$x))          # one extra check for the rejected solve
+  expect_gt(calls, nrow(d$x)) # one extra check for the rejected solve
   expect_equal(f$cross_matrix, clean$cross_matrix, tolerance = 1e-9)
   expect_lte(max(f$cross_matrix, na.rm = TRUE), 1 + 1e-9)
 })
 
-test_that("a secondary solve that no rung can make feasible is a solver failure", {
+test_that("a secondary solve no rung can make feasible is a solver failure", {
   # Every answer fails the check: the rater is lost and named as a numerical
   # failure, never kept with weights that break the program.
   d <- toy(12, 2, 1, 41)
@@ -184,13 +203,18 @@ test_that("a secondary solve that no rung can make feasible is a solver failure"
   w <- character()
   f <- withCallingHandlers(dea_cross(d$x, d$y, secondary = "benevolent"),
     warning = function(cond) {
-      w <<- c(w, conditionMessage(cond)); invokeRestart("muffleWarning")
-    })
+      w <<- c(w, conditionMessage(cond))
+      invokeRestart("muffleWarning")
+    }
+  )
   expect_true(any(grepl("status 5", w)))
   expect_true(all(is.na(f$v)))
 })
 
-test_that("a solve whose weights break the program is caught even when its rows look fine", {
+test_that(paste0(
+  "a solve whose weights break the program is caught even when its rows look ",
+  "fine"
+), {
   # The check above read the row activities lpSolve reports, and the R 4.0.0
   # cell went on producing the 1.215 with it in place. So the rows are also
   # recomputed from the weights. Forced here: the solver's rows are left alone
@@ -205,7 +229,7 @@ test_that("a solve whose weights break the program is caught even when its rows 
   local_mocked_bindings(get.variables = function(lprec) {
     w <- real_get(lprec)
     if (hit == 0L && dim(lprec)[1] == nrow(d$x) + 2L) {
-      hit <<- 1L
+      hit <<- 1L # nolint: assignment_linter. The mock records a call.
       w[-(1:2)] <- 1.5 * w[-(1:2)]
     }
     w
@@ -216,7 +240,10 @@ test_that("a solve whose weights break the program is caught even when its rows 
   expect_lte(max(f$cross_matrix, na.rm = TRUE), 1 + 1e-9)
 })
 
-test_that(".cross_violation() measures the secondary program's rows from the weights", {
+test_that(paste0(
+  ".cross_violation() measures the secondary program's rows from the ",
+  "weights"
+), {
   d <- toy(12, 2, 1, 41)
   f <- dea_cross(d$x, d$y, secondary = "benevolent")
   sc <- .dea_scale(d$x, d$y, TRUE)
@@ -227,11 +254,15 @@ test_that(".cross_violation() measures the secondary program's rows from the wei
   }
   # Scale the output weight up until the best-placed DMU scores 1.2 at them:
   # the technology row it breaks bounds what the check reports from below.
-  w <- w_of(1); vx <- drop(sc$X %*% w[1:2])
+  w <- w_of(1)
+  vx <- drop(sc$X %*% w[1:2])
   w[3] <- w[3] * 1.2 / max(drop(sc$Y %*% w[3]) / vx)
   tech <- drop(sc$Y %*% w[3]) - vx
   expect_equal(max(drop(sc$Y %*% w[3]) / vx), 1.2)
   expect_gte(.cross_violation(w, 1L, sc$X, sc$Y, sumx, f$own, 2L), max(tech))
   expect_gt(max(tech), 0.1 * min(vx))
-  expect_identical(.cross_violation(c(NA, 1, 1), 1L, sc$X, sc$Y, sumx, f$own, 2L), Inf)
+  expect_identical(.cross_violation(
+    c(NA, 1, 1), 1L, sc$X, sc$Y, sumx, f$own,
+    2L
+  ), Inf)
 })

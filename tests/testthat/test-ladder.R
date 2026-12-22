@@ -9,16 +9,18 @@ test_that("the ladder only ever moves away from the frontier, on every rung", {
   # wandered and came back would pass an endpoint check.
   d <- toy(30, 2, 1, seed = 7)
   for (rts in c("vrs", "crs", "nirs")) {
-    fin  <- dea(d$x, d$y, rts = rts, orientation = "in")
+    fin <- dea(d$x, d$y, rts = rts, orientation = "in")
     fout <- dea(d$x, d$y, rts = rts, orientation = "out")
 
     lin <- dea_ladder(fin, dmu = which.min(fin$eff))
     expect_true(all(diff(lin$table$eff) >= -1e-9),
-                info = paste("input,", rts))
+      info = paste("input,", rts)
+    )
 
     lout <- dea_ladder(fout, dmu = which.max(fout$eff))
     expect_true(all(diff(lout$table$eff) <= 1e-9),
-                info = paste("output,", rts))
+      info = paste("output,", rts)
+    )
   }
 })
 
@@ -56,8 +58,9 @@ test_that("a rung's score matches an independent refit from the definition", {
     g <- dea(d$x[keep, , drop = FALSE], d$y[keep, , drop = FALSE], rts = "vrs")
     i <- match(o, which(keep))
     expect_equal(lad$table$eff[k + 1L], as.numeric(g$eff[i]),
-                 tolerance = 1e-8,
-                 info = paste("rung", k))
+      tolerance = 1e-8,
+      info = paste("rung", k)
+    )
   }
 })
 
@@ -106,10 +109,14 @@ test_that("the ladder refuses the fits it cannot audit", {
 
   expect_error(dea_ladder(d$x, dmu = 1), "must be a fit")
   expect_error(dea_ladder(dea_sbm(d$x, d$y), dmu = 1), "radial model only")
-  expect_error(dea_ladder(dea(d$x, d$y, super = TRUE), dmu = 1),
-               "super-efficiency")
-  expect_error(dea_ladder(dea(d$x, d$y, peers = FALSE), dmu = 1),
-               "peers = FALSE")
+  expect_error(
+    dea_ladder(dea(d$x, d$y, super = TRUE), dmu = 1),
+    "super-efficiency"
+  )
+  expect_error(
+    dea_ladder(dea(d$x, d$y, peers = FALSE), dmu = 1),
+    "peers = FALSE"
+  )
   # An external reference set makes "drop a peer" a different question.
   ext <- dea(d$x[1:5, ], d$y[1:5, ], xref = d$x, yref = d$y)
   expect_error(dea_ladder(ext, dmu = 1), "external reference set")
@@ -130,7 +137,8 @@ test_that("print, summary and plot say what the object is", {
   expect_output(print(lad), "ends at 1")
   expect_output(summary(lad), "largest single move")
   expect_equal(nobs(lad), nrow(lad$table))
-  pdf(NULL); on.exit(dev.off())
+  pdf(NULL)
+  on.exit(dev.off())
   expect_s3_class(plot(lad), "data.frame")
 })
 
@@ -165,13 +173,16 @@ test_that("the flag is empty for the fits where it has no meaning", {
   d <- toy(20, 2, 1, seed = 6)
   # Super-efficiency excludes each DMU from its own reference set.
   expect_false(any(DEA:::.dea_self_referencing(
-    dea(d$x, d$y, super = TRUE))))
+    dea(d$x, d$y, super = TRUE)
+  )))
   # With an external reference set the DMU is not in the set at all.
   expect_false(any(DEA:::.dea_self_referencing(
-    dea(d$x[1:6, ], d$y[1:6, ], xref = d$x, yref = d$y))))
+    dea(d$x[1:6, ], d$y[1:6, ], xref = d$x, yref = d$y)
+  )))
   # And with no lambda there is nothing to count.
   expect_false(any(DEA:::.dea_self_referencing(
-    dea(d$x, d$y, peers = FALSE))))
+    dea(d$x, d$y, peers = FALSE)
+  )))
 })
 
 test_that("summary() reports the isolated DMUs when there are any", {

@@ -58,43 +58,55 @@ dea_sim <- function(n, p = 1L, q = 1L,
                     # silently change the meaning of any positional call.
                     frontier = c("cobb", "ces", "facet"),
                     frontier_par = NULL) {
-
   ineff <- .match_arg_ci(ineff, c("exp", "hnorm"), "ineff")
   frontier <- .match_arg_ci(frontier, c("cobb", "ces", "facet"), "frontier")
   if (!is.numeric(n) || length(n) != 1L || n < 1) {
     stop("`n` must be a single positive number of DMUs.", call. = FALSE)
   }
-  n <- as.integer(n); p <- as.integer(p); q <- as.integer(q)
+  n <- as.integer(n)
+  p <- as.integer(p)
+  q <- as.integer(q)
   if (p < 1L || q < 1L) stop("`p` and `q` must be at least 1.", call. = FALSE)
-  if (!is.numeric(returns) || length(returns) != 1L || returns <= 0 || returns > 1) {
+  if (!is.numeric(returns) || length(returns) != 1L ||
+        returns <= 0 || returns > 1) {
     stop("`returns` is the elasticity of scale of the true frontier and must ",
-         "lie in (0, 1]: 1 gives a constant-returns cone, below 1 a strictly ",
-         "concave technology on which a crs fit is INCONSISTENT by ",
-         "construction.", call. = FALSE)
+      "lie in (0, 1]: 1 gives a constant-returns cone, below 1 a strictly ",
+      "concave technology on which a crs fit is INCONSISTENT by ",
+      "construction.",
+      call. = FALSE
+    )
   }
   if (!is.numeric(mean_ineff) || length(mean_ineff) != 1L || mean_ineff <= 0) {
     stop("`mean_ineff` must be a single positive number: E[u].", call. = FALSE)
   }
-  if (!is.numeric(x_range) || length(x_range) != 2L || any(!is.finite(x_range)) ||
-      x_range[1] <= 0 || x_range[2] <= x_range[1]) {
+  if (!is.numeric(x_range) || length(x_range) != 2L ||
+        any(!is.finite(x_range)) ||
+        x_range[1] <= 0 || x_range[2] <= x_range[1]) {
     stop("`x_range` must be two increasing positive numbers, the support of ",
-         "each input.", call. = FALSE)
+      "each input.",
+      call. = FALSE
+    )
   }
 
   if (!is.null(seed)) {
-    old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
+    old <- .rng_snapshot()
+    on.exit(.rng_restore(old), add = TRUE)
     set.seed(seed)
   }
 
   X <- matrix(stats::runif(n * p, x_range[1], x_range[2]), n, p,
-              dimnames = list(NULL, paste0("x", seq_len(p))))
+    dimnames = list(NULL, paste0("x", seq_len(p)))
+  )
   fr <- .sim_frontier(X, returns, frontier, frontier_par)
   fx <- fr$fx
 
   # u >= 0, with E[u] = mean_ineff under either family, so the two designs are
   # comparable at the same nominal inefficiency.
-  u <- if (ineff == "exp") stats::rexp(n, rate = 1 / mean_ineff)
-       else abs(stats::rnorm(n, 0, mean_ineff * sqrt(pi / 2)))
+  u <- if (ineff == "exp") {
+    stats::rexp(n, rate = 1 / mean_ineff)
+  } else {
+    abs(stats::rnorm(n, 0, mean_ineff * sqrt(pi / 2)))
+  }
 
   # Uniform direction on the non-negative unit sphere.
   D <- matrix(abs(stats::rnorm(n * q)), n, q)
@@ -105,17 +117,19 @@ dea_sim <- function(n, p = 1L, q = 1L,
   structure(list(
     x = X, y = Y,
     data = as.data.frame(cbind(X, Y)),
-    theta = exp(-u / returns),   # true input-oriented Farrell efficiency
-    phi   = exp(u),              # true output-oriented Farrell efficiency
+    theta = exp(-u / returns), # true input-oriented Farrell efficiency
+    phi = exp(u), # true output-oriented Farrell efficiency
     u = u, frontier = fx,
     # Which facet each DMU sits under, for frontier = "facet" and NULL
     # otherwise. Reported rather than discarded because a facet design with
     # only one active facet is a LINEAR design wearing m normals, and nothing
     # else in the returned object would reveal that.
     facet = fr$facet, facet_normals = fr$A,
-    design = list(n = n, p = p, q = q, returns = returns, ineff = ineff,
-                  mean_ineff = mean_ineff, x_range = x_range, seed = seed,
-                  shape = frontier, shape_par = fr$par)
+    design = list(
+      n = n, p = p, q = q, returns = returns, ineff = ineff,
+      mean_ineff = mean_ineff, x_range = x_range, seed = seed,
+      shape = frontier, shape_par = fr$par
+    )
   ), class = "dea_sim")
 }
 
@@ -187,34 +201,44 @@ dea_sim <- function(n, p = 1L, q = 1L,
   if (frontier == "cobb") {
     if (!is.null(par)) {
       stop("`frontier_par` has no meaning for frontier = \"cobb\": the ",
-           "Cobb-Douglas shape is fixed once `returns` is given. Use ",
-           "frontier = \"ces\" for a tunable curvature.", call. = FALSE)
+        "Cobb-Douglas shape is fixed once `returns` is given. Use ",
+        "frontier = \"ces\" for a tunable curvature.",
+        call. = FALSE
+      )
     }
     # Left exactly as it was written, so the default design is bit-identical
     # to every result recorded before the shape argument existed.
-    return(list(fx = exp(rowSums(log(X)) * (returns / p)),
-                par = NULL, facet = NULL, A = NULL))
+    return(list(
+      fx = exp(rowSums(log(X)) * (returns / p)),
+      par = NULL, facet = NULL, A = NULL
+    ))
   }
 
   if (frontier == "ces") {
     rho <- if (is.null(par)) 0.5 else par
     if (!is.numeric(rho) || length(rho) != 1L || !is.finite(rho)) {
       stop("`frontier_par` for frontier = \"ces\" is rho, a single finite ",
-           "number.", call. = FALSE)
+        "number.",
+        call. = FALSE
+      )
     }
     if (rho > 1) {
       stop("`frontier_par` = ", rho, " > 1 makes the CES frontier CONVEX, so ",
-           "the technology is not convex and a vrs estimator converges to the ",
-           "convex hull of it rather than to it. The closed-form `theta` this ",
-           "function returns would still be the true distance and would no ",
-           "longer be the estimand, so the design would score the estimator ",
-           "against the wrong number. rho must be <= 1.", call. = FALSE)
+        "the technology is not convex and a vrs estimator converges to the ",
+        "convex hull of it rather than to it. The closed-form `theta` this ",
+        "function returns would still be the true distance and would no ",
+        "longer be the estimand, so the design would score the estimator ",
+        "against the wrong number. rho must be <= 1.",
+        call. = FALSE
+      )
     }
     if (abs(rho) < 1e-3) {
       stop("`frontier_par` = ", rho, " is numerically at the rho -> 0 limit, ",
-           "where CES IS Cobb-Douglas; the power-mean formula loses all its ",
-           "precision there. Use frontier = \"cobb\", which is that limit in ",
-           "closed form.", call. = FALSE)
+        "where CES IS Cobb-Douglas; the power-mean formula loses all its ",
+        "precision there. Use frontier = \"cobb\", which is that limit in ",
+        "closed form.",
+        call. = FALSE
+      )
     }
     fx <- (rowMeans(X^rho))^(returns / rho)
     return(list(fx = fx, par = rho, facet = NULL, A = NULL))
@@ -223,16 +247,21 @@ dea_sim <- function(n, p = 1L, q = 1L,
   # --- facet ----------------------------------------------------------------
   if (p < 2L) {
     stop("frontier = \"facet\" needs at least 2 inputs. With p = 1 every ",
-         "facet normal reduces to the same number, so the shape collapses to ",
-         "f(x) = x^returns -- which is exactly frontier = \"cobb\" at p = 1. ",
-         "Allowing it would put a duplicate row in a geometry comparison and ",
-         "make the two shapes look like independent evidence.", call. = FALSE)
+      "facet normal reduces to the same number, so the shape collapses to ",
+      "f(x) = x^returns -- which is exactly frontier = \"cobb\" at p = 1. ",
+      "Allowing it would put a duplicate row in a geometry comparison and ",
+      "make the two shapes look like independent evidence.",
+      call. = FALSE
+    )
   }
   m <- if (is.null(par)) 3L else par
-  if (!is.numeric(m) || length(m) != 1L || !is.finite(m) || m < 2 || m != round(m)) {
+  if (!is.numeric(m) || length(m) != 1L || !is.finite(m) ||
+        m < 2 || m != round(m)) {
     stop("`frontier_par` for frontier = \"facet\" is the number of facets: a ",
-         "single whole number >= 2. One facet is a flat frontier, for which ",
-         "frontier = \"ces\" with rho = 1 is the honest name.", call. = FALSE)
+      "single whole number >= 2. One facet is a flat frontier, for which ",
+      "frontier = \"ces\" with rho = 1 is the honest name.",
+      call. = FALSE
+    )
   }
   m <- as.integer(m)
   # With every normal scaled to sum to p, the normals are COLLINEAR when
@@ -245,11 +274,13 @@ dea_sim <- function(n, p = 1L, q = 1L,
   # alone and is always an overstatement of the geometry.
   if (p == 2L && m > 2L) {
     stop("frontier = \"facet\" with ", m, " facets and p = 2 inputs: only 2 ",
-         "of them can ever be active. Every normal is scaled to sum to p, so ",
-         "at p = 2 they are collinear, and min_k a_k'x over collinear a_k is ",
-         "always attained at an endpoint -- the other ", m - 2L, " facet(s) ",
-         "are dominated at every x. Use frontier_par = 2, or p >= 3 where ",
-         "interior facets do bind.", call. = FALSE)
+      "of them can ever be active. Every normal is scaled to sum to p, so ",
+      "at p = 2 they are collinear, and min_k a_k'x over collinear a_k is ",
+      "always attained at an endpoint -- the other ", m - 2L, " facet(s) ",
+      "are dominated at every x. Use frontier_par = 2, or p >= 3 where ",
+      "interior facets do bind.",
+      call. = FALSE
+    )
   }
   A <- .sim_facets(m, p)
   lin <- X %*% t(A) / p
@@ -279,9 +310,10 @@ dea_sim <- function(n, p = 1L, q = 1L,
   # where a facet genuinely could go unvisited.
   if (nrow(X) >= 20L * m && length(unique(k)) < m) {
     warning("frontier = \"facet\" asked for ", m, " facets but only ",
-            length(unique(k)), " bind anywhere in this sample, so the ",
-            "geometry is simpler than `frontier_par` says. Check $facet.",
-            call. = FALSE)
+      length(unique(k)), " bind anywhere in this sample, so the ",
+      "geometry is simpler than `frontier_par` says. Check $facet.",
+      call. = FALSE
+    )
   }
   list(fx = apply(lin, 1L, min)^returns, par = m, facet = k, A = A)
 }
@@ -292,16 +324,20 @@ dea_sim <- function(n, p = 1L, q = 1L,
 # the k/m advance across facets -- see the aliasing note above.
 .sim_facets <- function(m, p) {
   g <- (sqrt(5) - 1) / 2
-  A <- outer(seq_len(m), seq_len(p),
-             function(k, j) 1 + 0.5 * cos(2 * pi * ((k - 1) / m + (j - 1) * g)))
+  A <- outer(
+    seq_len(m), seq_len(p),
+    function(k, j) 1 + 0.5 * cos(2 * pi * ((k - 1) / m + (j - 1) * g))
+  )
   A <- A * p / rowSums(A)
   # Coincident rows would mean the design has fewer facets than it says. The
   # construction is meant to prevent it; this is here so that a silent
   # reduction is impossible rather than merely unlikely.
   if (m > 1L && min(stats::dist(A)) < 1e-8) {
     stop("The facet construction produced coincident normals at m = ", m,
-         ", p = ", p, ", so the design would have fewer facets than ",
-         "requested. Pick a different `frontier_par`.", call. = FALSE)
+      ", p = ", p, ", so the design would have fewer facets than ",
+      "requested. Pick a different `frontier_par`.",
+      call. = FALSE
+    )
   }
   dimnames(A) <- list(paste0("facet", seq_len(m)), paste0("x", seq_len(p)))
   A
@@ -311,26 +347,37 @@ print.dea_sim <- function(x, ...) {
   d <- x$design
   cat("--- Simulated DEA design ---\n")
   cat("n = ", d$n, "   inputs = ", d$p, "   outputs = ", d$q,
-      "   elasticity of scale = ", d$returns, "\n", sep = "")
+    "   elasticity of scale = ", d$returns, "\n",
+    sep = ""
+  )
   cat("input support: [", d$x_range[1], ", ", d$x_range[2], "]\n", sep = "")
   # The shape is printed with the number of facets that actually BIND, not the
   # number requested: those can differ, and the difference is the whole point
   # of recording $facet.
   shape_txt <- switch(d$shape,
-    cobb  = "Cobb-Douglas (smooth, strictly concave)",
-    ces   = paste0("CES, rho = ", d$shape_par,
-                   if (d$shape_par == 1) " (flat)" else ""),
-    facet = paste0("piecewise linear, ", d$shape_par, " facets, ",
-                   length(unique(x$facet)), " binding"))
+    cobb = "Cobb-Douglas (smooth, strictly concave)",
+    ces = paste0(
+      "CES, rho = ", d$shape_par,
+      if (d$shape_par == 1) " (flat)" else ""
+    ),
+    facet = paste0(
+      "piecewise linear, ", d$shape_par, " facets, ",
+      length(unique(x$facet)), " binding"
+    )
+  )
   cat("frontier shape: ", shape_txt, "\n", sep = "")
   cat("inefficiency: ", d$ineff, ", E[u] = ", d$mean_ineff, "\n", sep = "")
   cat("true input efficiency theta:  ",
-      paste(round(stats::quantile(x$theta, c(0, .5, 1)), 4), collapse = " / "),
-      "   (min / median / max)\n", sep = "")
+    paste(round(stats::quantile(x$theta, c(0, .5, 1)), 4), collapse = " / "),
+    "   (min / median / max)\n",
+    sep = ""
+  )
   # The rate the DEA estimator can attain here, which is what the design is
   # usually built to test.  See ?dea_rate.
   cat("attainable MSE slope, vrs: ", round(dea_rate(d$p, d$q, "vrs"), 3),
-      "   crs: ", round(dea_rate(d$p, d$q, "crs"), 3), "\n", sep = "")
+    "   crs: ", round(dea_rate(d$p, d$q, "crs"), 3), "\n",
+    sep = ""
+  )
   invisible(x)
 }
 
@@ -368,7 +415,8 @@ dea_rate <- function(p, q, rts = c("vrs", "crs", "nirs", "ndrs", "fdh"),
   r <- switch(rts,
     crs = 2 / d,
     fdh = 1 / d,
-    2 / (d + 1))
+    2 / (d + 1)
+  )
   if (what == "estimator") -r else -2 * r
 }
 
@@ -377,7 +425,9 @@ dea_rate <- function(p, q, rts = c("vrs", "crs", "nirs", "ndrs", "fdh"),
 .rng_snapshot <- function() {
   if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
     get(".Random.seed", envir = globalenv(), inherits = FALSE)
-  } else NULL
+  } else {
+    NULL
+  }
 }
 .rng_restore <- function(state) {
   if (is.null(state)) {

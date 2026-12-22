@@ -32,7 +32,7 @@ y <- sim$y
 ## Radial scores
 
 ```{r radial}
-fit_in  <- dea(x, y, rts = "vrs", orientation = "in")
+fit_in <- dea(x, y, rts = "vrs", orientation = "in")
 fit_out <- dea(x, y, rts = "vrs", orientation = "out")
 head(cbind(theta = fit_in$eff, phi = fit_out$eff))
 ```
@@ -183,7 +183,8 @@ packages, so the numbers agree only up to simulation error.
 a <- dea_sim(25, p = 2, q = 1, seed = 1)
 b2 <- dea_sim(25, p = 2, q = 1, seed = 2)
 pan <- dea_panel(rbind(a$x, b2$x * 0.92), rbind(a$y, b2$y * 1.12),
-                 id = rep(1:25, 2), period = rep(c(2023, 2024), each = 25))
+  id = rep(1:25, 2), period = rep(c(2023, 2024), each = 25)
+)
 mq <- dea_malmquist(pan, rts = "crs")
 head(mq$table)
 ```

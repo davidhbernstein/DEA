@@ -20,19 +20,24 @@ test_that("the self-peer's weights are snapped with its score", {
   for (rts in c("vrs", "ndrs")) {
     f <- dea(d$x, d$y, rts = rts, orientation = "out")
     expect_identical(unname(f$lambda[4, ]), as.numeric(seq_len(150) == 4),
-                     info = rts)
+      info = rts
+    )
     expect_identical(unname(f$sum_lambda[4]), 1, info = rts)
     p <- peers(f)
     expect_identical(as.character(p$peer[p$dmu == "4"]), "4", info = rts)
-    expect_false(any(as.character(p$dmu) == "4" & as.character(p$peer) == "17"), info = rts)
+    expect_false(
+      any(as.character(p$dmu) == "4" & as.character(p$peer) == "17"),
+      info = rts
+    )
     pc <- peers(f, count = TRUE)
     expect_equal(pc$referenced_by[as.character(pc$peer) == "17"], 1, info = rts)
     expect_identical(unname(c(f$slack_x[4, ], f$slack_y[4, ])), rep(0, 5),
-                     info = rts)
+      info = rts
+    )
   }
 })
 
-test_that("near-one scores that put no weight on the DMU itself are left alone", {
+test_that("near-one scores with no weight on the DMU itself are left alone", {
   # Both programs agree these are a hair off 1; the self-peer rule must not
   # touch them, which is why TOL_EFF was not simply widened.
   d <- dea_sim(40, 3, 2, returns = 0.7, seed = 49)
@@ -45,7 +50,10 @@ test_that("near-one scores that put no weight on the DMU itself are left alone",
   expect_false(g$efficient[21])
 })
 
-test_that("an explicit copy of the data as the reference set gets the same answer", {
+test_that(paste0(
+  "an explicit copy of the data as the reference set gets the same ",
+  "answer"
+), {
   d <- dea_sim(150, 3, 2, returns = 0.7, seed = 23)
   f <- dea(d$x, d$y, rts = "vrs", orientation = "out")
   r <- dea(d$x, d$y, rts = "vrs", orientation = "out", xref = d$x, yref = d$y)

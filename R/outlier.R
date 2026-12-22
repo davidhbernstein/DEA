@@ -48,8 +48,10 @@
 
 dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
                         ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_outlier",
-                   parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_outlier",
+    parent.frame()
+  )
   call <- match.call()
   t0 <- proc.time()[["elapsed"]]
 
@@ -59,37 +61,53 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   d <- withCallingHandlers(
     .dea_data(x, y, data, NULL, NULL, NULL, FALSE, "dea_outlier"),
     warning = function(w) {
-      if (startsWith(conditionMessage(w), "Only ")) invokeRestart("muffleWarning")
-    })
-  X <- d$X; Y <- d$Y
+      if (startsWith(
+        conditionMessage(w),
+        "Only "
+      )) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  X <- d$X
+  Y <- d$Y
   Z <- cbind(X, Y)
-  n <- nrow(Z); k <- ncol(Z)
+  n <- nrow(Z)
+  k <- ncol(Z)
   dmu <- d$dmu
 
   if (!is.numeric(ndel) || length(ndel) != 1L || is.na(ndel) ||
-      ndel < 1 || ndel != round(ndel)) {
+        ndel < 1 || ndel != round(ndel)) {
     stop("`ndel` must be a single whole number of at least 1: the largest ",
-         "group of DMUs to consider removing together.", call. = FALSE)
+      "group of DMUs to consider removing together.",
+      call. = FALSE
+    )
   }
   if (!is.numeric(nlen) || length(nlen) != 1L || is.na(nlen) ||
-      nlen < 2 || nlen != round(nlen)) {
+        nlen < 2 || nlen != round(nlen)) {
     stop("`nlen` must be a single whole number of at least 2: how many of the ",
-         "smallest ratios to keep for each group size.", call. = FALSE)
+      "smallest ratios to keep for each group size.",
+      call. = FALSE
+    )
   }
-  ndel <- as.integer(ndel); nlen <- as.integer(nlen)
+  ndel <- as.integer(ndel)
+  nlen <- as.integer(nlen)
   if (n - ndel < k) {
     stop("Removing ", ndel, " of ", n, " DMUs leaves ", n - ndel,
-         ", fewer than the ", k, " inputs and outputs, so every ratio would be ",
-         "0. dea_outlier() needs at least p + q + ndel = ", k + ndel,
-         " DMUs; lower `ndel`.", call. = FALSE)
+      ", fewer than the ", k, " inputs and outputs, so every ratio would be ",
+      "0. dea_outlier() needs at least p + q + ndel = ", k + ndel,
+      " DMUs; lower `ndel`.",
+      call. = FALSE
+    )
   }
 
   qz <- qr(Z)
   if (qz$rank < k) {
     stop("The inputs and outputs are linearly dependent (rank ", qz$rank,
-         " of ", k, " columns), so det(Z'Z) is 0 and Wilson's ratio is not ",
-         "defined. Drop a column that is a combination of the others.",
-         call. = FALSE)
+      " of ", k, " columns), so det(Z'Z) is 0 and Wilson's ratio is not ",
+      "defined. Drop a column that is a combination of the others.",
+      call. = FALSE
+    )
   }
   Q <- qr.Q(qz)
   H <- tcrossprod(Q)
@@ -102,17 +120,19 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     m <- choose(n, r)
     if (m > cap(r)) {
       stop("Removing groups of ", r, " from ", n, " DMUs is ",
-           format(m, big.mark = ",", scientific = FALSE), " subsets, more than ",
-           format(cap(r), big.mark = ",", scientific = FALSE), ". Lower `ndel`; ",
-           "Wilson's FEAR package (function ap) uses a faster search for ",
-           "large problems.", call. = FALSE)
+        format(m, big.mark = ",", scientific = FALSE), " subsets, more than ",
+        format(cap(r), big.mark = ",", scientific = FALSE), ". Lower `ndel`; ",
+        "Wilson's FEAR package (function ap) uses a faster search for ",
+        "large problems.",
+        call. = FALSE
+      )
     }
   }
 
   last <- min(nlen, n)
-  ratio  <- matrix(NA_real_, last, ndel, dimnames = list(NULL, seq_len(ndel)))
-  rmin   <- stats::setNames(rep(NA_real_, ndel), seq_len(ndel))
-  imat   <- matrix(NA_integer_, ndel, ndel)
+  ratio <- matrix(NA_real_, last, ndel, dimnames = list(NULL, seq_len(ndel)))
+  rmin <- stats::setNames(rep(NA_real_, ndel), seq_len(ndel))
+  imat <- matrix(NA_integer_, ndel, ndel)
   tables <- vector("list", ndel)
 
   for (r in seq_len(ndel)) {
@@ -128,9 +148,12 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     # what is left, which ties and duplicated DMUs make exact.
     tiny <- which(R < .WILSON_ZERO)
     if (length(tiny)) {
-      dep <- vapply(tiny, function(j)
-        qr(Z[-cmb[, j], , drop = FALSE], tol = .WILSON_RANK_TOL)$rank < k,
-        logical(1L))
+      dep <- vapply(
+        tiny, function(j) {
+          qr(Z[-cmb[, j], , drop = FALSE], tol = .WILSON_RANK_TOL)$rank < k
+        },
+        logical(1L)
+      )
       R[tiny[dep]] <- 0
     }
     # Ties are broken by the subsets' lexicographic order (combn()'s), and
@@ -143,18 +166,24 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     rmin[r] <- R[keep[1L]]
     # With rmin = 0, a group that also leaves a rank-deficient remainder ties
     # with it (log ratio 0) and every other group is infinitely far (Inf).
-    lr <- if (rmin[r] > 0) log(R[keep] / rmin[r]) else
-            ifelse(R[keep] == 0, 0, Inf)
+    lr <- if (rmin[r] > 0) {
+      log(R[keep] / rmin[r])
+    } else {
+      ifelse(R[keep] == 0, 0, Inf)
+    }
     ratio[seq_along(lr), r] <- lr
     imat[r, seq_len(r)] <- cmb[, keep[1L]]
     tables[[r]] <- data.frame(
-      deleted   = r,
-      rank      = seq_along(keep),
-      ratio     = R[keep],
+      deleted = r,
+      rank = seq_along(keep),
+      ratio = R[keep],
       log_ratio = lr,
-      dmus      = vapply(keep, function(j) paste(dmu[cmb[, j]], collapse = ", "),
-                         character(1L)),
-      stringsAsFactors = FALSE)
+      dmus = vapply(
+        keep, function(j) paste(dmu[cmb[, j]], collapse = ", "),
+        character(1L)
+      ),
+      stringsAsFactors = FALSE
+    )
     tables[[r]]$index <- lapply(keep, function(j) cmb[, j])
   }
   subsets <- do.call(rbind, tables)
@@ -163,23 +192,28 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   isolated <- NULL
   if (!is.null(fit)) {
     if (!inherits(fit, "dea") || is.null(fit$n) || fit$n != n ||
-        !isTRUE(fit$self_ref)) {
+          !isTRUE(fit$self_ref)) {
       stop("`fit` must be a dea() fit of the same ", n, " DMUs scored against ",
-           "themselves, so that its reference sets refer to these rows.",
-           call. = FALSE)
+        "themselves, so that its reference sets refer to these rows.",
+        call. = FALSE
+      )
     }
     iso <- .dea_self_referencing(fit)
     isolated <- dmu[iso]
-    subsets$isolated <- vapply(subsets$index, function(ix)
-      paste(dmu[ix[iso[ix]]], collapse = ", "), character(1L))
+    subsets$isolated <- vapply(subsets$index, function(ix) {
+      paste(dmu[ix[iso[ix]]], collapse = ", ")
+    }, character(1L))
   }
 
-  structure(list(
-    ratio = ratio, rmin = rmin, imat = imat, subsets = subsets,
-    isolated = isolated, ndel = ndel, nlen = last, n = n, p = ncol(X),
-    q = ncol(Y), dmu = dmu, call = call,
-    total_time = proc.time()[["elapsed"]] - t0),
-    class = "dea_outlier")
+  structure(
+    list(
+      ratio = ratio, rmin = rmin, imat = imat, subsets = subsets,
+      isolated = isolated, ndel = ndel, nlen = last, n = n, p = ncol(X),
+      q = ncol(Y), dmu = dmu, call = call,
+      total_time = proc.time()[["elapsed"]] - t0
+    ),
+    class = "dea_outlier"
+  )
 }
 
 # Below .WILSON_ZERO a ratio is checked for rank deficiency of what is left,
@@ -191,16 +225,25 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
 # det(I_r - H[L, L]) for every column L of `cmb`. Closed forms for r <= 3,
 # the general determinant otherwise.
 .wilson_ratios <- function(H, cmb, r) {
-  if (r == 1L) return(1 - diag(H)[cmb[1L, ]])
+  if (r == 1L) {
+    return(1 - diag(H)[cmb[1L, ]])
+  }
   hd <- diag(H)
   if (r == 2L) {
-    i <- cmb[1L, ]; j <- cmb[2L, ]
+    i <- cmb[1L, ]
+    j <- cmb[2L, ]
     return((1 - hd[i]) * (1 - hd[j]) - H[cbind(i, j)]^2)
   }
   if (r == 3L) {
-    i <- cmb[1L, ]; j <- cmb[2L, ]; l <- cmb[3L, ]
-    a <- 1 - hd[i]; b <- 1 - hd[j]; c <- 1 - hd[l]
-    dd <- H[cbind(i, j)]; e <- H[cbind(i, l)]; f <- H[cbind(j, l)]
+    i <- cmb[1L, ]
+    j <- cmb[2L, ]
+    l <- cmb[3L, ]
+    a <- 1 - hd[i]
+    b <- 1 - hd[j]
+    c <- 1 - hd[l]
+    dd <- H[cbind(i, j)]
+    e <- H[cbind(i, l)]
+    f <- H[cbind(j, l)]
     return(a * b * c - a * f^2 - b * e^2 - c * dd^2 - 2 * dd * e * f)
   }
   I <- diag(r)
@@ -210,24 +253,32 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
 print.dea_outlier <- function(x, ...) {
   cat("--- Wilson (1993) outlier statistic ---\n")
   cat("DMUs: ", x$n, "   inputs: ", x$p, "   outputs: ", x$q,
-      "   (", round(x$total_time, 2), " sec)\n\n", sep = "")
-  cat("R = share of det(Z'Z) left after removing the group (smaller is more",
-      "remote).\nlog ratio of the 2nd smallest R to the smallest: a large gap",
-      "means the\nsmallest group stands apart. No threshold is applied; see",
-      "plot().\n\n")
+    "   (", round(x$total_time, 2), " sec)\n\n",
+    sep = ""
+  )
+  cat(
+    "R = share of det(Z'Z) left after removing the group (smaller is more",
+    "remote).\nlog ratio of the 2nd smallest R to the smallest: a large gap",
+    "means the\nsmallest group stands apart. No threshold is applied; see",
+    "plot().\n\n"
+  )
   s <- x$subsets
   rows <- lapply(seq_len(x$ndel), function(r) {
     t <- s[s$deleted == r, , drop = FALSE]
-    data.frame(removed = r, smallest = t$dmus[1L],
-               R = signif(t$ratio[1L], 4),
-               gap = if (nrow(t) > 1L) round(t$log_ratio[2L], 3) else NA,
-               stringsAsFactors = FALSE)
+    data.frame(
+      removed = r, smallest = t$dmus[1L],
+      R = signif(t$ratio[1L], 4),
+      gap = if (nrow(t) > 1L) round(t$log_ratio[2L], 3) else NA,
+      stringsAsFactors = FALSE
+    )
   })
   print(do.call(rbind, rows), row.names = FALSE)
   if (!is.null(x$isolated)) {
     cat("\nEfficient in `fit` and in no other DMU's reference set: ",
-        if (length(x$isolated)) paste(x$isolated, collapse = ", ") else "none",
-        "\n", sep = "")
+      if (length(x$isolated)) paste(x$isolated, collapse = ", ") else "none",
+      "\n",
+      sep = ""
+    )
   }
   invisible(x)
 }
@@ -242,8 +293,10 @@ plot.dea_outlier <- function(x, xlab = "Number of DMUs removed",
   rat <- x$ratio[-1L, , drop = FALSE]
   fin <- rat[is.finite(rat)]
   ylim <- if (length(fin)) range(0, fin) else c(0, 1)
-  graphics::plot(seq_len(R), rep(0, R), type = "p", ylim = ylim, xaxt = "n",
-                 xlab = xlab, ylab = ylab, ...)
+  graphics::plot(seq_len(R), rep(0, R),
+    type = "p", ylim = ylim, xaxt = "n",
+    xlab = xlab, ylab = ylab, ...
+  )
   graphics::axis(1, at = seq_len(R))
   graphics::points(rep(seq_len(R), each = nrow(rat)), as.vector(rat))
   graphics::lines(seq_len(R), x$ratio[2L, ], lty = "dashed")

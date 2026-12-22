@@ -34,7 +34,9 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   Y <- .dea_matrix(y, data, "y")
   if (nrow(X) != nrow(Y)) {
     stop("`x` has ", nrow(X), " rows and `y` has ", nrow(Y),
-         "; a panel needs one row of each per DMU-period.", call. = FALSE)
+      "; a panel needs one row of each per DMU-period.",
+      call. = FALSE
+    )
   }
   id <- .panel_key(id, data, nrow(X), "id")
   pd <- .panel_key(period, data, nrow(X), "period")
@@ -43,24 +45,28 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   # sort() is the fallback. See the header -- this is the one place where a
   # silent mistake reverses every index downstream.
   lev <- if (is.factor(pd)) levels(droplevels(pd)) else sort(unique(pd))
-  pd  <- factor(as.character(pd), levels = as.character(lev))
+  pd <- factor(as.character(pd), levels = as.character(lev))
   idc <- as.character(id)
 
   if (nlevels(pd) < 2L) {
-    stop("`period` has only ", nlevels(pd), " distinct value(s). A panel index ",
-         "compares periods, so it needs at least two.", call. = FALSE)
+    stop("`period` has only ", nlevels(pd),
+      " distinct value(s). A panel index ",
+      "compares periods, so it needs at least two.",
+      call. = FALSE
+    )
   }
   dup <- duplicated(data.frame(idc, as.character(pd)))
   if (any(dup)) {
     w <- which(dup)
     stop(sum(dup), " duplicated (id, period) pair(s), first at row ", w[1],
-         " (id ", idc[w[1]], ", period ", as.character(pd)[w[1]], "). A panel ",
-         "has one observation per DMU per period; aggregate or subset first.",
-         call. = FALSE)
+      " (id ", idc[w[1]], ", period ", as.character(pd)[w[1]], "). A panel ",
+      "has one observation per DMU per period; aggregate or subset first.",
+      call. = FALSE
+    )
   }
 
   rows <- split(seq_len(nrow(X)), pd)
-  ids  <- lapply(rows, function(i) idc[i])
+  ids <- lapply(rows, function(i) idc[i])
   all_ids <- unique(idc)
   balanced <- all(vapply(ids, function(v) setequal(v, all_ids), logical(1)))
 
@@ -80,23 +86,34 @@ dea_panel <- function(x, y, id, period, data = NULL) {
 # coerces to double -- an id is a label and a period may be one too.
 .panel_key <- function(arg, data, n, what) {
   if (inherits(arg, "formula")) {
-    if (length(arg) != 2L)
-      stop("`", what, "` must be a ONE-sided formula such as ~ year.", call. = FALSE)
+    if (length(arg) != 2L) {
+      stop("`", what, "` must be a ONE-sided formula such as ~ year.",
+        call. = FALSE
+      )
+    }
     arg <- all.vars(arg)
   }
   if (is.character(arg) && length(arg) == 1L && !is.null(data)) {
     d <- as.data.frame(data)
-    if (!arg %in% names(d))
-      stop("`", what, "`: column \"", arg, "\" not found in `data`.", call. = FALSE)
+    if (!arg %in% names(d)) {
+      stop("`", what, "`: column \"", arg, "\" not found in `data`.",
+        call. = FALSE
+      )
+    }
     arg <- d[[arg]]
   }
   if (length(arg) != n) {
     stop("`", what, "` has length ", length(arg), " but the data has ", n,
-         " rows.", call. = FALSE)
+      " rows.",
+      call. = FALSE
+    )
   }
-  if (anyNA(arg))
+  if (anyNA(arg)) {
     stop("`", what, "` contains NA. Every row must say which DMU and which ",
-         "period it is.", call. = FALSE)
+      "period it is.",
+      call. = FALSE
+    )
+  }
   arg
 }
 
@@ -111,17 +128,22 @@ dea_panel <- function(x, y, id, period, data = NULL) {
 # DMU with itself, so anything seen in only one period has no index for that
 # pair -- reported, never silently dropped.
 .panel_pair <- function(pn, t0, t1) {
-  a <- .panel_slice(pn, t0); b <- .panel_slice(pn, t1)
+  a <- .panel_slice(pn, t0)
+  b <- .panel_slice(pn, t1)
   keep <- a$id[a$id %in% b$id]
-  list(a = a, b = b, id = keep,
-       ia = match(keep, a$id), ib = match(keep, b$id),
-       dropped = length(a$id) + length(b$id) - 2L * length(keep))
+  list(
+    a = a, b = b, id = keep,
+    ia = match(keep, a$id), ib = match(keep, b$id),
+    dropped = length(a$id) + length(b$id) - 2L * length(keep)
+  )
 }
 
 print.dea_panel <- function(x, ...) {
   cat("--- Panel ---\n")
   cat("DMU-periods: ", x$n, "   DMUs: ", x$n_id, "   periods: ", x$n_period,
-      "\n", sep = "")
+    "\n",
+    sep = ""
+  )
   cat("inputs: ", x$p, "   outputs: ", x$q, "\n", sep = "")
   cat("period order: ", paste(x$periods, collapse = " < "), "\n", sep = "")
   cat("balanced: ", if (x$balanced) "yes" else "no", "\n", sep = "")
@@ -139,8 +161,10 @@ summary.dea_panel <- function(object, ...) {
   p <- object$periods
   for (k in seq_len(length(p) - 1L)) {
     pr <- .panel_pair(object, p[k], p[k + 1L])
-    cat(sprintf("  %s -> %s : %d DMU(s) in both", p[k], p[k + 1L],
-                length(pr$id)))
+    cat(sprintf(
+      "  %s -> %s : %d DMU(s) in both", p[k], p[k + 1L],
+      length(pr$id)
+    ))
     if (pr$dropped) cat(sprintf(", %d observation(s) not matched", pr$dropped))
     cat("\n")
   }

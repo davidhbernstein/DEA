@@ -41,40 +41,59 @@ dea <- function(x, y, data = NULL,
   # variables it does not scale: the outputs in input orientation, the
   # inputs in output orientation. Negative values there are shifted for the
   # solve (see .dea_data()).
-  tr <- if (rts %in% c("vrs", "fdh")) (if (orientation == "in") "y" else "x") else
-          character(0)
+  tr <- if (rts %in% c("vrs", "fdh")) {
+    (if (orientation == "in") "y" else "x")
+  } else {
+    character(0)
+  }
   d <- .dea_data(x, y, data, xref, yref, dataref, super, "dea", translate = tr)
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
   if (d$translated && multipliers) {
     stop("multipliers = TRUE is not available when ",
-         if (orientation == "in") "`y`" else "`x`", " has negative values: ",
-         "the scores are computed on translated data, and the dual's ",
-         "intercept would refer to the translated variables.", call. = FALSE)
+      if (orientation == "in") "`y`" else "`x`", " has negative values: ",
+      "the scores are computed on translated data, and the dual's ",
+      "intercept would refer to the translated variables.",
+      call. = FALSE
+    )
   }
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
 
   # Scale by the REFERENCE column means, and apply the same factors to the
   # evaluated points: the two sets have to sit in one coordinate system or the
   # comparison between them is not the one that was asked for.
-  sc  <- .dea_scale(XR, YR, scaling)
-  XRs <- sc$X; YRs <- sc$Y
-  Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
+  sc <- .dea_scale(XR, YR, scaling)
+  XRs <- sc$X
+  YRs <- sc$Y
+  Xs <- sweep(X, 2L, sc$sx, "/")
+  Ys <- sweep(Y, 2L, sc$sy, "/")
 
   if (multipliers && identical(rts, "fdh")) {
     stop("multipliers = TRUE is not available for rts = \"fdh\". The free ",
-         "disposal hull is not convex, so it is not the feasible set of a ",
-         "linear program and has no supporting price vector -- there is no ",
-         "multiplier form to return, rather than one that is merely ",
-         "unimplemented.", call. = FALSE)
+      "disposal hull is not convex, so it is not the feasible set of a ",
+      "linear program and has no supporting price vector -- there is no ",
+      "multiplier form to return, rather than one that is merely ",
+      "unimplemented.",
+      call. = FALSE
+    )
   }
 
   # The multiplier sweep is a second family of programs over the same
   # technology, run only when asked for: it doubles the solve time and most
   # callers want the score, not the prices that support it.
   mult <- if (multipliers) {
-    .dea_multipliers(Xs, Ys, XRs, YRs, rts, orientation, super, n, nr, p, q,
-                     sc$sx, sc$sy, d, colnames(X), colnames(Y))
-  } else NULL
+    .dea_multipliers(
+      Xs, Ys, XRs, YRs, rts, orientation, super, n, nr, p, q,
+      sc$sx, sc$sy, d, colnames(X), colnames(Y)
+    )
+  } else {
+    NULL
+  }
 
   # ONE PROGRAM INSTEAD OF TWO, WHEN NOTHING NEEDS THE SECOND. With
   # slack = FALSE and peers = FALSE nothing is read from the envelopment
@@ -92,7 +111,7 @@ dea <- function(x, y, data = NULL,
   # testing, and an infeasible envelopment program is the documented answer
   # that only the envelopment status reports cleanly.
   dual_only <- multipliers && !slack && !peers && !super &&
-               !identical(rts, "fdh")
+    !identical(rts, "fdh")
 
   out <- if (dual_only) {
     # `status` describes the envelopment program, as documented. Its dual is
@@ -100,12 +119,17 @@ dea <- function(x, y, data = NULL,
     # reference set can produce here.
     est <- mult$status
     est[est == 3L] <- 2L
-    list(eff = mult$eff, lambda = NULL, sx = NULL, sy = NULL,
-         status = est, sum_lambda = mult$sum_lambda)
+    list(
+      eff = mult$eff, lambda = NULL, sx = NULL, sy = NULL,
+      status = est, sum_lambda = mult$sum_lambda
+    )
   } else if (identical(rts, "fdh")) {
     .dea_fdh(Xs, Ys, XRs, YRs, orientation, super, n, nr, p, q)
   } else {
-    .dea_radial(Xs, Ys, XRs, YRs, rts, orientation, super, slack, peers, n, nr, p, q)
+    .dea_radial(
+      Xs, Ys, XRs, YRs, rts, orientation, super, slack, peers, n, nr,
+      p, q
+    )
   }
 
   # Snap to the boundary. A simplex solver returns 0.9999999998 where the
@@ -125,9 +149,12 @@ dea <- function(x, y, data = NULL,
   # Free disposal needs one dominating DMU, not a combination of them, and the
   # default wording would be wrong for it.
   .dea_report_unsolved(rep_status, n, d$self, "dea",
-                       requires = if (identical(rts, "fdh"))
-                         "a single reference DMU" else
-                         "some convex combination of the reference DMUs")
+    requires = if (identical(rts, "fdh")) {
+      "a single reference DMU"
+    } else {
+      "some convex combination of the reference DMUs"
+    }
+  )
 
   # The multiplier sweep has its own status, and until 1.0.3 nothing read it:
   # a dual that failed returned NA weights while `status` -- which describes
@@ -143,16 +170,18 @@ dea <- function(x, y, data = NULL,
   eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
   names(eff) <- d$dmu
 
-  sx <- out$sx; sy <- out$sy
+  sx <- out$sx
+  sy <- out$sy
   if (!is.null(sx)) {
     # The tolerance is applied in the SOLVER's units, before unscaling. Applied
     # after, it made `efficient` depend on the units of the data: multiplying
     # every column by 1000 turned 2 of 50 DMUs from efficient to not.
     sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
     sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-    sx <- sweep(sx, 2L, sc$sx, "*")   # back into the caller's units
+    sx <- sweep(sx, 2L, sc$sx, "*") # back into the caller's units
     sy <- sweep(sy, 2L, sc$sy, "*")
-    dimnames(sx) <- list(d$dmu, colnames(X)); dimnames(sy) <- list(d$dmu, colnames(Y))
+    dimnames(sx) <- list(d$dmu, colnames(X))
+    dimnames(sy) <- list(d$dmu, colnames(Y))
   }
   L <- out$lambda
   if (!is.null(L)) {
@@ -172,11 +201,14 @@ dea <- function(x, y, data = NULL,
     # infeasible), so eff == 1 marked none of them; there it is the radial
     # judgement, since no slacks are computed.
     efficient = if (super) {
-                  e <- if (orientation == "in") eff >= 1 else eff <= 1
-                  e[is.na(eff) & out$status == 2L] <- TRUE
-                  e
-                } else if (is.null(sx)) eff == 1 else
-                  eff == 1 & rowSums(sx != 0) == 0 & rowSums(sy != 0) == 0,
+      e <- if (orientation == "in") eff >= 1 else eff <= 1
+      e[is.na(eff) & out$status == 2L] <- TRUE
+      e
+    } else if (is.null(sx)) {
+      eff == 1
+    } else {
+      eff == 1 & rowSums(sx != 0) == 0 & rowSums(sy != 0) == 0
+    },
     status = out$status,
     # The multiplier form: v on the inputs, u on the outputs, u0 the
     # returns-to-scale intercept. NULL unless multipliers = TRUE.
@@ -234,7 +266,7 @@ dea <- function(x, y, data = NULL,
 # at n = 2000 against the 10 to 40 s the programs take.
 .dea_screen <- function(X, Y) {
   n <- nrow(X)
-  A <- cbind(-X, Y)                 # dominance is "at least as large" in all of A
+  A <- cbind(-X, Y) # dominance is "at least as large" in all of A
   ord <- order(-rowSums(A))
   As <- A[ord, , drop = FALSE]
   dom <- logical(n)
@@ -249,11 +281,20 @@ dea <- function(x, y, data = NULL,
 
 .dea_radial <- function(Xs, Ys, XRs, YRs, rts, orientation, super, slack,
                         peers, n, nr, p, q, nd = NULL) {
-  fixed <- if (is.null(nd)) NULL else
-    if (identical(orientation, "in")) nd$x else nd$y
+  fixed <- if (is.null(nd)) {
+    NULL
+  } else if (identical(
+    orientation,
+    "in"
+  )) {
+    nd$x
+  } else {
+    nd$y
+  }
   if (!is.null(fixed) && !any(fixed)) fixed <- NULL
-  eff <- numeric(n); st <- integer(n)
-  L   <- if (peers) matrix(0, n, nr) else NULL
+  eff <- numeric(n)
+  st <- integer(n)
+  L <- if (peers) matrix(0, n, nr) else NULL
   suml <- numeric(n)
   # Self-referenced and not super: status 2 is a solver failure, not an
   # answer. Where this was found is recorded at .lp_final().
@@ -271,9 +312,12 @@ dea <- function(x, y, data = NULL,
   # holds its dominator). The lambda matrix keeps all nr columns, with zeros
   # for the dropped ones.
   keep <- if (super) seq_len(nr) else .dea_screen(XRs, YRs)
-  col  <- if (own) match(seq_len(n), keep) else rep(NA_integer_, n)
-  if (length(keep) < nr) { XRs <- XRs[keep, , drop = FALSE]; YRs <- YRs[keep, , drop = FALSE] }
-  B   <- .lp_radial_build(XRs, YRs, rts, orientation)
+  col <- if (own) match(seq_len(n), keep) else rep(NA_integer_, n)
+  if (length(keep) < nr) {
+    XRs <- XRs[keep, , drop = FALSE]
+    YRs <- YRs[keep, , drop = FALSE]
+  }
+  B <- .lp_radial_build(XRs, YRs, rts, orientation)
 
   for (o in seq_len(n)) {
     # Three stages, all in .lp_radial_solve(): the reused object, then a fresh
@@ -291,8 +335,9 @@ dea <- function(x, y, data = NULL,
     # rebuild alone cannot help -- a fresh object failed five times out of five
     # on the same program. See .lp_solve_retry().
     r <- .lp_radial_solve(B, XRs, YRs, rts, orientation, Xs, Ys, o,
-                          exclude = if (super) o else NULL, fixed = fixed,
-                          final = final)
+      exclude = if (super) o else NULL, fixed = fixed,
+      final = final
+    )
     # ITS OWN PEER IS EFFICIENT. lambda = e_o with a score of exactly 1 is
     # always feasible, so an optimum that keeps all but a rounding error of
     # the weight on the DMU itself, and reports a score a rounding error from
@@ -313,10 +358,12 @@ dea <- function(x, y, data = NULL,
     # renormalised peers sit 2.9e-4 outside the DMU in one output), and B2
     # reports it efficient.
     if (own && !is.na(col[o]) && r$status %in% c(0L, 1L) &&
-        abs(r$eff - 1) < .TOL_SELF_PEER && r$lambda[col[o]] > 1 - .TOL_SELF_PEER) {
+          abs(r$eff - 1) < .TOL_SELF_PEER &&
+          r$lambda[col[o]] > 1 - .TOL_SELF_PEER) {
       vertex[o] <- TRUE
     }
-    eff[o] <- r$eff; st[o] <- r$status
+    eff[o] <- r$eff
+    st[o] <- r$status
     suml[o] <- if (all(is.na(r$lambda))) NA_real_ else sum(r$lambda)
     if (peers) {
       if (anyNA(r$lambda)) L[o, ] <- NA_real_ else L[o, keep] <- r$lambda
@@ -329,10 +376,15 @@ dea <- function(x, y, data = NULL,
   # statement about the observed technology.
   sx <- sy <- NULL
   if (slack && !super) {
-    S  <- .lp_slack_build(XRs, YRs, rts, nd$x, nd$y)
-    sx <- matrix(0, n, p); sy <- matrix(0, n, q)
+    S <- .lp_slack_build(XRs, YRs, rts, nd$x, nd$y)
+    sx <- matrix(0, n, p)
+    sy <- matrix(0, n, q)
     for (o in seq_len(n)) {
-      if (!is.finite(eff[o])) { sx[o, ] <- NA_real_; sy[o, ] <- NA_real_; next }
+      if (!is.finite(eff[o])) {
+        sx[o, ] <- NA_real_
+        sy[o, ] <- NA_real_
+        next
+      }
       # A DMU scored 1 starts stage two from its OBSERVED point, not from
       # eff[o] times it. Stage one knows eff[o] only to about 1e-12, and a
       # right-hand side 1e-12 outside the DMU's own point is one the slack
@@ -348,8 +400,11 @@ dea <- function(x, y, data = NULL,
       # radial projection. Using eff[o] * x here would ask the slack program to
       # reach a level the radial program never claimed was attainable.
       if (!is.null(fixed)) {
-        if (orientation == "in") rhs_x[fixed] <- Xs[o, fixed]
-        else rhs_y[fixed] <- Ys[o, fixed]
+        if (orientation == "in") {
+          rhs_x[fixed] <- Xs[o, fixed]
+        } else {
+          rhs_y[fixed] <- Ys[o, fixed]
+        }
       }
       # A DMU THAT IS ITS OWN VERTEX IS SOLVED WITHOUT ITS OWN COLUMN (B2).
       # Before 1.2.0 such a DMU kept a slack of 1e-8 to 9e-6 in a few fits
@@ -383,10 +438,13 @@ dea <- function(x, y, data = NULL,
       # fits) the same holds for the 8 that gain it, DMU 108 of seed 12 among
       # them, and none loses it.
       z <- .lp_slack_solve(S, XRs, YRs, rts, rhs_x, rhs_y,
-                           exclude = if (vertex[o]) col[o])
+        exclude = if (vertex[o]) col[o]
+      )
       if (vertex[o] && z$status == 2L) {
-        z <- list(status = 0L, lambda = replace(numeric(nrow(XRs)), col[o], 1),
-                  sx = numeric(p), sy = numeric(q))
+        z <- list(
+          status = 0L, lambda = replace(numeric(nrow(XRs)), col[o], 1),
+          sx = numeric(p), sy = numeric(q)
+        )
       }
       # RETRY ON A FRESH LP. The single object is reused across all n DMUs and
       # only its right-hand side is rewritten -- that is where this package's
@@ -414,10 +472,14 @@ dea <- function(x, y, data = NULL,
       # Stage one's status is kept where stage two succeeded, so a DMU that is
       # infeasible radially still reports 2 rather than being overwritten.
       if (!z$status %in% c(0L, 1L)) st[o] <- z$status
-      sx[o, ] <- z$sx; sy[o, ] <- z$sy
+      sx[o, ] <- z$sx
+      sy[o, ] <- z$sy
       # Stage two's lambda is the one that survives a Pareto-Koopmans
       # projection, so it replaces stage one's where both exist.
-      if (peers && !any(is.na(z$lambda))) { L[o, ] <- 0; L[o, keep] <- z$lambda }
+      if (peers && !any(is.na(z$lambda))) {
+        L[o, ] <- 0
+        L[o, keep] <- z$lambda
+      }
     }
   }
   # The vertex is lambda = e_o, so the weights are snapped with the score:
@@ -431,14 +493,19 @@ dea <- function(x, y, data = NULL,
   # is real is B2's question.
   eff[vertex] <- 1
   suml[vertex] <- 1
-  if (peers) for (o in which(vertex)) {
-    # NA slacks (a stage-two failure) leave stage one's lambda alone; the
-    # test below used to stop dea() with "missing value where TRUE/FALSE
-    # needed" when it met one.
-    if (!is.null(sx) && (anyNA(sx[o, ]) || anyNA(sy[o, ]) ||
-                         any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
-                         any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) next
-    L[o, ] <- 0; L[o, o] <- 1
+  if (peers) {
+    for (o in which(vertex)) {
+      # NA slacks (a stage-two failure) leave stage one's lambda alone; the
+      # test below used to stop dea() with "missing value where TRUE/FALSE
+      # needed" when it met one.
+      if (!is.null(sx) && (anyNA(sx[o, ]) || anyNA(sy[o, ]) ||
+                             any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
+                             any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) {
+        next
+      }
+      L[o, ] <- 0
+      L[o, o] <- 1
+    }
   }
   list(eff = eff, lambda = L, sx = sx, sy = sy, status = st, sum_lambda = suml)
 }
@@ -454,9 +521,9 @@ dea <- function(x, y, data = NULL,
 # has no units.
 .dea_multipliers <- function(Xs, Ys, XRs, YRs, rts, orientation, super,
                              n, nr, p, q, sx, sy, d, xnames, ynames) {
-  M  <- .lp_mult_build(XRs, YRs, rts, orientation)
-  V  <- matrix(NA_real_, n, p)
-  U  <- matrix(NA_real_, n, q)
+  M <- .lp_mult_build(XRs, YRs, rts, orientation)
+  V <- matrix(NA_real_, n, p)
+  U <- matrix(NA_real_, n, q)
   u0 <- rep(NA_real_, n)
   st <- integer(n)
   ef <- sl <- rep(NA_real_, n)
@@ -485,34 +552,43 @@ dea <- function(x, y, data = NULL,
     # returns = 1, seed = 41404), DMU 28) failed here too, with status 5.
     if (!r$status %in% c(0L, 1L, 3L)) {
       M2 <- .lp_mult_build(XRs, YRs, rts, orientation)
-      r  <- .lp_mult_at(M2, Xs, Ys, o, exclude = if (super) o else NULL)
+      r <- .lp_mult_at(M2, Xs, Ys, o, exclude = if (super) o else NULL)
       for (opt in .DEA_CONSTANTS$LP_FALLBACK) {
         if (r$status %in% c(0L, 1L, 3L)) break
         M3 <- .lp_mult_build(XRs, YRs, rts, orientation)
         .lp_control(M3$lp, opt)
-        r  <- .lp_mult_at(M3, Xs, Ys, o, exclude = if (super) o else NULL)
+        r <- .lp_mult_at(M3, Xs, Ys, o, exclude = if (super) o else NULL)
       }
     }
-    V[o, ] <- r$v; U[o, ] <- r$u; u0[o] <- r$u0; st[o] <- r$status
-    ef[o] <- r$eff; sl[o] <- r$sum_lambda
+    V[o, ] <- r$v
+    U[o, ] <- r$u
+    u0[o] <- r$u0
+    st[o] <- r$status
+    ef[o] <- r$eff
+    sl[o] <- r$sum_lambda
   }
   V <- sweep(V, 2L, sx, "/")
   U <- sweep(U, 2L, sy, "/")
   dimnames(V) <- list(d$dmu, xnames)
   dimnames(U) <- list(d$dmu, ynames)
   names(u0) <- d$dmu
-  list(v = V, u = U, u0 = if (M$has0) u0 else NULL, status = st,
-       eff = ef, sum_lambda = sl)
+  list(
+    v = V, u = U, u0 = if (M$has0) u0 else NULL, status = st,
+    eff = ef, sum_lambda = sl
+  )
 }
 
 .dea_fdh <- function(Xs, Ys, XRs, YRs, orientation, super, n, nr, p, q) {
   if (super) {
-    stop("super = TRUE is not implemented for rts = \"fdh\". Andersen-Petersen ",
-         "super-efficiency removes the DMU from its own reference set; under ",
-         "free disposal that leaves a DMU on the boundary of the input space ",
-         "with no dominating peer at all, so the score is undefined rather ",
-         "than merely infeasible for a large share of any sample.",
-         call. = FALSE)
+    stop(
+      "super = TRUE is not implemented for rts = \"fdh\". ",
+      "Andersen-Petersen ",
+      "super-efficiency removes the DMU from its own reference set; under ",
+      "free disposal that leaves a DMU on the boundary of the input space ",
+      "with no dominating peer at all, so the score is undefined rather ",
+      "than merely infeasible for a large share of any sample.",
+      call. = FALSE
+    )
   }
   f <- .fdh_radial(Xs, Ys, XRs, YRs, orientation)
   L <- matrix(0, n, nr)
@@ -525,7 +601,8 @@ dea <- function(x, y, data = NULL,
   projy <- if (orientation == "in") Ys else f$eff * Ys
   sx <- projx - XRs[pk, , drop = FALSE]
   sy <- YRs[pk, , drop = FALSE] - projy
-  sx[!ok, ] <- NA_real_; sy[!ok, ] <- NA_real_
+  sx[!ok, ] <- NA_real_
+  sy[!ok, ] <- NA_real_
   # A DMU with no dominating peer is INFEASIBLE, and must say so. This used to
   # return integer(n) -- status 0, "optimal" -- for every DMU including the
   # failures, so an NA score was indistinguishable from a solved one through
@@ -541,8 +618,10 @@ dea <- function(x, y, data = NULL,
   # Self-referenced fits cannot reach this -- a DMU always dominates itself --
   # so this only fires against an external `xref`/`yref`, which is exactly the
   # case .dea_report_unsolved() already calls expected.
-  list(eff = f$eff, lambda = L, sx = sx, sy = sy,
-       status = ifelse(ok, 0L, 2L), sum_lambda = ifelse(ok, 1, NA_real_))
+  list(
+    eff = f$eff, lambda = L, sx = sx, sy = sy,
+    status = ifelse(ok, 0L, 2L), sum_lambda = ifelse(ok, 1, NA_real_)
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -559,17 +638,23 @@ dea <- function(x, y, data = NULL,
   self <- is.null(xref) && is.null(yref)
   if (xor(is.null(xref), is.null(yref))) {
     stop("`xref` and `yref` must be given together: a reference technology ",
-         "needs both its inputs and its outputs.", call. = FALSE)
+      "needs both its inputs and its outputs.",
+      call. = FALSE
+    )
   }
-  if (self) { XR <- X; YR <- Y } else {
+  if (self) {
+    XR <- X
+    YR <- Y
+  } else {
     if (is.null(dataref)) dataref <- data
     XR <- .dea_matrix(xref, dataref, "xref")
     YR <- .dea_matrix(yref, dataref, "yref")
     if (ncol(XR) != ncol(X) || ncol(YR) != ncol(Y)) {
       stop("`xref` and `yref` have ", ncol(XR), " input(s) and ", ncol(YR),
-           " output(s), but `x` and `y` have ", ncol(X), " and ", ncol(Y),
-           ". Give the reference set the same variables in the same order.",
-           call. = FALSE)
+        " output(s), but `x` and `y` have ", ncol(X), " and ", ncol(Y),
+        ". Give the reference set the same variables in the same order.",
+        call. = FALSE
+      )
     }
     # Columns are matched by name when both sides are named after the same
     # variables, as prices and directions are. They were matched by position
@@ -582,9 +667,11 @@ dea <- function(x, y, data = NULL,
   }
   if (super && !self) {
     stop("super = TRUE removes each DMU from its own reference set, which is ",
-         "only meaningful when the evaluated and reference sets are the same. ",
-         "With an explicit `xref`/`yref` the DMU is already outside the ",
-         "technology it is scored against.", call. = FALSE)
+      "only meaningful when the evaluated and reference sets are the same. ",
+      "With an explicit `xref`/`yref` the DMU is already outside the ",
+      "technology it is scored against.",
+      call. = FALSE
+    )
   }
   # AFFINE DISPLACEMENT (Ali and Seiford 1990). Where the technology is
   # translation invariant in a set of variables -- the variables a radial
@@ -595,8 +682,12 @@ dea <- function(x, y, data = NULL,
   # alike, so that its smallest value is 1, and the sign checks below see
   # the shifted data. The caller keeps the original data for everything it
   # reports; only the programs are solved on the shifted copy.
-  shift_x <- numeric(ncol(X)); shift_y <- numeric(ncol(Y))
-  X0 <- X; Y0 <- Y; XR0 <- XR; YR0 <- YR
+  shift_x <- numeric(ncol(X))
+  shift_y <- numeric(ncol(Y))
+  X0 <- X
+  Y0 <- Y
+  XR0 <- XR
+  YR0 <- YR
   if (length(translate) && nrow(X) && nrow(XR)) {
     sh <- function(A, B) {
       m <- pmin(apply(A, 2L, min), apply(B, 2L, min))
@@ -604,31 +695,39 @@ dea <- function(x, y, data = NULL,
     }
     if ("x" %in% translate && ncol(X) == ncol(XR)) {
       shift_x <- sh(X, XR)
-      X <- sweep(X, 2L, shift_x, "+"); XR <- sweep(XR, 2L, shift_x, "+")
+      X <- sweep(X, 2L, shift_x, "+")
+      XR <- sweep(XR, 2L, shift_x, "+")
     }
     if ("y" %in% translate && ncol(Y) == ncol(YR)) {
       shift_y <- sh(Y, YR)
-      Y <- sweep(Y, 2L, shift_y, "+"); YR <- sweep(YR, 2L, shift_y, "+")
+      Y <- sweep(Y, 2L, shift_y, "+")
+      YR <- sweep(YR, 2L, shift_y, "+")
     }
   }
   if (!allow_negative) {
     # The reference set is `x`/`y` on a self-referenced fit and `xref`/`yref`
     # otherwise; messages name whichever the caller passed.
     .dea_check(XR, YR, require_positive, model,
-               xname = if (self) "x" else "xref",
-               yname = if (self) "y" else "yref")
+      xname = if (self) "x" else "xref",
+      yname = if (self) "y" else "yref"
+    )
     if (!self) .dea_check_eval(X, Y, require_positive, model)
   } else {
     # The sign checks do not apply here, but the shape checks do. They lived
     # only in .dea_check(), so dea_ddf(x[1:9, ], y) with 10 rows of y ran on
     # mismatched rows instead of stopping.
-    .dea_check_rows(XR, YR, if (self) "x" else "xref", if (self) "y" else "yref")
+    .dea_check_rows(
+      XR, YR, if (self) "x" else "xref",
+      if (self) "y" else "yref"
+    )
     if (!self) .dea_check_rows(X, Y, "x", "y")
   }
-  list(X = X, Y = Y, XR = XR, YR = YR, self = self,
-       X0 = X0, Y0 = Y0, XR0 = XR0, YR0 = YR0,
-       shift_x = shift_x, shift_y = shift_y,
-       translated = any(shift_x != 0) || any(shift_y != 0),
-       dmu = .dea_dmu_names(X, Y, "x"),
-       ref = .dea_dmu_names(XR, YR, if (self) NULL else "xref"))
+  list(
+    X = X, Y = Y, XR = XR, YR = YR, self = self,
+    X0 = X0, Y0 = Y0, XR0 = XR0, YR0 = YR0,
+    shift_x = shift_x, shift_y = shift_y,
+    translated = any(shift_x != 0) || any(shift_y != 0),
+    dmu = .dea_dmu_names(X, Y, "x"),
+    ref = .dea_dmu_names(XR, YR, if (self) NULL else "xref")
+  )
 }

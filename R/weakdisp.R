@@ -82,7 +82,6 @@ dea_weak <- function(x, y, bad, data = NULL,
                      rts = c("vrs", "crs"),
                      technology = c("kuosmanen", "fare"),
                      peers = TRUE, scaling = TRUE) {
-
   call <- match.call()
   .dea_check_data_arg(data)
   rts <- .match_arg_ci(rts, c("vrs", "crs"), "rts")
@@ -95,27 +94,39 @@ dea_weak <- function(x, y, bad, data = NULL,
   if (ncol(B) == 1L && identical(colnames(B), "bad1")) colnames(B) <- "bad"
   if (nrow(B) != nrow(X) || nrow(Y) != nrow(X)) {
     stop("`x`, `y` and `bad` describe different numbers of DMUs (", nrow(X),
-         ", ", nrow(Y), ", ", nrow(B), ").", call. = FALSE)
+      ", ", nrow(Y), ", ", nrow(B), ").",
+      call. = FALSE
+    )
   }
   if (any(X < 0) || any(Y < 0) || any(B < 0)) {
     stop("Negative values in `x`, `y` or `bad`. The weak-disposability ",
-         "technology is defined on non-negative quantities.", call. = FALSE)
+      "technology is defined on non-negative quantities.",
+      call. = FALSE
+    )
   }
-  n <- nrow(X); p <- ncol(X); q <- ncol(Y); nb <- ncol(B)
+  n <- nrow(X)
+  p <- ncol(X)
+  q <- ncol(Y)
+  nb <- ncol(B)
   dmu <- .dea_dmu_names(X, Y, "x")
   d <- p + q + nb
   if (n < 3 * d) {
-    warning("Only ", .dea_count(n, "DMU"), " for ", .dea_count(p, "input"), ", ",
-            q, " good and ", nb, " bad output", if (q + nb == 1L) "" else "s",
-            "; with n < 3(p+q+b) = ", 3 * d, " most DMUs are ",
-            "efficient by dimension alone.", call. = FALSE)
+    warning("Only ", .dea_count(n, "DMU"), " for ", .dea_count(p, "input"),
+      ", ",
+      q, " good and ", nb, " bad output", if (q + nb == 1L) "" else "s",
+      "; with n < 3(p+q+b) = ", 3 * d, " most DMUs are ",
+      "efficient by dimension alone.",
+      call. = FALSE
+    )
   }
 
   if (identical(rts, "crs") && identical(technology, "fare")) {
-    message("Under rts = \"crs\" the two formulations are the same program -- ",
-            "with no convexity row, Kuosmanen's second intensity vector only ",
-            "adds slack that free disposal already allows. `technology` is ",
-            "ignored here.")
+    message(
+      "Under rts = \"crs\" the two formulations are the same program -- ",
+      "with no convexity row, Kuosmanen's second intensity vector only ",
+      "adds slack that free disposal already allows. `technology` is ",
+      "ignored here."
+    )
   }
 
   # The unusable-column check goes FIRST. An all-zero bad column also makes
@@ -124,19 +135,23 @@ dea_weak <- function(x, y, bad, data = NULL,
   # same ordering lesson as dea_panel()'s period count before its duplicates.
   if (any(colSums(B) <= 0)) {
     stop("Bad output column(s) ",
-         paste(colnames(B)[colSums(B) <= 0], collapse = ", "),
-         " are zero for every DMU. A bad nobody produces has an equality row ",
-         "that forces beta to 0 for everyone; drop the column.", call. = FALSE)
+      paste(colnames(B)[colSums(B) <= 0], collapse = ", "),
+      " are zero for every DMU. A bad nobody produces has an equality row ",
+      "that forces beta to 0 for everyone; drop the column.",
+      call. = FALSE
+    )
   }
   nj <- .weak_nulljoint(Y, B)
   if (nj$n_clean > 0L) {
     warning(nj$n_clean, " DMU(s) produce positive good output with ZERO ",
-            "bad output (first: ", paste(utils::head(nj$which, 5), collapse = ", "),
-            "). That contradicts null-jointness, which is the assumption the ",
-            "whole technology rests on: it says clean production is already ",
-            "observed, and the frontier will say so too. Null-jointness cannot ",
-            "be imposed by a constraint -- it is a property of the data -- so ",
-            "this is reported rather than fixed. See ?dea_weak.", call. = FALSE)
+      "bad output (first: ", paste(utils::head(nj$which, 5), collapse = ", "),
+      "). That contradicts null-jointness, which is the assumption the ",
+      "whole technology rests on: it says clean production is already ",
+      "observed, and the frontier will say so too. Null-jointness cannot ",
+      "be imposed by a constraint -- it is a property of the data -- so ",
+      "this is reported rather than fixed. See ?dea_weak.",
+      call. = FALSE
+    )
   }
 
   G <- .weak_direction(direction, X, Y, B, n, p, q, nb)
@@ -146,10 +161,14 @@ dea_weak <- function(x, y, bad, data = NULL,
   sx <- if (pos) colMeans(X) else rep(1, p)
   sy <- if (pos) colMeans(Y) else rep(1, q)
   sb <- if (pos) colMeans(B) else rep(1, nb)
-  Xs <- sweep(X, 2L, sx, "/"); Ys <- sweep(Y, 2L, sy, "/"); Bs <- sweep(B, 2L, sb, "/")
-  Gs <- cbind(sweep(G[, seq_len(p), drop = FALSE], 2L, sx, "/"),
-              sweep(G[, p + seq_len(q), drop = FALSE], 2L, sy, "/"),
-              sweep(G[, p + q + seq_len(nb), drop = FALSE], 2L, sb, "/"))
+  Xs <- sweep(X, 2L, sx, "/")
+  Ys <- sweep(Y, 2L, sy, "/")
+  Bs <- sweep(B, 2L, sb, "/")
+  Gs <- cbind(
+    sweep(G[, seq_len(p), drop = FALSE], 2L, sx, "/"),
+    sweep(G[, p + seq_len(q), drop = FALSE], 2L, sy, "/"),
+    sweep(G[, p + q + seq_len(nb), drop = FALSE], 2L, sb, "/")
+  )
 
   two <- identical(technology, "kuosmanen") && identical(rts, "vrs")
   res <- .weak_solve(Xs, Ys, Bs, Gs, rts, two, peers, n, p, q, nb)
@@ -158,12 +177,22 @@ dea_weak <- function(x, y, bad, data = NULL,
   beta[is.finite(beta) & abs(beta) < .DEA_CONSTANTS$TOL_EFF] <- 0
   names(beta) <- dmu
   L <- res$lambda
-  if (!is.null(L)) { L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(L) <- list(dmu, dmu) }
+  if (!is.null(L)) {
+    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    dimnames(L) <- list(dmu, dmu)
+  }
   M <- res$mu
-  if (!is.null(M)) { M[abs(M) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(M) <- list(dmu, dmu) }
+  if (!is.null(M)) {
+    M[abs(M) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    dimnames(M) <- list(dmu, dmu)
+  }
 
   .dea_report_unsolved(res$status, n, TRUE, "dea_weak",
-                       requires = "a combination of reference DMUs matching the bad outputs exactly")
+    requires = paste0(
+      "a combination of reference DMUs matching the bad outputs ",
+      "exactly"
+    )
+  )
 
   structure(list(
     eff = beta, model = "weak", rts = rts, orientation = "none",
@@ -190,47 +219,67 @@ dea_weak <- function(x, y, bad, data = NULL,
 
 .weak_direction <- function(direction, X, Y, B, n, p, q, nb) {
   if (is.character(direction) || missing(direction)) {
-    direction <- .match_arg_ci(direction, c("goods_bads", "all", "bads"),
-                               "direction")
+    direction <- .match_arg_ci(
+      direction, c("goods_bads", "all", "bads"),
+      "direction"
+    )
     G <- switch(direction,
       # The Chung-Fare-Grosskopf default: more good and less bad, together.
       goods_bads = cbind(matrix(0, n, p), Y, B),
       all        = cbind(X, Y, B),
-      bads       = cbind(matrix(0, n, p), matrix(0, n, q), B))
+      bads       = cbind(matrix(0, n, p), matrix(0, n, q), B)
+    )
   } else if (is.matrix(direction) || is.data.frame(direction)) {
     G <- as.matrix(direction)
     if (nrow(G) != n || ncol(G) != p + q + nb) {
       stop("`direction` as a matrix must be ", n, " x ", p + q + nb,
-           " (inputs, then good outputs, then bads); got ", nrow(G), " x ",
-           ncol(G), ".", call. = FALSE)
+        " (inputs, then good outputs, then bads); got ", nrow(G), " x ",
+        ncol(G), ".",
+        call. = FALSE
+      )
     }
     storage.mode(G) <- "double"
   } else if (is.numeric(direction)) {
     if (length(direction) != p + q + nb) {
       stop("`direction` as a vector must have length p + q + b = ", p + q + nb,
-           "; got ", length(direction), ".", call. = FALSE)
+        "; got ", length(direction), ".",
+        call. = FALSE
+      )
     }
     G <- matrix(rep(direction, each = n), n, p + q + nb,
-                dimnames = list(NULL, names(direction)))
+      dimnames = list(NULL, names(direction))
+    )
   } else {
     stop("`direction` must be \"goods_bads\", \"all\", \"bads\", or numeric.",
-         call. = FALSE)
+      call. = FALSE
+    )
   }
-  if (!is.character(direction))
-    G <- .align_by_name(G, c(colnames(X), colnames(Y), colnames(B)),
-                        "direction", "inputs, good outputs and bads")
-  if (any(!is.finite(G))) stop("`direction` contains non-finite values.", call. = FALSE)
+  if (!is.character(direction)) {
+    G <- .align_by_name(
+      G, c(colnames(X), colnames(Y), colnames(B)),
+      "direction", "inputs, good outputs and bads"
+    )
+  }
+  if (any(!is.finite(G))) {
+    stop("`direction` contains non-finite values.",
+      call. = FALSE
+    )
+  }
   if (any(G < 0)) {
     stop("`direction` has negative entries. Every component here is a ",
-         "MAGNITUDE: the signs are already in the program, which raises good ",
-         "output and lowers inputs and bads. A negative entry would reverse ",
-         "one of those silently.", call. = FALSE)
+      "MAGNITUDE: the signs are already in the program, which raises good ",
+      "output and lowers inputs and bads. A negative entry would reverse ",
+      "one of those silently.",
+      call. = FALSE
+    )
   }
   bad_zero <- rowSums(abs(G)) <= 0
   if (any(bad_zero)) {
     stop("`direction` is all zero for DMU(s) ",
-         paste(utils::head(which(bad_zero), 5), collapse = ", "),
-         "; there is no distance to measure along.", call. = FALSE)
+      paste(utils::head(which(bad_zero), 5), collapse = ", "),
+      "; there is no distance to measure along.",
+      call. = FALSE
+    )
   }
   G
 }
@@ -245,8 +294,10 @@ dea_weak <- function(x, y, bad, data = NULL,
 
   build <- function() {
     lp <- lpSolveAPI::make.lp(nrows, ncols)
-    lpSolveAPI::lp.control(lp, sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
-                           verbose = "neutral")
+    lpSolveAPI::lp.control(lp,
+      sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
+      verbose = "neutral"
+    )
     one <- if (vrs) 1 else numeric(0)
     for (j in seq_len(n)) {
       # lambda enters every row: inputs, goods, bads and the convexity row.
@@ -267,7 +318,8 @@ dea_weak <- function(x, y, bad, data = NULL,
       lpSolveAPI::set.constr.type(lp, "=", nrows)
       lpSolveAPI::set.rhs(lp, 1, nrows)
     }
-    obj <- numeric(ncols); obj[1L] <- 1
+    obj <- numeric(ncols)
+    obj[1L] <- 1
     lpSolveAPI::set.objfn(lp, obj)
     # beta is left free: an evaluated point outside the technology has a
     # genuinely negative solution, and clamping it would report that point as
@@ -279,14 +331,17 @@ dea_weak <- function(x, y, bad, data = NULL,
   aim <- function(lp, o) {
     # beta's own column: +g_x on the input rows (they tighten as beta grows),
     # -g_y on the good rows, +g_b on the bad rows.
-    lpSolveAPI::set.column(lp, 1L,
+    lpSolveAPI::set.column(
+      lp, 1L,
       c(1, G[o, seq_len(p)], -G[o, p + seq_len(q)], G[o, p + q + seq_len(nb)]),
-      c(0L, seq_len(p + q + nb)))
+      c(0L, seq_len(p + q + nb))
+    )
     lpSolveAPI::set.rhs(lp, c(X[o, ], Y[o, ], B[o, ]), seq_len(p + q + nb))
   }
 
   lp <- build()
-  beta <- numeric(n); st <- integer(n)
+  beta <- numeric(n)
+  st <- integer(n)
   L <- if (peers) matrix(0, n, n) else NULL
   M <- if (peers && two) matrix(0, n, n) else NULL
 
@@ -295,8 +350,14 @@ dea_weak <- function(x, y, bad, data = NULL,
     # Always self-referenced -- the reference set is the sample -- and
     # lambda = e_o with beta = 0 satisfies every row, the equality on the bads
     # included. So status 2 is never an answer here; see .lp_final().
-    r <- .lp_solve_retry(lp, fresh = function() { l2 <- build(); aim(l2, o); l2 },
-                         final = c(0L, 1L))
+    r <- .lp_solve_retry(lp,
+      fresh = function() {
+        l2 <- build()
+        aim(l2, o)
+        l2
+      },
+      final = c(0L, 1L)
+    )
     st[o] <- r$status
     if (!r$status %in% c(0L, 1L)) {
       beta[o] <- NA_real_
@@ -315,19 +376,41 @@ dea_weak <- function(x, y, bad, data = NULL,
 print.dea_weak <- function(x, ...) {
   cat("--- Weak disposability of undesirable outputs ---\n")
   cat("technology:  ", toupper(x$rts),
-      if (identical(x$rts, "vrs")) paste0(", ", x$technology, " formulation") else "",
-      "\n", sep = "")
+    if (identical(x$rts, "vrs")) {
+      paste0(
+        ", ", x$technology,
+        " formulation"
+      )
+    } else {
+      ""
+    },
+    "\n",
+    sep = ""
+  )
   cat("DMUs: ", x$n, "   inputs: ", x$p, "   good outputs: ", x$q,
-      "   bad outputs: ", x$nbad, "   (", format(round(x$total_time, 3)),
-      " sec)\n", sep = "")
-  cat("bad output(s): ", paste(colnames(x$bad), collapse = ", "), "\n", sep = "")
+    "   bad outputs: ", x$nbad, "   (", format(round(x$total_time, 3)),
+    " sec)\n",
+    sep = ""
+  )
+  cat("bad output(s): ", paste(colnames(x$bad), collapse = ", "), "\n",
+    sep = ""
+  )
   cat("\nbeta: the proportion by which good output could rise and bad output\n",
-      "fall together; 0 is on the frontier and larger is worse\n", sep = "")
+    "fall together; 0 is on the frontier and larger is worse\n",
+    sep = ""
+  )
   print(round(summary(x$eff[is.finite(x$eff)]), 4))
   cat("\non the frontier (beta = 0): ", sum(x$efficient, na.rm = TRUE), " of ",
-      x$n, "\n", sep = "")
+    x$n, "\n",
+    sep = ""
+  )
   cat("null-jointness: ",
-      if (x$null_joint) "holds -- no DMU produces goods without bads"
-      else paste0("VIOLATED by ", x$n_clean, " DMU(s); see ?dea_weak"), "\n", sep = "")
+    if (x$null_joint) {
+      "holds -- no DMU produces goods without bads"
+    } else {
+      paste0("VIOLATED by ", x$n_clean, " DMU(s); see ?dea_weak")
+    }, "\n",
+    sep = ""
+  )
   invisible(x)
 }

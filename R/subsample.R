@@ -81,30 +81,37 @@
 dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
                           m_grid = NULL, B_select = 200L, window = 3L,
                           seed = NULL, ncores = 1L, progress = interactive()) {
-
   call <- match.call()
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea().", call. = FALSE)
   }
   if (!identical(object$model, "radial")) {
-    stop("`object` is a ", object$model, " fit; dea_subsample() is written for ",
-         "the radial estimator, whose convergence rate dea_rate() knows. The ",
-         "non-radial measures have rates of their own and are not covered.",
-         call. = FALSE)
+    stop("`object` is a ", object$model,
+      " fit; dea_subsample() is written for ",
+      "the radial estimator, whose convergence rate dea_rate() knows. The ",
+      "non-radial measures have rates of their own and are not covered.",
+      call. = FALSE
+    )
   }
   .dea_require_plain_radial(object, "dea_subsample")
   if (isTRUE(object$super)) {
     stop("The Andersen-Petersen super-efficiency score is not an estimator of ",
-         "a distance to the true frontier, so there is no sampling ",
-         "distribution here to approximate.", call. = FALSE)
+      "a distance to the true frontier, so there is no sampling ",
+      "distribution here to approximate.",
+      call. = FALSE
+    )
   }
   if (!isTRUE(object$self_ref)) {
     stop("Subsampling resamples the reference set, so it needs a fit whose ",
-         "reference set IS the sample. This fit was scored against an explicit ",
-         "`xref`/`yref`.", call. = FALSE)
+      "reference set IS the sample. This fit was scored against an explicit ",
+      "`xref`/`yref`.",
+      call. = FALSE
+    )
   }
   if (!is.numeric(B) || length(B) != 1L || B < 2) {
-    stop("`B` must be a single number of replications, at least 2.", call. = FALSE)
+    stop("`B` must be a single number of replications, at least 2.",
+      call. = FALSE
+    )
   }
   B <- as.integer(B)
   if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
@@ -113,39 +120,52 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
   eff <- as.numeric(object$eff)
   if (any(!is.finite(eff))) {
     stop(sum(!is.finite(eff)), " of the supplied fit's scores are non-finite; ",
-         "there is nothing to build an interval around for those DMUs.",
-         call. = FALSE)
+      "there is nothing to build an interval around for those DMUs.",
+      call. = FALSE
+    )
   }
 
   t0 <- proc.time()[["elapsed"]]
-  X <- object$x; Y <- object$y
-  n <- object$n; p <- object$p; q <- object$q
-  rts <- object$rts; ori <- object$orientation
+  X <- object$x
+  Y <- object$y
+  n <- object$n
+  p <- object$p
+  q <- object$q
+  rts <- object$rts
+  ori <- object$orientation
   kappa <- -dea_rate(p, q, rts, what = "estimator")
 
   if (!is.null(seed)) {
-    old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
+    old <- .rng_snapshot()
+    on.exit(.rng_restore(old), add = TRUE)
     set.seed(seed)
   }
 
   # Scaling once, outside every loop: a subsample is a subset of the SAME
   # columns, so the column means stay valid and the programs stay conditioned.
   sc <- .dea_scale(X, Y, object$scaling)
-  Xs <- sc$X; Ys <- sc$Y
+  Xs <- sc$X
+  Ys <- sc$Y
 
   # One replication: score every original observation against a subsample of
   # size m drawn WITHOUT replacement. Without replacement is the whole point --
   # with replacement is the n-out-of-n bootstrap this exists to replace.
-  one_rep <- function(mm) function(b) {
-    idx <- sample.int(n, mm, replace = FALSE)
-    XR <- Xs[idx, , drop = FALSE]; YR <- Ys[idx, , drop = FALSE]
-    # FDH has its own estimator. Passed to .dea_radial(), "fdh" fell through
-    # to the convex vrs program, so an FDH fit was subsampled as a vrs one.
-    if (identical(rts, "fdh"))
-      return(.dea_fdh(Xs, Ys, XR, YR, ori, FALSE, n, mm, p, q)$eff)
-    .dea_radial(Xs, Ys, XR, YR,
-                rts, ori, super = FALSE, slack = FALSE, peers = FALSE,
-                n, mm, p, q)$eff
+  one_rep <- function(mm) {
+    function(b) {
+      idx <- sample.int(n, mm, replace = FALSE)
+      XR <- Xs[idx, , drop = FALSE]
+      YR <- Ys[idx, , drop = FALSE]
+      # FDH has its own estimator. Passed to .dea_radial(), "fdh" fell through
+      # to the convex vrs program, so an FDH fit was subsampled as a vrs one.
+      if (identical(rts, "fdh")) {
+        return(.dea_fdh(Xs, Ys, XR, YR, ori, FALSE, n, mm, p, q)$eff)
+      }
+      .dea_radial(Xs, Ys, XR, YR,
+        rts, ori,
+        super = FALSE, slack = FALSE, peers = FALSE,
+        n, mm, p, q
+      )$eff
+    }
   }
   # An interval needs enough valid draws for its quantile to be an order
   # statistic rather than an extrapolation: at alpha = 0.05 the 0.025 quantile
@@ -158,53 +178,71 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
   need <- ceiling(2 / alpha)
   ends <- function(mm, reps, min_valid) {
     M <- do.call(cbind, .dea_replicate(one_rep(mm), reps, ncores, FALSE))
-    Tst <- mm^kappa * (M - eff)                      # n x reps
+    Tst <- mm^kappa * (M - eff) # n x reps
     nv <- rowSums(is.finite(Tst))
-    qq <- function(pr) vapply(seq_len(n), function(i) {
-      if (nv[i] < min_valid) return(NA_real_)
-      stats::quantile(Tst[i, ], probs = pr, na.rm = TRUE, names = FALSE)
-    }, numeric(1))
-    list(lo = eff - n^(-kappa) * qq(1 - alpha / 2),
-         hi = eff - n^(-kappa) * qq(alpha / 2),
-         mean_T = ifelse(nv >= min_valid, rowMeans(Tst, na.rm = TRUE), NA_real_),
-         n_valid = nv, boot = M)
+    qq <- function(pr) {
+      vapply(seq_len(n), function(i) {
+        if (nv[i] < min_valid) {
+          return(NA_real_)
+        }
+        stats::quantile(Tst[i, ], probs = pr, na.rm = TRUE, names = FALSE)
+      }, numeric(1))
+    }
+    list(
+      lo = eff - n^(-kappa) * qq(1 - alpha / 2),
+      hi = eff - n^(-kappa) * qq(alpha / 2),
+      mean_T = ifelse(nv >= min_valid, rowMeans(Tst, na.rm = TRUE), NA_real_),
+      n_valid = nv, boot = M
+    )
   }
 
-  grid <- NULL; vol <- NULL; path <- NULL
+  grid <- NULL
+  vol <- NULL
+  path <- NULL
   if (is.null(m)) {
     grid <- .sub_grid(m_grid, n)
     if (progress) cat("  selecting m over", length(grid), "candidates\n")
     path <- matrix(NA_real_, length(grid), 2L,
-                   dimnames = list(as.character(grid), c("lower", "upper")))
+      dimnames = list(as.character(grid), c("lower", "upper"))
+    )
     floor_sel <- max(5L, ceiling(0.1 * as.integer(B_select)))
     for (i in seq_along(grid)) {
       e <- ends(grid[i], as.integer(B_select), floor_sel)
       path[i, ] <- c(mean(e$lo, na.rm = TRUE), mean(e$hi, na.rm = TRUE))
-      if (progress) { cat("\r   m =", grid[i], "   "); utils::flush.console() }
+      if (progress) {
+        cat("\r   m =", grid[i], "   ")
+        utils::flush.console()
+      }
     }
     if (progress) cat("\r", strrep(" ", 30), "\r", sep = "")
     vol <- .sub_volatility(path, window)
     el <- .sub_eligible(length(grid), window)
     if (el$window < as.integer(window)) {
       warning("The grid of ", length(grid), " candidates is too short for a ",
-              "window of ", window, "; the volatility rule used a window of ",
-              el$window, " instead. A narrower window is a weaker rule -- pass ",
-              "a longer `m_grid`, or `m` directly.", call. = FALSE)
+        "window of ", window, "; the volatility rule used a window of ",
+        el$window, " instead. A narrower window is a weaker rule -- pass ",
+        "a longer `m_grid`, or `m` directly.",
+        call. = FALSE
+      )
     }
     # A candidate whose own endpoints could not be computed at all cannot be
     # chosen, and neither can one whose window straddles such a gap.
     eligible <- el$idx[is.finite(vol[el$idx])]
     if (!length(eligible)) {
       stop("No candidate m produced a usable interval: at every m on the grid ",
-           "too many DMUs fell outside the subsample's hull for the endpoints ",
-           "to be computed. Raise `B_select`, give a coarser `m_grid` with ",
-           "larger values, or pass `m` directly.", call. = FALSE)
+        "too many DMUs fell outside the subsample's hull for the endpoints ",
+        "to be computed. Raise `B_select`, give a coarser `m_grid` with ",
+        "larger values, or pass `m` directly.",
+        call. = FALSE
+      )
     }
     m <- grid[eligible[which.min(vol[eligible])]]
     window_used <- el$window
   } else {
     if (!is.numeric(m) || length(m) != 1L || m < 2 || m >= n) {
-      stop("`m` must be a single number with 2 <= m < n = ", n, ".", call. = FALSE)
+      stop("`m` must be a single number with 2 <= m < n = ", n, ".",
+        call. = FALSE
+      )
     }
     m <- as.integer(m)
     window_used <- NA_integer_
@@ -213,22 +251,26 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
   fin <- ends(m, B, need)
   bc <- eff - n^(-kappa) * fin$mean_T
 
-  tab <- data.frame(dmu = object$dmu, eff = eff,
-                    bias_corrected = as.numeric(bc),
-                    ci_lower = as.numeric(fin$lo),
-                    ci_upper = as.numeric(fin$hi),
-                    n_valid = as.integer(fin$n_valid),
-                    row.names = NULL, stringsAsFactors = FALSE)
+  tab <- data.frame(
+    dmu = object$dmu, eff = eff,
+    bias_corrected = as.numeric(bc),
+    ci_lower = as.numeric(fin$lo),
+    ci_upper = as.numeric(fin$hi),
+    n_valid = as.integer(fin$n_valid),
+    row.names = NULL, stringsAsFactors = FALSE
+  )
   if (any(fin$n_valid < need)) {
     bad <- which(fin$n_valid < need)
     warning(length(bad), " of ", n, " DMU(s) have fewer than ", need,
-            " usable replications and are reported as NA (fewest: ",
-            min(fin$n_valid), " of ", B, "). Scoring a point against a ",
-            "SUBSAMPLE can be infeasible -- it may lie outside the smaller ",
-            "hull -- and that falls hardest on the DMUs the fit calls ",
-            "efficient, which lose 20-60% of their draws on ordinary designs. ",
-            "A larger `m` reduces it, at the cost of the asymptotics the ",
-            "method exists for. See ?dea_subsample.", call. = FALSE)
+      " usable replications and are reported as NA (fewest: ",
+      min(fin$n_valid), " of ", B, "). Scoring a point against a ",
+      "SUBSAMPLE can be infeasible -- it may lie outside the smaller ",
+      "hull -- and that falls hardest on the DMUs the fit calls ",
+      "efficient, which lose 20-60% of their draws on ordinary designs. ",
+      "A larger `m` reduces it, at the cost of the asymptotics the ",
+      "method exists for. See ?dea_subsample.",
+      call. = FALSE
+    )
   }
 
   structure(list(
@@ -253,21 +295,28 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
     }
     if (length(g) < 3L) {
       stop("`m_grid` needs at least 3 candidates for the volatility rule to ",
-           "mean anything; got ", length(g), ".", call. = FALSE)
+        "mean anything; got ", length(g), ".",
+        call. = FALSE
+      )
     }
     return(g)
   }
-  lo <- max(5, ceiling(n^0.4)); hi <- max(lo + 2, floor(n^0.9))
+  lo <- max(5, ceiling(n^0.4))
+  hi <- max(lo + 2, floor(n^0.9))
   hi <- min(hi, n - 1L)
   if (hi <= lo) {
     stop("n = ", n, " is too small to choose m by the volatility rule; pass ",
-         "`m` directly.", call. = FALSE)
+      "`m` directly.",
+      call. = FALSE
+    )
   }
   g <- unique(round(exp(seq(log(lo), log(hi), length.out = 12L))))
   g <- g[g >= 2L & g < n]
   if (length(g) < 3L) {
     stop("n = ", n, " leaves fewer than 3 usable candidates for m; pass `m` ",
-         "directly.", call. = FALSE)
+      "directly.",
+      call. = FALSE
+    )
   }
   as.integer(g)
 }
@@ -290,7 +339,9 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
   w <- max(1L, as.integer(window))
   vapply(seq_len(k), function(i) {
     j <- seq(max(1L, i - w), min(k, i + w))
-    if (length(j) < 2L) return(NA_real_)
+    if (length(j) < 2L) {
+      return(NA_real_)
+    }
     sum(apply(path[j, , drop = FALSE], 2L, stats::sd))
   }, numeric(1))
 }
@@ -302,7 +353,9 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
 .sub_eligible <- function(k, window) {
   for (w in seq(as.integer(window), 1L)) {
     e <- seq_len(k)[seq_len(k) > w & seq_len(k) <= k - w]
-    if (length(e)) return(list(idx = e, window = w))
+    if (length(e)) {
+      return(list(idx = e, window = w))
+    }
   }
   list(idx = seq_len(k), window = 0L)
 }
@@ -310,31 +363,49 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
 print.dea_subsample <- function(x, ...) {
   cat("--- Subsampling intervals (m out of n) ---\n")
   cat("model: radial, ", x$rts, ", ",
-      if (x$orientation == "in") "input" else "output", " orientation\n", sep = "")
+    if (x$orientation == "in") "input" else "output", " orientation\n",
+    sep = ""
+  )
   cat("n = ", x$n, "   m = ", x$m,
-      if (is.null(x$m_grid)) "  (supplied)" else "  (minimum volatility)",
-      "   kappa = ", format(x$kappa, digits = 4), "\n", sep = "")
+    if (is.null(x$m_grid)) "  (supplied)" else "  (minimum volatility)",
+    "   kappa = ", format(x$kappa, digits = 4), "\n",
+    sep = ""
+  )
   cat("B = ", x$B, if (!is.null(x$m_grid)) paste0("   B_select = ", x$B_select),
-      "   ", format(round(x$total_time, 2)), " sec\n", sep = "")
+    "   ", format(round(x$total_time, 2)), " sec\n",
+    sep = ""
+  )
   if (!is.null(x$m_grid)) {
     cat("\nm chosen from: ", paste(x$m_grid, collapse = " "), "\n", sep = "")
   }
   tb <- x$table
   cat("\nmean interval width: ",
-      format(mean(tb$ci_upper - tb$ci_lower, na.rm = TRUE), digits = 4),
-      "   mean correction: ",
-      format(mean(tb$bias_corrected - tb$eff, na.rm = TRUE), digits = 4),
-      "\n", sep = "")
+    format(mean(tb$ci_upper - tb$ci_lower, na.rm = TRUE), digits = 4),
+    "   mean correction: ",
+    format(mean(tb$bias_corrected - tb$eff, na.rm = TRUE), digits = 4),
+    "\n",
+    sep = ""
+  )
   cat("usable replications: median ", stats::median(tb$n_valid), " of ", x$B,
-      ", fewest ", min(tb$n_valid),
-      if (anyNA(tb$ci_lower)) paste0("   (", sum(is.na(tb$ci_lower)),
-                                     " DMU(s) have too few: NA)") else "",
-      "\n", sep = "")
+    ", fewest ", min(tb$n_valid),
+    if (anyNA(tb$ci_lower)) {
+      paste0(
+        "   (", sum(is.na(tb$ci_lower)),
+        " DMU(s) have too few: NA)"
+      )
+    } else {
+      ""
+    },
+    "\n",
+    sep = ""
+  )
   cat("\nfirst rows\n")
-  print(utils::head(data.frame(dmu = tb$dmu, eff = round(tb$eff, 4),
-                               bias_corr = round(tb$bias_corrected, 4),
-                               lower = round(tb$ci_lower, 4),
-                               upper = round(tb$ci_upper, 4)), 10))
+  print(utils::head(data.frame(
+    dmu = tb$dmu, eff = round(tb$eff, 4),
+    bias_corr = round(tb$bias_corrected, 4),
+    lower = round(tb$ci_lower, 4),
+    upper = round(tb$ci_upper, 4)
+  ), 10))
   invisible(x)
 }
 
@@ -342,17 +413,31 @@ summary.dea_subsample <- function(object, ...) {
   print(object)
   if (!is.null(object$volatility)) {
     cat("\nthe m selection, as a path over the grid\n")
-    print(data.frame(m = object$m_grid,
-                     mean_lower = round(object$endpoint_path[, 1], 4),
-                     mean_upper = round(object$endpoint_path[, 2], 4),
-                     volatility = signif(object$volatility, 3),
-                     eligible = object$m_grid %in% object$eligible,
-                     chosen = object$m_grid == object$m, row.names = NULL))
-    cat("\nA flat stretch is where the asymptotics have bitten; the rule takes\n",
-        "the middle of the flattest one. Only candidates with a full window are\n",
-        "eligible -- a clipped window has fewer neighbours and so a smaller\n",
-        "standard deviation for no reason to do with stability. Inspect the path\n",
-        "rather than trusting the choice.\n", sep = "")
+    print(data.frame(
+      m = object$m_grid,
+      mean_lower = round(object$endpoint_path[, 1], 4),
+      mean_upper = round(object$endpoint_path[, 2], 4),
+      volatility = signif(object$volatility, 3),
+      eligible = object$m_grid %in% object$eligible,
+      chosen = object$m_grid == object$m, row.names = NULL
+    ))
+    cat(
+      paste0(
+        "\nA flat stretch is where the asymptotics have bitten; the rule ",
+        "takes\n"
+      ),
+      paste0(
+        "the middle of the flattest one. Only candidates with a full ",
+        "window are\n"
+      ),
+      "eligible -- a clipped window has fewer neighbours and so a smaller\n",
+      paste0(
+        "standard deviation for no reason to do with stability. Inspect the ",
+        "path\n"
+      ),
+      "rather than trusting the choice.\n",
+      sep = ""
+    )
   }
   invisible(object)
 }
@@ -361,7 +446,17 @@ summary.dea_subsample <- function(object, ...) {
 # segment, the corrected and raw scores on it.
 plot.dea_subsample <- function(x, sort = TRUE, ...) {
   .dea_plot_intervals(x$table, sort, x$alpha,
-                      xlab = if (x$orientation == "in") "efficiency (theta)" else "efficiency (phi)",
-                      main = paste0("Subsampling, m = ", x$m, " of n = ", x$n,
-                                    ", B = ", x$B), ...)
+    xlab = if (x$orientation == "in") {
+      "efficiency (theta)"
+    } else {
+      paste0(
+        "efficiency ",
+        "(phi)"
+      )
+    },
+    main = paste0(
+      "Subsampling, m = ", x$m, " of n = ", x$n,
+      ", B = ", x$B
+    ), ...
+  )
 }

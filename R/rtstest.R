@@ -178,13 +178,13 @@
 # MEASURED AT p = 2, q = 1, IT REPAIRS ONE STATISTIC AND NOT THE OTHER, which
 # first kept it from being the default -- until the size measurements in more
 # dimensions (below and at the top) made it the default after all.
-# horserace/rts_subsample_experiment.R, both methods on the same
-# datasets, 200 replications: the ratio of means gains 0.245, 0.590 and 0.445
-# in power (t = 8.0, 16.6, 12.6) and ends level with the mean of ratios. The mean
-# of ratios gains 0.080 at n = 60, r = 0.8, nothing at r = 0.6, and LOSES 0.060
-# at n = 200, r = 0.8 (t = -3.3), with size falling to 0.000 at n = 200. At
-# p = 2, q = 1 the bootstrap's mean of ratios is the better test; beyond it,
-# it is not a valid one.
+# horserace/rts_subsample_experiment.R, both methods on the same datasets, 200
+# replications: the ratio of means gains 0.245, 0.590 and 0.445 in power (t =
+# 8.0, 16.6, 12.6) and ends level with the mean of ratios. The mean of ratios
+# gains 0.080 at n = 60, r = 0.8, nothing at r = 0.6, and LOSES 0.060 at n =
+# 200, r = 0.8 (t = -3.3), with size falling to 0.000 at n = 200. At p = 2, q =
+# 1 the bootstrap's mean of ratios is the better test; beyond it, it is not a
+# valid one.
 #
 # WHY IT IS CONSERVATIVE: THE RATE, NOT m (2026-11-04).  With m fixed across
 # the grid at n = 200 (horserace/rts_subsample_m_experiment.R) the size is
@@ -218,7 +218,6 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
                          m = NULL, m_grid = NULL, B_select = 200L, window = 3L,
                          seed = NULL, ncores = 1L, progress = interactive(),
                          scaling = TRUE) {
-
   call <- match.call()
   .dea_check_data_arg(data)
   h0 <- .match_arg_ci(h0, c("crs", "nirs", "ndrs"), "h0")
@@ -233,22 +232,27 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   method <- .match_arg_ci(method, c("subsample", "bootstrap"), "method")
   if (!is.numeric(B) || length(B) != 1L || B < 2) {
     stop("`B` must be a single number of bootstrap replications, at least 2.",
-         call. = FALSE)
+      call. = FALSE
+    )
   }
   B <- as.integer(B)
   if (!is.null(m) && !identical(method, "subsample")) {
     stop("`m` is the subsample size and applies only to method = ",
-         "\"subsample\".", call. = FALSE)
+      "\"subsample\".",
+      call. = FALSE
+    )
   }
   if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
     stop("`alpha` must be in (0, 1).", call. = FALSE)
   }
   if (B < 200) {
     warning("B = ", B, " gives a p-value resolution of 1/(B+1) = ",
-            format(1 / (B + 1), digits = 3), ", so the smallest value this ",
-            "test can report is ", format(1 / (B + 1), digits = 3),
-            ". Simar and Wilson use B = 1000 or more for a test; the ",
-            "B = 2000 default is theirs.", call. = FALSE)
+      format(1 / (B + 1), digits = 3), ", so the smallest value this ",
+      "test can report is ", format(1 / (B + 1), digits = 3),
+      ". Simar and Wilson use B = 1000 or more for a test; the ",
+      "B = 2000 default is theirs.",
+      call. = FALSE
+    )
   }
 
   t0 <- proc.time()[["elapsed"]]
@@ -256,19 +260,26 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   Y <- .dea_matrix(y, data, "y")
   .dea_check(X, Y)
   dmu <- .dea_dmu_names(X, Y, "x")
-  n <- nrow(X); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  p <- ncol(X)
+  q <- ncol(Y)
   if (!is.null(m) && (!is.numeric(m) || length(m) != 1L || !is.finite(m) ||
-                      m < 3 || m >= n)) {
-    stop("`m` must be a single number with 3 <= m < n = ", n, ".", call. = FALSE)
+                        m < 3 || m >= n)) {
+    stop("`m` must be a single number with 3 <= m < n = ", n, ".",
+      call. = FALSE
+    )
   }
   sc <- .dea_scale(X, Y, scaling)
-  Xs <- sc$X; Ys <- sc$Y
+  Xs <- sc$X
+  Ys <- sc$Y
 
   # Both technologies, over the same reference set. peers and slacks are not
   # wanted B times over, so they are off.
   fit <- function(XR, YR, rts) {
-    e <- .dea_radial(Xs, Ys, XR, YR, rts, orientation, super = FALSE,
-                     slack = FALSE, peers = FALSE, n, nrow(XR), p, q)$eff
+    e <- .dea_radial(Xs, Ys, XR, YR, rts, orientation,
+      super = FALSE,
+      slack = FALSE, peers = FALSE, n, nrow(XR), p, q
+    )$eff
     e[is.finite(e) & abs(e - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
     e
   }
@@ -277,9 +288,11 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   ev <- fit(Xs, Ys, "vrs")
   if (any(!is.finite(e0)) || any(!is.finite(ev))) {
     stop(sum(!is.finite(e0) | !is.finite(ev)), " DMU(s) have a non-finite ",
-         "score under ", h0, " or vrs, so the statistic is not defined. A ",
-         "self-referenced radial fit should not produce these; inspect ",
-         "dea(x, y, rts = \"", h0, "\")$status.", call. = FALSE)
+      "score under ", h0, " or vrs, so the statistic is not defined. A ",
+      "self-referenced radial fit should not produce these; inspect ",
+      "dea(x, y, rts = \"", h0, "\")$status.",
+      call. = FALSE
+    )
   }
 
   stat <- .rtst_stat(e0, ev, orientation)
@@ -291,26 +304,37 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   reach <- .rtst_reachable(e0, Xs, Ys, orientation)
   if (mean(!reach) > 0.25) {
     warning(sum(!reach), " of ", n, " DMUs (",
-            round(100 * mean(!reach)), "%) have an H0 projection that the vrs ",
-            "program provably cannot reach: it would need ",
-            if (orientation == "in") "an input below the smallest observed value"
-            else "an output above the largest observed value",
-            " in at least one dimension, which no convex combination of the ",
-            "sample supplies. For those DMUs the two scores differ for a ",
-            "reason unrelated to returns to scale, and the statistic is a ",
-            "mixture of a consistent comparison and a constant. Check whether ",
-            "the share shrinks with n -- if it does not, this orientation ",
-            "cannot test this hypothesis on this support. See ?dea_rts_test.",
-            call. = FALSE)
+      round(100 * mean(!reach)), "%) have an H0 projection that the vrs ",
+      "program provably cannot reach: it would need ",
+      if (orientation == "in") {
+        "an input below the smallest observed value"
+      } else {
+        "an output above the largest observed value"
+      },
+      " in at least one dimension, which no convex combination of the ",
+      "sample supplies. For those DMUs the two scores differ for a ",
+      "reason unrelated to returns to scale, and the statistic is a ",
+      "mixture of a consistent comparison and a constant. Check whether ",
+      "the share shrinks with n -- if it does not, this orientation ",
+      "cannot test this hypothesis on this support. See ?dea_rts_test.",
+      call. = FALSE
+    )
   }
 
   if (!is.null(seed)) {
-    old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
+    old <- .rng_snapshot()
+    on.exit(.rng_restore(old), add = TRUE)
     set.seed(seed)
   }
 
-  h <- NA_real_; kappa <- NA_real_; m_used <- NA_integer_
-  grid <- NULL; vol <- NULL; crit_path <- NULL; boot_tau <- NULL; tau_obs <- NULL
+  h <- NA_real_
+  kappa <- NA_real_
+  m_used <- NA_integer_
+  grid <- NULL
+  vol <- NULL
+  crit_path <- NULL
+  boot_tau <- NULL
+  tau_obs <- NULL
 
   if (identical(method, "bootstrap")) {
     # Reflect the RESTRICTED scores about 1: they are the consistent estimator
@@ -321,9 +345,15 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
     one_rep <- function(b) {
       beta <- sample(refl, n, replace = TRUE)
-      mb   <- mean(beta)
-      tw   <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
-      st <- if (orientation == "in") ifelse(tw > 1, 2 - tw, tw) else ifelse(tw < 1, 2 - tw, tw)
+      mb <- mean(beta)
+      tw <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
+      st <- if (orientation == "in") {
+        ifelse(tw > 1, 2 - tw,
+          tw
+        )
+      } else {
+        ifelse(tw < 1, 2 - tw, tw)
+      }
       # As in dea_boot(): an input-oriented draw at or above 2 folds to
       # theta <= 0, which is not an efficiency. Clamped to 1e-12, it put a
       # pseudo-DMU at about 1e12 times its inputs, whose crs/vrs ratio then
@@ -338,11 +368,20 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
           bad <- bad[st[bad] <= 0]
         }
       }
-      st <- if (orientation == "in") pmin(pmax(st, .DEA_CONSTANTS$MIN_POS), 1) else pmax(st, 1)
-      if (orientation == "in") {
-        Xb <- Xs * (e0 / st); Yb <- Ys
+      st <- if (orientation == "in") {
+        pmin(
+          pmax(st, .DEA_CONSTANTS$MIN_POS),
+          1
+        )
       } else {
-        Xb <- Xs; Yb <- Ys * (e0 / st)
+        pmax(st, 1)
+      }
+      if (orientation == "in") {
+        Xb <- Xs * (e0 / st)
+        Yb <- Ys
+      } else {
+        Xb <- Xs
+        Yb <- Ys * (e0 / st)
       }
       a <- fit(Xb, Yb, h0)
       v <- fit(Xb, Yb, "vrs")
@@ -350,18 +389,24 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
     }
 
     reps <- .dea_replicate(one_rep, B, ncores, progress)
-    M <- do.call(cbind, reps)                     # (2 + n) x B
-    boot_stat  <- t(M[1:2, , drop = FALSE])       # B x 2
+    M <- do.call(cbind, reps) # (2 + n) x B
+    boot_stat <- t(M[1:2, , drop = FALSE]) # B x 2
     colnames(boot_stat) <- c("ratio_of_means", "mean_of_ratios")
-    boot_ratio <- M[-(1:2), , drop = FALSE]       # n x B
+    boot_ratio <- M[-(1:2), , drop = FALSE] # n x B
     rownames(boot_ratio) <- dmu
 
     # One-sided, lower tail, with the observed value counted as a draw.
-    pv_lo <- function(bv, obs) (sum(bv <= obs, na.rm = TRUE) + 1) / (sum(is.finite(bv)) + 1)
-    p_global <- c(ratio_of_means = pv_lo(boot_stat[, 1], stat[["ratio_of_means"]]),
-                  mean_of_ratios = pv_lo(boot_stat[, 2], stat[["mean_of_ratios"]]))
-    p_dmu <- vapply(seq_len(n), function(i) pv_lo(boot_ratio[i, ], ratio_obs[i]),
-                    numeric(1))
+    pv_lo <- function(bv, obs) {
+      (sum(bv <= obs, na.rm = TRUE) + 1) / (sum(is.finite(bv)) + 1)
+    }
+    p_global <- c(
+      ratio_of_means = pv_lo(boot_stat[, 1], stat[["ratio_of_means"]]),
+      mean_of_ratios = pv_lo(boot_stat[, 2], stat[["mean_of_ratios"]])
+    )
+    p_dmu <- vapply(
+      seq_len(n), function(i) pv_lo(boot_ratio[i, ], ratio_obs[i]),
+      numeric(1)
+    )
   } else {
     kappa <- -dea_rate(p, q, "vrs", what = "estimator")
     tau_obs <- n^kappa * (1 - stat)
@@ -371,16 +416,21 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
     # the same functional of a smaller sample, which means the subsample is both
     # the evaluated and the reference set -- not the original points against a
     # smaller technology, which is what the interval version does.
-    sub_rep <- function(mm) function(b) {
-      idx <- sample.int(n, mm, replace = FALSE)
-      Xa <- Xs[idx, , drop = FALSE]; Ya <- Ys[idx, , drop = FALSE]
-      f2 <- function(rts) {
-        e <- .dea_radial(Xa, Ya, Xa, Ya, rts, orientation, super = FALSE,
-                         slack = FALSE, peers = FALSE, mm, mm, p, q)$eff
-        e[is.finite(e) & abs(e - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
-        e
+    sub_rep <- function(mm) {
+      function(b) {
+        idx <- sample.int(n, mm, replace = FALSE)
+        Xa <- Xs[idx, , drop = FALSE]
+        Ya <- Ys[idx, , drop = FALSE]
+        f2 <- function(rts) {
+          e <- .dea_radial(Xa, Ya, Xa, Ya, rts, orientation,
+            super = FALSE,
+            slack = FALSE, peers = FALSE, mm, mm, p, q
+          )$eff
+          e[is.finite(e) & abs(e - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
+          e
+        }
+        .rtst_stat(f2(h0), f2("vrs"), orientation)
       }
-      .rtst_stat(f2(h0), f2("vrs"), orientation)
     }
     sub_draw <- function(mm, reps) {
       S <- t(do.call(cbind, .dea_replicate(sub_rep(mm), reps, ncores, FALSE)))
@@ -390,32 +440,43 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
     if (is.null(m)) {
       grid <- tryCatch(.sub_grid(m_grid, n), error = function(e) {
-        stop(conditionMessage(e), " Or use method = \"bootstrap\", which needs ",
-             "no subsample.", call. = FALSE)
+        stop(conditionMessage(e),
+          " Or use method = \"bootstrap\", which needs ",
+          "no subsample.",
+          call. = FALSE
+        )
       })
       if (progress) cat("  selecting m over", length(grid), "candidates\n")
       # The volatility rule applied to the CRITICAL VALUE -- the quantity the
       # test's verdict actually depends on -- rather than to an interval end.
       crit_path <- matrix(NA_real_, length(grid), 2L,
-                          dimnames = list(as.character(grid),
-                                          c("ratio_of_means", "mean_of_ratios")))
+        dimnames = list(
+          as.character(grid),
+          c("ratio_of_means", "mean_of_ratios")
+        )
+      )
       for (i in seq_along(grid)) {
         d2 <- sub_draw(grid[i], as.integer(B_select))
-        crit_path[i, ] <- apply(d2$tau, 2L, stats::quantile, probs = 1 - alpha,
-                                na.rm = TRUE, names = FALSE)
+        crit_path[i, ] <- apply(d2$tau, 2L, stats::quantile,
+          probs = 1 - alpha,
+          na.rm = TRUE, names = FALSE
+        )
       }
       vol <- .sub_volatility(crit_path, window)
       el <- .sub_eligible(length(grid), window)
       if (el$window < as.integer(window)) {
         warning("The grid of ", length(grid), " candidates is too short for a ",
-                "window of ", window, "; the volatility rule used a window of ",
-                el$window, " instead.", call. = FALSE)
+          "window of ", window, "; the volatility rule used a window of ",
+          el$window, " instead.",
+          call. = FALSE
+        )
       }
       elig <- el$idx[is.finite(vol[el$idx])]
       if (!length(elig)) {
         stop("No candidate m produced a usable critical value. Raise ",
-             "`B_select`, give a coarser `m_grid`, or pass `m` directly.",
-             call. = FALSE)
+          "`B_select`, give a coarser `m_grid`, or pass `m` directly.",
+          call. = FALSE
+        )
       }
       m_used <- grid[elig[which.min(vol[elig])]]
     } else {
@@ -426,23 +487,32 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
     boot_stat <- fin$S
     boot_tau <- fin$tau
     # Upper tail: the test rejects for LARGE tau, which is small S.
-    pv_hi <- function(tv, obs) (sum(tv >= obs, na.rm = TRUE) + 1) / (sum(is.finite(tv)) + 1)
-    p_global <- c(ratio_of_means = pv_hi(boot_tau[, 1], tau_obs[["ratio_of_means"]]),
-                  mean_of_ratios = pv_hi(boot_tau[, 2], tau_obs[["mean_of_ratios"]]))
+    pv_hi <- function(tv, obs) {
+      (sum(tv >= obs, na.rm = TRUE) + 1) / (sum(is.finite(tv)) + 1)
+    }
+    p_global <- c(
+      ratio_of_means = pv_hi(boot_tau[, 1], tau_obs[["ratio_of_means"]]),
+      mean_of_ratios = pv_hi(boot_tau[, 2], tau_obs[["mean_of_ratios"]])
+    )
     # No per-DMU analogue: a DMU appears in only m/n of the subsamples.
     boot_ratio <- matrix(NA_real_, n, B, dimnames = list(dmu, NULL))
     p_dmu <- rep(NA_real_, n)
   }
   alpha_ind <- 1 - (1 - alpha)^(1 / n)
 
-  tab <- data.frame(dmu = dmu,
-                    h0 = as.numeric(e0), vrs = as.numeric(ev),
-                    scale_eff = as.numeric(ratio_obs),
-                    p_value = p_dmu,
-                    scale_efficient = if (identical(method, "subsample")) NA
-                                      else p_dmu > alpha_ind,
-                    reachable = reach,
-                    row.names = NULL, stringsAsFactors = FALSE)
+  tab <- data.frame(
+    dmu = dmu,
+    h0 = as.numeric(e0), vrs = as.numeric(ev),
+    scale_eff = as.numeric(ratio_obs),
+    p_value = p_dmu,
+    scale_efficient = if (identical(method, "subsample")) {
+      NA
+    } else {
+      p_dmu > alpha_ind
+    },
+    reachable = reach,
+    row.names = NULL, stringsAsFactors = FALSE
+  )
   names(tab)[2] <- h0
 
   structure(list(
@@ -453,8 +523,13 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
     critical_path = crit_path, volatility = vol,
     boot_tau = boot_tau, tau = tau_obs,
     B = B, alpha = alpha, alpha_individual = alpha_ind,
-    bw = h, bw_rule = if (identical(method, "subsample")) NA_character_
-                      else if (is.numeric(bw)) "user" else bw[1],
+    bw = h, bw_rule = if (identical(method, "subsample")) {
+      NA_character_
+    } else if (is.numeric(bw)) {
+      "user"
+    } else {
+      bw[1]
+    },
     eff_h0 = e0, eff_vrs = ev, reachable = reach,
     n = n, p = p, q = q, dmu = dmu,
     total_time = proc.time()[["elapsed"]] - t0, call = call
@@ -463,12 +538,18 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
 # The common (0, 1] score: theta input-oriented, 1/phi output-oriented. See
 # the note at the top on why the statistic is written on this scale.
-.rtst_score <- function(e, orientation) if (identical(orientation, "out")) 1 / e else e
+.rtst_score <- function(
+  e, orientation) {
+  if (identical(orientation, "out")) 1 / e else e
+}
 
 .rtst_stat <- function(e0, ev, orientation) {
-  s0 <- .rtst_score(e0, orientation); sv <- .rtst_score(ev, orientation)
-  c(ratio_of_means = mean(s0, na.rm = TRUE) / mean(sv, na.rm = TRUE),
-    mean_of_ratios = mean(s0 / sv, na.rm = TRUE))
+  s0 <- .rtst_score(e0, orientation)
+  sv <- .rtst_score(ev, orientation)
+  c(
+    ratio_of_means = mean(s0, na.rm = TRUE) / mean(sv, na.rm = TRUE),
+    mean_of_ratios = mean(s0 / sv, na.rm = TRUE)
+  )
 }
 
 # The per-DMU ratio. Identical under either scale convention -- the phi's
@@ -493,37 +574,58 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 print.dea_rts_test <- function(x, ...) {
   sub <- identical(x$method, "subsample")
   cat("--- Simar-Wilson test of returns to scale ---\n")
-  cat("H0: the technology is ", toupper(x$h0), "    H1: ", toupper(x$alternative),
-      "    (", if (x$orientation == "in") "input" else "output",
-      " orientation)\n", sep = "")
+  cat("H0: the technology is ", toupper(x$h0), "    H1: ",
+    toupper(x$alternative),
+    "    (", if (x$orientation == "in") "input" else "output",
+    " orientation)\n",
+    sep = ""
+  )
   if (sub) {
     cat("null distribution: m out of n subsampling   m = ", x$m,
-        if (is.null(x$m_grid)) " (supplied)" else " (minimum volatility)",
-        "   kappa = ", format(x$kappa, digits = 4), "\n", sep = "")
+      if (is.null(x$m_grid)) " (supplied)" else " (minimum volatility)",
+      "   kappa = ", format(x$kappa, digits = 4), "\n",
+      sep = ""
+    )
     cat("B = ", x$B, "   n = ", x$n, "   ", format(round(x$total_time, 2)),
-        " sec\n", sep = "")
+      " sec\n",
+      sep = ""
+    )
   } else {
     cat("null distribution: smoothed bootstrap (2002)\n")
-    cat("B = ", x$B, "   bandwidth = ", format(x$bw, digits = 4), " (", x$bw_rule,
-        ")   n = ", x$n, "   ", format(round(x$total_time, 2)), " sec\n", sep = "")
+    cat("B = ", x$B, "   bandwidth = ", format(x$bw, digits = 4), " (",
+      x$bw_rule,
+      ")   n = ", x$n, "   ", format(round(x$total_time, 2)), " sec\n",
+      sep = ""
+    )
   }
   cat("\nstatistic lies in (0, 1]; the test rejects for SMALL values\n")
-  st <- data.frame(statistic = round(as.numeric(x$statistic), 6),
-                   p_value = round(as.numeric(x$p_value), 6),
-                   reject = as.logical(x$reject),
-                   row.names = names(x$statistic))
+  st <- data.frame(
+    statistic = round(as.numeric(x$statistic), 6),
+    p_value = round(as.numeric(x$p_value), 6),
+    reject = as.logical(x$reject),
+    row.names = names(x$statistic)
+  )
   print(st)
   cat("\nreject at alpha = ", x$alpha, ";  p-value resolution 1/(B+1) = ",
-      format(1 / (x$B + 1), digits = 3), "\n", sep = "")
+    format(1 / (x$B + 1), digits = 3), "\n",
+    sep = ""
+  )
   if (sub) {
-    cat("\nper-DMU tests: not available under subsampling (see ?dea_rts_test)\n")
+    cat(paste0(
+      "\nper-DMU tests: not available under subsampling ",
+      "(see ?dea_rts_test)\n"
+    ))
   } else {
     ns <- sum(!x$table$scale_efficient)
     cat("\nindividually scale-INEFFICIENT (simultaneous level ",
-        format(x$alpha_individual, digits = 3), "): ", ns, " of ", x$n, "\n", sep = "")
+      format(x$alpha_individual, digits = 3), "): ", ns, " of ", x$n, "\n",
+      sep = ""
+    )
   }
   cat("H0 projection unreachable inside the sample's support: ",
-      sum(!x$reachable), " of ", x$n, " (see ?dea_rts_test)\n", sep = "")
+    sum(!x$reachable), " of ", x$n, " (see ?dea_rts_test)\n",
+    sep = ""
+  )
   invisible(x)
 }
 
@@ -545,10 +647,11 @@ nobs.dea_rts_test <- function(object, ...) object$n
 # tail, so the shaded tail follows the method rather than being fixed.
 plot.dea_rts_test <- function(x, ...) {
   sub <- identical(x$method, "subsample")
-  D   <- if (sub) x$boot_tau else x$boot
+  D <- if (sub) x$boot_tau else x$boot
   obs <- if (sub) x$tau else x$statistic
-  if (is.null(D) || !any(is.finite(D)))
+  if (is.null(D) || !any(is.finite(D))) {
     stop("No finite replication to plot.", call. = FALSE)
+  }
   op <- graphics::par(mfrow = c(1L, ncol(D)))
   on.exit(graphics::par(op))
   crit <- numeric(ncol(D))
@@ -556,20 +659,37 @@ plot.dea_rts_test <- function(x, ...) {
     d <- D[is.finite(D[, k]), k]
     crit[k] <- .rtst_critical(d, x$alpha, upper = sub)
     o <- obs[[k]]
-    graphics::hist(d, breaks = if (length(unique(d)) > 1L && stats::IQR(d) > 0) "FD" else "Sturges",
-                   col = "grey85", border = "white",
-                   xlim = range(d, o, crit[k], finite = TRUE),
-                   xlab = if (sub) paste0("tau, ", colnames(D)[k]) else colnames(D)[k],
-                   main = paste0("H0: ", toupper(x$h0), ",  p = ",
-                                 format(x$p_value[[k]], digits = 3)), ...)
-    if (is.finite(crit[k])) graphics::abline(v = crit[k], lty = 2, col = "grey40")
+    graphics::hist(d,
+      breaks = if (length(unique(d)) > 1L && stats::IQR(d) > 0) {
+        "FD"
+      } else {
+        "Sturges"
+      },
+      col = "grey85", border = "white",
+      xlim = range(d, o, crit[k], finite = TRUE),
+      xlab = if (sub) paste0("tau, ", colnames(D)[k]) else colnames(D)[k],
+      main = paste0(
+        "H0: ", toupper(x$h0), ",  p = ",
+        format(x$p_value[[k]], digits = 3)
+      ), ...
+    )
+    if (is.finite(crit[k])) {
+      graphics::abline(
+        v = crit[k], lty = 2,
+        col = "grey40"
+      )
+    }
     graphics::abline(v = o, lwd = 2, col = "darkorange")
   }
-  graphics::legend("topright", bty = "n", lty = c(1, 2), lwd = c(2, 1),
-                   col = c("darkorange", "grey40"),
-                   legend = c("observed", paste0("critical value, alpha = ", x$alpha)))
-  invisible(list(replications = D, observed = obs,
-                 critical = stats::setNames(crit, colnames(D))))
+  graphics::legend("topright",
+    bty = "n", lty = c(1, 2), lwd = c(2, 1),
+    col = c("darkorange", "grey40"),
+    legend = c("observed", paste0("critical value, alpha = ", x$alpha))
+  )
+  invisible(list(
+    replications = D, observed = obs,
+    critical = stats::setNames(crit, colnames(D))
+  ))
 }
 
 # The critical value the reported verdict actually uses. The p-value counts
@@ -581,6 +701,8 @@ plot.dea_rts_test <- function(x, ...) {
 .rtst_critical <- function(d, alpha, upper) {
   d <- sort(d[is.finite(d)])
   K <- ceiling(alpha * (length(d) + 1)) - 2L
-  if (K < 0L) return(if (upper) Inf else -Inf)
+  if (K < 0L) {
+    return(if (upper) Inf else -Inf)
+  }
   if (upper) d[length(d) - K] else d[K + 1L]
 }

@@ -8,9 +8,9 @@
 # disposal, was reported by GitHub Copilot on issue #1 and confirmed here.
 #
 # The first two were found while measuring whether the reference set could be
-# thinned of provably redundant DMUs (see ../../../horserace/screen_experiment.R).
-# That optimisation is NOT in the package; these bugs, which had nothing to do
-# with it, are:
+# thinned of provably redundant DMUs (see
+# ../../../horserace/screen_experiment.R). That optimisation is NOT in the
+# package; these bugs, which had nothing to do with it, are:
 #
 #   * `.dea_radial()` never read stage two's solver status, so a failed slack
 #     program returned NA slacks while `status` still reported 0;
@@ -44,10 +44,14 @@ test_that("dea() reports unsolved DMUs instead of going quiet", {
   # The wiring, checked directly: constructing a genuine solver failure on
   # demand is not reliable, but the reporter must be reachable from dea() and
   # must fire on the statuses that matter.
-  expect_warning(.dea_report_unsolved(c(0L, 0L, 5L), 3L, TRUE, "dea"),
-                 "FAILED NUMERICALLY")
-  expect_warning(.dea_report_unsolved(c(0L, 2L), 2L, TRUE, "dea"),
-                 "INFEASIBLE")
+  expect_warning(
+    .dea_report_unsolved(c(0L, 0L, 5L), 3L, TRUE, "dea"),
+    "FAILED NUMERICALLY"
+  )
+  expect_warning(
+    .dea_report_unsolved(c(0L, 2L), 2L, TRUE, "dea"),
+    "INFEASIBLE"
+  )
   expect_silent(.dea_report_unsolved(c(0L, 1L, 0L), 3L, TRUE, "dea"))
 })
 
@@ -56,7 +60,8 @@ test_that("super-efficiency infeasibility stays silent, as documented", {
   # fault, so it must not start warning now that dea() reports at all. The NA
   # is the signal there.
   s <- dea_sim(200, p = 2, q = 2, returns = 0.8, seed = 99)
-  expect_silent(fit <- dea(s$x, s$y, rts = "vrs", orientation = "in",
+  expect_silent(fit <- dea(s$x, s$y,
+                           rts = "vrs", orientation = "in",
                            super = TRUE, slack = FALSE, peers = FALSE))
   expect_true(any(is.na(fit$eff)))
 })
@@ -74,26 +79,34 @@ test_that("free disposal reports an undominated DMU as infeasible", {
   # infeasibility and should not have to filter another warning out.
   xr <- matrix(seq_len(8), ncol = 1)
   yr <- matrix(seq_len(8), ncol = 1)
-  x  <- matrix(c(2, 5),  ncol = 1)
-  y  <- matrix(c(2, 99), ncol = 1)
+  x <- matrix(c(2, 5), ncol = 1)
+  y <- matrix(c(2, 99), ncol = 1)
 
-  expect_warning(fit <- dea(x, y, rts = "fdh", orientation = "in",
-                            xref = xr, yref = yr),
-                 "INFEASIBLE")
+  expect_warning(
+    fit <- dea(x, y,
+      rts = "fdh", orientation = "in",
+      xref = xr, yref = yr
+    ),
+    "INFEASIBLE"
+  )
   expect_true(is.na(fit$eff[2]))
   expect_identical(fit$status, c(0L, 2L))
   expect_true(is.na(fit$sum_lambda[2]))
 
   # The same data through the LP path, which has always been right. FDH must
   # agree with it about WHICH DMU failed and what to call the failure.
-  expect_warning(lp <- dea(x, y, rts = "vrs", orientation = "in",
-                           xref = xr, yref = yr), "INFEASIBLE")
+  expect_warning(lp <- dea(x, y,
+                   rts = "vrs", orientation = "in",
+                   xref = xr, yref = yr
+                 ), "INFEASIBLE")
   expect_identical(fit$status, lp$status)
 
   # And the wording is specialised: free disposal needs one dominating DMU,
   # not a combination of them.
-  expect_warning(dea(x, y, rts = "fdh", orientation = "in", xref = xr, yref = yr),
-                 "a single reference DMU")
+  expect_warning(
+    dea(x, y, rts = "fdh", orientation = "in", xref = xr, yref = yr),
+    "a single reference DMU"
+  )
 })
 
 test_that("a self-referenced free-disposal fit never reports infeasible", {
@@ -116,15 +129,20 @@ test_that("a self-referenced free-disposal fit never reports infeasible", {
 # ordinary fits show no dual failures even at n = 800.
 # ---------------------------------------------------------------------------
 
-test_that("a reused LP object no longer loses multipliers under super-efficiency", {
+test_that(paste0(
+  "a reused LP object no longer loses multipliers under ",
+  "super-efficiency"
+), {
   # Four DMUs here returned lpSolve status 2 on the reused object and solved
   # to optimality on a fresh one. Infeasibility is a contradiction for this
   # program: the envelopment program is feasible and bounded for every DMU
   # under crs, so strong duality makes its dual feasible and bounded too.
   d <- dea_sim(40, p = 2, q = 2, returns = 0.9, seed = 5)
   for (ori in c("in", "out")) {
-    f <- suppressWarnings(dea(d$x, d$y, rts = "crs", orientation = ori,
-                              super = TRUE, slack = FALSE, multipliers = TRUE))
+    f <- suppressWarnings(dea(d$x, d$y,
+      rts = "crs", orientation = ori,
+      super = TRUE, slack = FALSE, multipliers = TRUE
+    ))
     expect_true(all(f$status == 0L), info = ori)
     expect_true(all(f$mult_status %in% c(0L, 1L)), info = ori)
     expect_false(any(is.na(f$v)), info = ori)
@@ -132,32 +150,42 @@ test_that("a reused LP object no longer loses multipliers under super-efficiency
   }
 })
 
-test_that("every surviving dual failure pairs with an infeasible envelopment program", {
+test_that(paste0(
+  "every surviving dual failure pairs with an infeasible envelopment ",
+  "program"
+), {
   # Under vrs some duals still do not solve, and that is the DOCUMENTED
   # super-efficiency case rather than a fault: the envelopment program is
   # infeasible, the score is NA, and the dual has no bounded optimum. What
   # must not happen is a dual failing where the envelopment program solved.
   d <- dea_sim(40, p = 2, q = 2, returns = 0.9, seed = 5)
   for (ori in c("in", "out")) {
-    f <- suppressWarnings(dea(d$x, d$y, rts = "vrs", orientation = ori,
-                              super = TRUE, slack = FALSE, multipliers = TRUE))
+    f <- suppressWarnings(dea(d$x, d$y,
+      rts = "vrs", orientation = ori,
+      super = TRUE, slack = FALSE, multipliers = TRUE
+    ))
     bad <- !f$mult_status %in% c(0L, 1L)
     expect_true(all(f$status[bad] == 2L), info = ori)
   }
   # And that documented case must stay silent -- warning about it would be
   # noise about an answer the user has already been given as NA.
-  expect_silent(dea(d$x, d$y, rts = "crs", super = TRUE, slack = FALSE,
-                    multipliers = TRUE))
+  expect_silent(dea(d$x, d$y,
+    rts = "crs", super = TRUE, slack = FALSE,
+    multipliers = TRUE
+  ))
 })
 
-test_that("the multiplier reporter warns on a dual failure the duality theorem forbids", {
+test_that(paste0(
+  "the multiplier reporter warns on a dual failure the duality theorem ",
+  "forbids"
+), {
   # Driven directly, because a solver inconsistency cannot be produced on
   # demand from data. status 2 on the dual where the envelopment program
   # solved (0) contradicts strong duality and must be reported, under
   # super-efficiency as much as without it.
   rep <- DEA:::.dea_report_mult_unsolved
   expect_warning(rep(c(0L, 2L), c(0L, 0L), 2L, super = FALSE), "NA MULTIPLIERS")
-  expect_warning(rep(c(0L, 2L), c(0L, 0L), 2L, super = TRUE),  "NA MULTIPLIERS")
+  expect_warning(rep(c(0L, 2L), c(0L, 0L), 2L, super = TRUE), "NA MULTIPLIERS")
   # The documented pairing is masked only under super-efficiency, where it is
   # the expected result; without it, the same pairing is still a fault.
   expect_silent(rep(c(0L, 3L), c(0L, 2L), 2L, super = TRUE))
@@ -182,16 +210,22 @@ test_that("dea_ddf() reports an unsolved DMU instead of returning NA quietly", {
   xe <- matrix(c(1.5, 1.5), ncol = 1)
   ye <- matrix(c(0.5, max(r$y) * 3), ncol = 1)
 
-  expect_warning(f <- dea_ddf(xe, ye, direction = "in", rts = "vrs",
-                              xref = r$x, yref = r$y),
-                 "INFEASIBLE")
+  expect_warning(
+    f <- dea_ddf(xe, ye,
+      direction = "in", rts = "vrs",
+      xref = r$x, yref = r$y
+    ),
+    "INFEASIBLE"
+  )
   expect_identical(f$status, c(0L, 2L))
   expect_true(is.na(f$beta[2]))
 
   # The contrast that made it a bug rather than a choice: dea() warns on the
   # same data, and beta = 1 - theta ties the two answers together.
-  expect_warning(g <- dea(xe, ye, rts = "vrs", orientation = "in",
-                          xref = r$x, yref = r$y), "INFEASIBLE")
+  expect_warning(g <- dea(xe, ye,
+                   rts = "vrs", orientation = "in",
+                   xref = r$x, yref = r$y
+                 ), "INFEASIBLE")
   expect_identical(g$status, f$status)
   expect_equal(unname(f$beta[1]), 1 - unname(g$eff[1]), tolerance = 1e-9)
 })
@@ -210,8 +244,10 @@ test_that("dea_ddf() reports an unsolved DMU instead of returning NA quietly", {
 # Three one-variable programs with known, deterministic statuses: 0, 2 and 3.
 tiny_lp <- function(kind) {
   lp <- lpSolveAPI::make.lp(1L, 1L)
-  lpSolveAPI::lp.control(lp, sense = if (kind == "unbounded") "max" else "min",
-                         verbose = "neutral")
+  lpSolveAPI::lp.control(lp,
+    sense = if (kind == "unbounded") "max" else "min",
+    verbose = "neutral"
+  )
   lpSolveAPI::set.column(lp, 1L, 1, 1L)
   lpSolveAPI::set.objfn(lp, 1)
   lpSolveAPI::set.constr.type(lp, ">=", 1L)
@@ -231,13 +267,16 @@ tiny_lp <- function(kind) {
 test_that("the retry rebuilds only when the status is not an answer", {
   retry <- DEA:::.lp_solve_retry
   # Confirm the fixtures really do produce the statuses the test relies on.
-  expect_identical(solve(tiny_lp("ok")),         0L)
+  expect_identical(solve(tiny_lp("ok")), 0L)
   expect_identical(solve(tiny_lp("infeasible")), 2L)
-  expect_identical(solve(tiny_lp("unbounded")),  3L)
+  expect_identical(solve(tiny_lp("unbounded")), 3L)
 
   # A solved program is not rebuilt.
   calls <- 0L
-  fresh <- function() { calls <<- calls + 1L; tiny_lp("ok") }
+  fresh <- function() {
+    calls <<- calls + 1L
+    tiny_lp("ok")
+  }
   r <- retry(tiny_lp("ok"), fresh)
   expect_identical(r$status, 0L)
   expect_identical(calls, 0L)
@@ -254,7 +293,7 @@ test_that("the retry rebuilds only when the status is not an answer", {
   # reading results off the original would report the failed solve's state.
   calls <- 0L
   r <- retry(tiny_lp("unbounded"), fresh)
-  expect_identical(r$status, 0L)          # the rebuilt one solves
+  expect_identical(r$status, 0L) # the rebuilt one solves
   expect_identical(calls, 1L)
   expect_equal(lpSolveAPI::get.objective(r$lp), 2)
 
@@ -282,12 +321,17 @@ test_that("the oriented slacks-based measure recovers a DMU the reuse loses", {
   # program and never rebuilds. If this stops failing the regression test
   # below has quietly stopped testing anything.
   sc <- DEA:::.dea_scale(s$x, s$y, TRUE)
-  X <- sc$X; Y <- sc$Y; n <- 150L; p <- 3L; q <- 2L
+  X <- sc$X
+  Y <- sc$Y
+  n <- 150L
+  p <- 3L
+  q <- 2L
   lp <- DEA:::.lp_slack_build(X, Y, "vrs")$lp
   st <- integer(n)
   for (o in seq_len(n)) {
     xo <- pmax(X[o, ], DEA:::.DEA_CONSTANTS$MIN_POS)
-    ob <- numeric(n + p + q); ob[n + seq_len(p)] <- 1/(p * xo)
+    ob <- numeric(n + p + q)
+    ob[n + seq_len(p)] <- 1 / (p * xo)
     lpSolveAPI::set.objfn(lp, ob)
     lpSolveAPI::set.rhs(lp, c(X[o, ], Y[o, ]), seq_len(p + q))
     st[o] <- solve(lp)
@@ -327,29 +371,35 @@ test_that("the oriented slacks-based measure recovers a DMU the reuse loses", {
 fresh_fail_cases <- list(
   # The one that matters most: the DEFAULT Cobb-Douglas design, no new geometry
   # needed. Found at a rate of 1 fit in 480 on a p = 3 sweep.
-  list(seed = 53456, n = 400, p = 3, shape = "cobb",  par = NULL, dmu = 64),
-  list(seed = 12521, n = 400, p = 3, shape = "ces",   par = 0.5,  dmu = 62),
-  list(seed = 12521, n = 400, p = 3, shape = "ces",   par = 1,    dmu = 62),
-  list(seed = 12521, n = 400, p = 3, shape = "facet", par = 2,    dmu = 62),
-  list(seed = 4041,  n = 400, p = 2, shape = "facet", par = 2,    dmu = 346))
+  list(seed = 53456, n = 400, p = 3, shape = "cobb", par = NULL, dmu = 64),
+  list(seed = 12521, n = 400, p = 3, shape = "ces", par = 0.5, dmu = 62),
+  list(seed = 12521, n = 400, p = 3, shape = "ces", par = 1, dmu = 62),
+  list(seed = 12521, n = 400, p = 3, shape = "facet", par = 2, dmu = 62),
+  list(seed = 4041, n = 400, p = 2, shape = "facet", par = 2, dmu = 346)
+)
 
 test_that("a fresh-object solver failure is recovered by rescaling", {
   for (cs in fresh_fail_cases) {
     lab <- paste0("seed ", cs$seed, " ", cs$shape, " DMU ", cs$dmu)
-    s <- dea_sim(cs$n, p = cs$p, q = 1, returns = 1, frontier = cs$shape,
-                 frontier_par = cs$par, seed = cs$seed)
+    s <- dea_sim(cs$n,
+      p = cs$p, q = 1, returns = 1, frontier = cs$shape,
+      frontier_par = cs$par, seed = cs$seed
+    )
     # No warning: the DMU is not lost, so nothing is reported unsolved.
-    fit <- expect_silent(dea(s$x, s$y, rts = "vrs", orientation = "out",
-                             slack = FALSE, peers = FALSE, multipliers = TRUE))
+    fit <- expect_silent(dea(s$x, s$y,
+      rts = "vrs", orientation = "out",
+      slack = FALSE, peers = FALSE, multipliers = TRUE
+    ))
     expect_equal(fit$status[cs$dmu], 0L, info = lab)
     expect_false(is.na(fit$eff[cs$dmu]))
     # Strong duality is the check, not a recorded constant.
     dual <- unname(sum(fit$v[cs$dmu, ] * s$x[cs$dmu, ]) -
-                   if (is.null(fit$u0)) 0 else fit$u0[cs$dmu])
+                     if (is.null(fit$u0)) 0 else fit$u0[cs$dmu])
     expect_equal(unname(fit$eff[cs$dmu]), dual, tolerance = 1e-7, info = lab)
     # The structural signature: nothing else is weakly below it in every input.
     expect_equal(sum(apply(sweep(s$x, 2L, s$x[cs$dmu, ], "<="), 1L, all)), 1L,
-                 info = lab)
+      info = lab
+    )
   }
 })
 
@@ -361,7 +411,8 @@ test_that("the rescale stage is what recovers it, not the rebuild", {
   cs <- fresh_fail_cases[[1]]
   s <- dea_sim(cs$n, p = cs$p, q = 1, returns = 1, seed = cs$seed)
   sc <- .dea_scale(s$x, s$y, TRUE)
-  Xs <- sweep(s$x, 2L, sc$sx, "/"); Ys <- sweep(s$y, 2L, sc$sy, "/")
+  Xs <- sweep(s$x, 2L, sc$sx, "/")
+  Ys <- sweep(s$y, 2L, sc$sy, "/")
   at <- function(mode) {
     B <- .lp_radial_build(sc$X, sc$Y, "vrs", "out")
     if (!is.null(mode)) invisible(lpSolveAPI::lp.control(B$lp, scaling = mode))
@@ -402,7 +453,7 @@ test_that("a self-referenced radial fit never reports infeasible", {
   expect_true(any(s$status == 2L))
 })
 
-test_that("every sweep treats status 2 as final only where it can be an answer", {
+test_that("every sweep treats status 2 as final only where it is an answer", {
   # The false infeasible above is too rare to reproduce in every model (rarer
   # than one fit in 3000 -- horserace/false_infeasible_sweep.R), so this checks
   # the WIRING: which statuses each sweep hands the retry as final, on a
@@ -412,7 +463,7 @@ test_that("every sweep treats status 2 as final only where it can be an answer",
   expect_identical(.lp_final(1, 1, 2, 1), c(0L, 1L, 2L))
 
   seen <- list()
-  real_retry  <- .lp_solve_retry
+  real_retry <- .lp_solve_retry
   real_radial <- .lp_radial_solve
   local_mocked_bindings(
     .lp_solve_retry = function(lp, fresh, final = c(0L, 1L, 2L)) {
@@ -422,14 +473,17 @@ test_that("every sweep treats status 2 as final only where it can be an answer",
     .lp_radial_solve = function(..., final = c(0L, 1L, 2L)) {
       seen[[length(seen) + 1L]] <<- final
       real_radial(..., final = final)
-    })
+    }
+  )
   finals <- function(expr) {
-    seen <<- list(); force(expr)
+    seen <<- list()
+    force(expr)
     unique(seen)
   }
 
-  d  <- toy(15, 2, 1, 31)
-  xr <- d$x[1:10, , drop = FALSE]; yr <- d$y[1:10, , drop = FALSE]
+  d <- toy(15, 2, 1, 31)
+  xr <- d$x[1:10, , drop = FALSE]
+  yr <- d$y[1:10, , drop = FALSE]
   fits <- list(
     radial  = function(...) dea(d$x, d$y, orientation = "out", ...),
     sbm     = function(...) dea_sbm(d$x, d$y, ...),
@@ -437,27 +491,38 @@ test_that("every sweep treats status 2 as final only where it can be an answer",
     ddf     = function(...) dea_ddf(d$x, d$y, ...),
     add     = function(...) dea_add(d$x, d$y, ...),
     cost    = function(...) dea_cost(d$x, d$y, w = c(1, 2), ...),
-    revenue = function(...) dea_revenue(d$x, d$y, r = 1, ...))
+    revenue = function(...) dea_revenue(d$x, d$y, r = 1, ...)
+  )
   for (nm in names(fits)) {
     expect_identical(finals(suppressWarnings(fits[[nm]]())), list(c(0L, 1L)),
-                     info = paste(nm, "self-referenced"))
+      info = paste(nm, "self-referenced")
+    )
     expect_identical(finals(suppressWarnings(fits[[nm]](xref = xr, yref = yr))),
-                     list(c(0L, 1L, 2L)), info = paste(nm, "external xref"))
+      list(c(0L, 1L, 2L)),
+      info = paste(nm, "external xref")
+    )
   }
   # Super-efficiency removes the DMU from its own reference set, so there 2 is
   # the expected answer and must stay final.
-  expect_identical(finals(suppressWarnings(dea(d$x, d$y, super = TRUE))),
-                   list(c(0L, 1L, 2L)))
+  expect_identical(
+    finals(suppressWarnings(dea(d$x, d$y, super = TRUE))),
+    list(c(0L, 1L, 2L))
+  )
   # Profit has only the returns-to-scale row, so it is feasible for ANY
   # reference set. Its technical half is a dea_ddf() against the same external
   # set, which rightly keeps 2 final -- so both appear, profit's first.
-  expect_identical(finals(suppressWarnings(
-    dea_profit(d$x, d$y, w = c(1, 2), r = 1, xref = xr, yref = yr))),
-    list(c(0L, 1L), c(0L, 1L, 2L)))
+  expect_identical(
+    finals(suppressWarnings(
+      dea_profit(d$x, d$y, w = c(1, 2), r = 1, xref = xr, yref = yr)
+    )),
+    list(c(0L, 1L), c(0L, 1L, 2L))
+  )
   # Weak disposability is always self-referenced.
   bad <- d$y * 0.5 + 0.1
-  expect_identical(finals(suppressWarnings(dea_weak(d$x, d$y, bad = bad))),
-                   list(c(0L, 1L)))
+  expect_identical(
+    finals(suppressWarnings(dea_weak(d$x, d$y, bad = bad))),
+    list(c(0L, 1L))
+  )
 })
 
 test_that("the primal simplex recovers what no scaling mode does", {
@@ -469,12 +534,16 @@ test_that("the primal simplex recovers what no scaling mode does", {
   s <- dea_sim(50, p = 2, q = 1, returns = 0.9, seed = 51387)
   sc <- .dea_scale(s$x, s$y, TRUE)
   at <- function(opt) {
-    B <- .lp_radial_build(sc$X, sc$Y, "vrs", "out"); .lp_control(B$lp, opt)
+    B <- .lp_radial_build(sc$X, sc$Y, "vrs", "out")
+    .lp_control(B$lp, opt)
     .lp_radial_at(B, sc$X, sc$Y, 40L, exclude = NULL)
   }
   for (opt in .DEA_CONSTANTS$LP_FALLBACK[1:2]) expect_equal(at(opt)$status, 5L)
   expect_equal(at(NULL)$status, 5L)
-  expect_identical(.DEA_CONSTANTS$LP_FALLBACK[[3]]$simplextype, c("primal", "primal"))
+  expect_identical(
+    .DEA_CONSTANTS$LP_FALLBACK[[3]]$simplextype,
+    c("primal", "primal")
+  )
   expect_equal(at(.DEA_CONSTANTS$LP_FALLBACK[[3]])$status, 0L)
 
   f <- expect_silent(dea(s$x, s$y, rts = "vrs", orientation = "out"))
@@ -484,8 +553,10 @@ test_that("the primal simplex recovers what no scaling mode does", {
   # The dual of seed 41404's failing DMU needed the same rung, and the
   # multiplier ladder did not have it.
   s2 <- dea_sim(50, p = 2, q = 1, returns = 1, seed = 41404)
-  m <- expect_silent(dea(s2$x, s2$y, rts = "vrs", orientation = "out",
-                         multipliers = TRUE))
+  m <- expect_silent(dea(s2$x, s2$y,
+    rts = "vrs", orientation = "out",
+    multipliers = TRUE
+  ))
   expect_true(all(m$status == 0L))
   expect_equal(m$eff[[28]], 1, tolerance = 1e-9)
 })
@@ -496,11 +567,15 @@ test_that("the primal simplex recovers what no scaling mode does", {
 test_that("unbounded programs are not reported as numerical failures", {
   msgs <- character()
   f <- withCallingHandlers(
-    dea(cbind(2), cbind(0), orientation = "out",
-        xref = cbind(c(1, 2, 3)), yref = cbind(c(1, 2, 3))),
+    dea(cbind(2), cbind(0),
+      orientation = "out",
+      xref = cbind(c(1, 2, 3)), yref = cbind(c(1, 2, 3))
+    ),
     warning = function(w) {
-      msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning")
-    })
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
   expect_true(any(grepl("UNBOUNDED", msgs)))
   expect_false(any(grepl("FAILED NUMERICALLY", msgs)))
   expect_true(is.na(f$eff))

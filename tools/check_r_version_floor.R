@@ -37,25 +37,25 @@
 # Syntax, by the R version that introduced it, keyed on getParseData()'s token
 # name.  The lambda token really is the 4-character string '\\'.
 SYNTAX <- list(
-  list(token = "PIPE",   version = "4.1.0", what = "native pipe `|>`"),
+  list(token = "PIPE", version = "4.1.0", what = "native pipe `|>`"),
   list(token = "'\\\\'", version = "4.1.0", what = "lambda shorthand `\\(x)`")
 )
 
 # Base functions newer than 4.0.0 that are plausible to reach for here.  See
 # the caveat above: this list is hand-kept and deliberately short.
 NEWER_FUNS <- c(
-  "...names"       = "4.1.0",
-  "Sys.setLanguage"= "4.2.0",
-  "array2DF"       = "4.3.0",
-  "sort_by"        = "4.4.0",
-  "%||%"           = "4.4.0",
-  "grepv"          = "4.5.0"
+  "...names" = "4.1.0",
+  "Sys.setLanguage" = "4.2.0",
+  "array2DF" = "4.3.0",
+  "sort_by" = "4.4.0",
+  "%||%" = "4.4.0",
+  "grepv" = "4.5.0"
 )
 
 # --- the declared floor ------------------------------------------------------
 dcf <- read.dcf("DESCRIPTION")
 dep <- if ("Depends" %in% colnames(dcf)) dcf[1, "Depends"] else ""
-m   <- regmatches(dep, regexpr("R \\(>=\\s*([0-9.-]+)\\)", dep))
+m <- regmatches(dep, regexpr("R \\(>=\\s*([0-9.-]+)\\)", dep))
 if (!length(m)) stop("DESCRIPTION declares no `R (>= ...)` in Depends.")
 floor_str <- gsub("[^0-9.-]", "", sub("R \\(>=", "", m))
 floor_ver <- as.numeric_version(floor_str)
@@ -65,13 +65,25 @@ cat("Declared floor: R >=", format(floor_ver), "\n")
 # Rd examples are included because R CMD check RUNS them, so 4.1 syntax in an
 # example breaks a 4.0 check exactly as it would in R/.  Rd2ex writes each
 # file's examples out as plain R, which is then parsed like any other source.
-files <- c(Sys.glob("R/*.R"), Sys.glob("tests/*.R"), Sys.glob("tests/testthat/*.R"))
+files <- c(
+  Sys.glob("R/*.R"), Sys.glob("tests/*.R"),
+  Sys.glob("tests/testthat/*.R")
+)
 rd <- Sys.glob("man/*.Rd")
 ex_of <- character(0)
 for (f in rd) {
   out <- tempfile(fileext = ".R")
-  ok <- tryCatch({ tools::Rd2ex(f, out); TRUE }, error = function(e) FALSE)
-  if (ok && file.exists(out) && file.size(out) > 0) { files <- c(files, out); ex_of[out] <- f }
+  ok <- tryCatch(
+    {
+      tools::Rd2ex(f, out)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  if (ok && file.exists(out) && file.size(out) > 0) {
+    files <- c(files, out)
+    ex_of[out] <- f
+  }
 }
 
 # Vignettes: pull the R out of fenced chunks.  Crude on purpose -- it only has
@@ -79,16 +91,26 @@ for (f in rd) {
 # here rather than passing silently.
 for (v in c(Sys.glob("vignettes/*.Rmd"), Sys.glob("vignettes/*.Rnw"))) {
   ln <- readLines(v, warn = FALSE)
-  open <- grepl("^\\s*```\\{r", ln); close <- grepl("^\\s*```\\s*$", ln)
-  keep <- logical(length(ln)); inside <- FALSE
+  open <- grepl("^\\s*```\\{r", ln)
+  close <- grepl("^\\s*```\\s*$", ln)
+  keep <- logical(length(ln))
+  inside <- FALSE
   for (i in seq_along(ln)) {
-    if (open[i]) { inside <- TRUE; next }
-    if (inside && close[i]) { inside <- FALSE; next }
+    if (open[i]) {
+      inside <- TRUE
+      next
+    }
+    if (inside && close[i]) {
+      inside <- FALSE
+      next
+    }
     keep[i] <- inside
   }
   if (any(keep)) {
-    out <- tempfile(fileext = ".R"); writeLines(ln[keep], out)
-    files <- c(files, out); ex_of[out] <- v
+    out <- tempfile(fileext = ".R")
+    writeLines(ln[keep], out)
+    files <- c(files, out)
+    ex_of[out] <- v
   }
 }
 
@@ -105,56 +127,84 @@ defined <- character(0)
 for (f in Sys.glob("R/*.R")) {
   for (e in as.list(parse(f))) {
     if (is.call(e) && length(e) >= 3L &&
-        as.character(e[[1L]]) %in% c("<-", "=", "<<-") &&
-        (is.symbol(e[[2L]]) || is.character(e[[2L]]))) {
+      as.character(e[[1L]]) %in% c("<-", "=", "<<-") &&
+      (is.symbol(e[[2L]]) || is.character(e[[2L]]))) {
       defined <- c(defined, as.character(e[[2L]]))
     }
   }
 }
 vendored <- intersect(names(NEWER_FUNS), defined)
 if (length(vendored)) {
-  cat("Vendored in R/ (so the floor holds):", paste(vendored, collapse = ", "), "\n")
+  cat(
+    "Vendored in R/ (so the floor holds):", paste(vendored, collapse = ", "),
+    "\n"
+  )
   NEWER_FUNS <- NEWER_FUNS[setdiff(names(NEWER_FUNS), vendored)]
 }
 
 # --- scan --------------------------------------------------------------------
-bad <- data.frame(file = character(0), line = integer(0),
-                  needs = character(0), what = character(0))
+bad <- data.frame(
+  file = character(0), line = integer(0),
+  needs = character(0), what = character(0)
+)
 for (f in files) {
   pd <- tryCatch(getParseData(parse(f, keep.source = TRUE)),
-                 error = function(e) { cat("  ! could not parse", label(f), ":",
-                                           conditionMessage(e), "\n"); NULL })
+    error = function(e) {
+      cat(
+        "  ! could not parse", label(f), ":",
+        conditionMessage(e), "\n"
+      )
+      NULL
+    }
+  )
   if (is.null(pd) || !nrow(pd)) next
   tok <- pd[pd$terminal, , drop = FALSE]
 
   for (s in SYNTAX) {
     hit <- tok$token == s$token
-    if (any(hit)) bad <- rbind(bad, data.frame(
-      file = label(f), line = tok$line1[hit], needs = s$version, what = s$what))
+    if (any(hit)) {
+      bad <- rbind(bad, data.frame(
+        file = label(f), line = tok$line1[hit], needs = s$version, what = s$what
+      ))
+    }
   }
   # Function calls and infix operators, by name.  SYMBOL_FUNCTION_CALL covers
   # f(), SPECIAL covers %||% and friends.
   nm <- tok$text[tok$token %in% c("SYMBOL_FUNCTION_CALL", "SPECIAL")]
   ln <- tok$line1[tok$token %in% c("SYMBOL_FUNCTION_CALL", "SPECIAL")]
   hit <- nm %in% names(NEWER_FUNS)
-  if (any(hit)) bad <- rbind(bad, data.frame(
-    file = label(f), line = ln[hit], needs = unname(NEWER_FUNS[nm[hit]]),
-    what = paste0("`", nm[hit], ifelse(grepl("^%", nm[hit]), "", "()"), "`")))
+  if (any(hit)) {
+    bad <- rbind(bad, data.frame(
+      file = label(f), line = ln[hit], needs = unname(NEWER_FUNS[nm[hit]]),
+      what = paste0("`", nm[hit], ifelse(grepl("^%", nm[hit]), "", "()"), "`")
+    ))
+  }
 }
 
 # --- verdict -----------------------------------------------------------------
-if (nrow(bad)) bad <- bad[as.numeric_version(bad$needs) > floor_ver, , drop = FALSE]
+if (nrow(bad)) {
+  bad <- bad[as.numeric_version(bad$needs) > floor_ver, ,
+    drop = FALSE
+  ]
+}
 cat("Scanned", length(files), "file(s) of R code.\n")
 if (!nrow(bad)) {
   cat("OK: nothing used needs more than R", format(floor_ver), ".\n")
   quit(status = 0)
 }
 bad <- bad[order(bad$file, bad$line), ]
-cat("\nFAIL:", nrow(bad), "use(s) of features newer than the declared floor:\n\n")
+cat(
+  "\nFAIL:", nrow(bad),
+  "use(s) of features newer than the declared floor:\n\n"
+)
 for (i in seq_len(nrow(bad))) {
-  cat(sprintf("  %s:%d  %s  needs R >= %s\n",
-              bad$file[i], bad$line[i], bad$what[i], bad$needs[i]))
+  cat(sprintf(
+    "  %s:%d  %s  needs R >= %s\n",
+    bad$file[i], bad$line[i], bad$what[i], bad$needs[i]
+  ))
 }
 cat("\nEither rewrite these, or raise Depends in DESCRIPTION to R (>= ",
-    format(max(as.numeric_version(bad$needs))), ").\n", sep = "")
+  format(max(as.numeric_version(bad$needs))), ").\n",
+  sep = ""
+)
 quit(status = 1)

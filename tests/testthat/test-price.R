@@ -6,7 +6,8 @@
 # thing that is easy to get wrong and impossible to see in the numbers.
 
 pw <- function(n, k, lo = 1, hi = 3, seed = 1) {
-  set.seed(seed); matrix(stats::runif(n * k, lo, hi), n, k)
+  set.seed(seed)
+  matrix(stats::runif(n * k, lo, hi), n, k)
 }
 
 test_that("cost efficiency factors exactly into technical x allocative", {
@@ -14,7 +15,8 @@ test_that("cost efficiency factors exactly into technical x allocative", {
   for (rts in c("crs", "vrs", "nirs", "ndrs")) {
     f <- dea_cost(d$x, d$y, pw(30, 2), rts = rts)
     expect_equal(unname(f$eff), unname(f$technical * f$allocative),
-                 tolerance = 1e-12, info = rts)
+      tolerance = 1e-12, info = rts
+    )
     expect_true(all(f$eff > 0 & f$eff <= 1 + 1e-9), info = rts)
     expect_true(all(f$allocative > 0 & f$allocative <= 1 + 1e-9), info = rts)
     # Cost efficiency can never exceed technical efficiency: the cost program
@@ -29,7 +31,8 @@ test_that("revenue efficiency factors the same way", {
   for (rts in c("crs", "vrs")) {
     f <- dea_revenue(d$x, d$y, pw(30, 2, 2, 5), rts = rts)
     expect_equal(unname(f$eff), unname(f$technical * f$allocative),
-                 tolerance = 1e-12, info = rts)
+      tolerance = 1e-12, info = rts
+    )
     expect_true(all(f$eff > 0 & f$eff <= 1 + 1e-9), info = rts)
     expect_true(all(f$optimal >= f$observed - 1e-9), info = rts)
   }
@@ -39,7 +42,8 @@ test_that("the Nerlovian profit gap splits into technical plus allocative", {
   d <- toy(30, p = 2, q = 2, returns = 0.9)
   f <- dea_profit(d$x, d$y, pw(30, 2), pw(30, 2, 2, 5, seed = 2))
   expect_equal(unname(f$eff), unname(f$technical + f$allocative),
-               tolerance = 1e-12)
+    tolerance = 1e-12
+  )
   # Both parts are losses, so both are non-negative and BIGGER IS WORSE.
   expect_true(all(f$eff >= -1e-9))
   expect_true(all(f$technical >= -1e-9))
@@ -64,26 +68,40 @@ test_that("the price models match Benchmarking's recorded optima", {
   P <- matrix(rep(c(2.0, 3.1), each = n), n, 2)
   ref <- ref_values("price_Benchmarking.csv")
   for (rts in c("vrs", "crs", "nirs", "ndrs")) {
-    r <- ref[ref$rts == rts, ]; r <- r[order(r$dmu), ]
+    r <- ref[ref$rts == rts, ]
+    r <- r[order(r$dmu), ]
     expect_equal(unname(dea_cost(d$x, d$y, W, rts = rts)$optimal),
-                 r$cost_opt, tolerance = 1e-8, info = rts)
+      r$cost_opt,
+      tolerance = 1e-8, info = rts
+    )
     expect_equal(unname(dea_revenue(d$x, d$y, P, rts = rts)$optimal),
-                 r$revenue_opt, tolerance = 1e-8, info = rts)
+      r$revenue_opt,
+      tolerance = 1e-8, info = rts
+    )
   }
-  r <- ref[ref$rts == "vrs", ]; r <- r[order(r$dmu), ]
+  r <- ref[ref$rts == "vrs", ]
+  r <- r[order(r$dmu), ]
   expect_equal(unname(dea_profit(d$x, d$y, W, P, rts = "vrs")$profit_max),
-               r$profit_max_vrs, tolerance = 1e-8)
+    r$profit_max_vrs,
+    tolerance = 1e-8
+  )
 })
 
 test_that("profit is refused under constant and non-decreasing returns", {
   d <- toy(25, p = 2, q = 1)
-  expect_error(dea_profit(d$x, d$y, pw(25, 2), pw(25, 1, 2, 5), rts = "crs"),
-               "unbounded")
-  expect_error(dea_profit(d$x, d$y, pw(25, 2), pw(25, 1, 2, 5), rts = "ndrs"),
-               "unbounded")
+  expect_error(
+    dea_profit(d$x, d$y, pw(25, 2), pw(25, 1, 2, 5), rts = "crs"),
+    "unbounded"
+  )
+  expect_error(
+    dea_profit(d$x, d$y, pw(25, 2), pw(25, 1, 2, 5), rts = "ndrs"),
+    "unbounded"
+  )
   # The alias too -- "irs" is ndrs by another name.
-  expect_error(dea_profit(d$x, d$y, pw(25, 2), pw(25, 1, 2, 5), rts = "irs"),
-               "unbounded")
+  expect_error(
+    dea_profit(d$x, d$y, pw(25, 2), pw(25, 1, 2, 5), rts = "irs"),
+    "unbounded"
+  )
 })
 
 test_that("a length-p price vector is one price list shared by every DMU", {
@@ -97,18 +115,23 @@ test_that("named prices are matched to the variables by name, not position", {
   # Names were once ignored: c(capital = 5, labor = 1) against inputs
   # (labor, capital) priced labor at 5, and cost efficiency moved by 0.59.
   d <- toy(30, p = 2, q = 1, returns = 0.9)
-  x <- d$x; colnames(x) <- c("labor", "capital")
+  x <- d$x
+  colnames(x) <- c("labor", "capital")
   ref <- dea_cost(x, d$y, c(1, 5))
   expect_equal(dea_cost(x, d$y, c(capital = 5, labor = 1))$eff, ref$eff,
-               tolerance = 1e-12)
-  W <- matrix(c(5, 1), 30, 2, byrow = TRUE,
-              dimnames = list(NULL, c("capital", "labor")))
+    tolerance = 1e-12
+  )
+  W <- matrix(c(5, 1), 30, 2,
+    byrow = TRUE,
+    dimnames = list(NULL, c("capital", "labor"))
+  )
   expect_equal(dea_cost(x, d$y, W)$eff, ref$eff, tolerance = 1e-12)
   # Names matching some variables but not all are refused, not guessed at.
   expect_error(dea_cost(x, d$y, c(capital = 5, wages = 1)), "one to one")
   # Names unrelated to the variables keep the positional reading.
   expect_equal(dea_cost(x, d$y, c(a = 1, b = 5))$eff, ref$eff,
-               tolerance = 1e-12)
+    tolerance = 1e-12
+  )
 })
 
 test_that("ambiguous and impossible price arguments are refused", {
@@ -131,27 +154,34 @@ test_that("prices can be named columns of `data`", {
 
 test_that("the price models take an external reference set", {
   ref <- toy(50, p = 2, q = 2, returns = 0.9, seed = 5)
-  ev  <- toy(12, p = 2, q = 2, returns = 0.9, seed = 6)
+  ev <- toy(12, p = 2, q = 2, returns = 0.9, seed = 6)
   # Infeasibility here is CORRECT, not a failure. The cost program needs a
   # convex combination of the reference DMUs to match the evaluated DMU's
   # output, and under variable returns an outsider producing more than any
   # reference DMU has none -- the same situation dea_sbm() warns about. The
   # honest answer is NA, so what is tested is that it warns and returns NA
   # rather than silently reporting a number.
-  expect_warning(f <- dea_cost(ev$x, ev$y, pw(12, 2), rts = "vrs",
-                               xref = ref$x, yref = ref$y),
-                 "INFEASIBLE")
+  expect_warning(
+    f <- dea_cost(ev$x, ev$y, pw(12, 2),
+      rts = "vrs",
+      xref = ref$x, yref = ref$y
+    ),
+    "INFEASIBLE"
+  )
   expect_identical(length(f$eff), 12L)
   expect_identical(dim(f$lambda), c(12L, 50L))
   expect_true(any(is.na(f$eff)))
   expect_identical(sum(is.na(f$eff)), sum(!f$status %in% c(0L, 1L)))
   ok <- is.finite(f$eff)
   expect_equal(unname(f$eff[ok]), unname((f$technical * f$allocative)[ok]),
-               tolerance = 1e-12)
+    tolerance = 1e-12
+  )
 
   # Under constant returns the cone always reaches, so nothing is infeasible.
-  g <- dea_cost(ev$x, ev$y, pw(12, 2), rts = "crs",
-                xref = ref$x, yref = ref$y)
+  g <- dea_cost(ev$x, ev$y, pw(12, 2),
+    rts = "crs",
+    xref = ref$x, yref = ref$y
+  )
   expect_true(all(is.finite(g$eff)))
 })
 

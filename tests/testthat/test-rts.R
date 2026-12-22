@@ -32,7 +32,8 @@ test_that("the classification agrees with the independent sum(lambda) rule", {
     for (ori in c("in", "out")) {
       t <- dea_rts(d$x, d$y, orientation = ori)$table
       sl <- ifelse(abs(t$crs - t$vrs) < 1e-6, "crs",
-             ifelse(t$sum_lambda_crs < 1, "irs", "drs"))
+        ifelse(t$sum_lambda_crs < 1, "irs", "drs")
+      )
       expect_equal(t$rts, sl, info = paste(returns, ori))
     }
   }
@@ -45,10 +46,14 @@ test_that("the input-oriented verdict describes the PROJECTED scale", {
   # input orientation it tracks the projected level, and the two disagree for
   # any DMU whose projection crosses the MPSS.
   d <- toy(n = 60, p = 1, q = 1, returns = 0.7, seed = 5)
-  x <- d$x[, 1]; y <- d$y[, 1]
+  x <- d$x[, 1]
+  y <- d$y[, 1]
   mpss <- x[which.max(y / x)]
-  side <- function(v) ifelse(abs(v - mpss) < 1e-6, "crs",
-                      ifelse(v < mpss, "irs", "drs"))
+  side <- function(v) {
+    ifelse(abs(v - mpss) < 1e-6, "crs",
+      ifelse(v < mpss, "irs", "drs")
+    )
+  }
 
   ro <- dea_rts(d$x, d$y, orientation = "out")$table
   expect_equal(ro$rts, side(x))

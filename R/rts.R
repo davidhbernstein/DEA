@@ -60,7 +60,10 @@ dea_rts <- function(x, y, data = NULL,
                     orientation = c("in", "out"),
                     tol = 1e-6,
                     scaling = TRUE, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_rts", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_rts",
+    parent.frame()
+  )
 
   call <- match.call()
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")
@@ -70,45 +73,73 @@ dea_rts <- function(x, y, data = NULL,
   Y <- .dea_matrix(y, data, "y")
   .dea_check(X, Y)
   dmu <- .dea_dmu_names(X, Y, "x")
-  n <- nrow(X); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  p <- ncol(X)
+  q <- ncol(Y)
   sc <- .dea_scale(X, Y, scaling)
 
-  one <- function(r) .dea_radial(sc$X, sc$Y, sc$X, sc$Y, r, orientation,
-                                 super = FALSE, slack = FALSE, peers = TRUE,
-                                 n, n, p, q)
-  f_crs  <- one("crs"); f_vrs <- one("vrs"); f_nirs <- one("nirs")
-  snap <- function(v) { v[is.finite(v) & abs(v - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1; v }
-  e_crs <- snap(f_crs$eff); e_vrs <- snap(f_vrs$eff); e_nirs <- snap(f_nirs$eff)
+  one <- function(r) {
+    .dea_radial(sc$X, sc$Y, sc$X, sc$Y, r, orientation,
+      super = FALSE, slack = FALSE, peers = TRUE,
+      n, n, p, q
+    )
+  }
+  f_crs <- one("crs")
+  f_vrs <- one("vrs")
+  f_nirs <- one("nirs")
+  snap <- function(v) {
+    v[is.finite(v) & abs(v - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
+    v
+  }
+  e_crs <- snap(f_crs$eff)
+  e_vrs <- snap(f_vrs$eff)
+  e_nirs <- snap(f_nirs$eff)
 
   se <- if (orientation == "in") e_crs / e_vrs else e_vrs / e_crs
   se[!is.finite(se)] <- NA_real_
 
   cls <- ifelse(abs(e_crs - e_vrs) < tol, "crs",
-         ifelse(abs(e_nirs - e_crs) < tol, "irs", "drs"))
-  cls[!is.finite(e_crs) | !is.finite(e_vrs) | !is.finite(e_nirs)] <- NA_character_
+    ifelse(abs(e_nirs - e_crs) < tol, "irs", "drs")
+  )
+  bad <- !is.finite(e_crs) | !is.finite(e_vrs) | !is.finite(e_nirs)
+  cls[bad] <- NA_character_
 
-  out <- data.frame(dmu = dmu, crs = e_crs, vrs = e_vrs, nirs = e_nirs,
-                    scale_eff = se, rts = cls,
-                    sum_lambda_crs = f_crs$sum_lambda,
-                    row.names = NULL, stringsAsFactors = FALSE)
-  structure(list(table = out, orientation = orientation, tol = tol,
-                 n = n, p = p, q = q, dmu = dmu,
-                 total_time = proc.time()[["elapsed"]] - t0,
-                 call = call),
-            class = "dea_rts")
+  out <- data.frame(
+    dmu = dmu, crs = e_crs, vrs = e_vrs, nirs = e_nirs,
+    scale_eff = se, rts = cls,
+    sum_lambda_crs = f_crs$sum_lambda,
+    row.names = NULL, stringsAsFactors = FALSE
+  )
+  structure(
+    list(
+      table = out, orientation = orientation, tol = tol,
+      n = n, p = p, q = q, dmu = dmu,
+      total_time = proc.time()[["elapsed"]] - t0,
+      call = call
+    ),
+    class = "dea_rts"
+  )
 }
 
 print.dea_rts <- function(x, ...) {
-  cat("--- Returns to scale (", if (x$orientation == "in") "input" else "output",
-      " orientation) ---\n", sep = "")
+  cat("--- Returns to scale (",
+    if (x$orientation == "in") "input" else "output",
+    " orientation) ---\n",
+    sep = ""
+  )
   cat("DMUs: ", x$n, "   inputs: ", x$p, "   outputs: ", x$q, "\n", sep = "")
-  tb <- table(factor(x$table$rts, levels = c("irs", "crs", "drs")), useNA = "ifany")
-  cat("\nclassification\n"); print(tb)
+  tb <- table(factor(x$table$rts, levels = c("irs", "crs", "drs")),
+    useNA = "ifany"
+  )
+  cat("\nclassification\n")
+  print(tb)
   se <- x$table$scale_eff
   cat("\nscale efficiency\n")
   print(round(summary(se[is.finite(se)]), 4))
   cat("\nat most productive scale size (SE = 1): ",
-      sum(is.finite(se) & abs(se - 1) < x$tol), " of ", x$n, "\n", sep = "")
+    sum(is.finite(se) & abs(se - 1) < x$tol), " of ", x$n, "\n",
+    sep = ""
+  )
   invisible(x)
 }
 

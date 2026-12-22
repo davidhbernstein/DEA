@@ -37,9 +37,14 @@ dea_cost <- function(x, y, w, data = NULL,
                      peers = TRUE,
                      scaling = TRUE,
                      xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_cost", parent.frame())
-  .dea_price_fit("cost", x, y, w, NULL, data, rts, peers, scaling,
-                 xref, yref, dataref, match.call())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_cost",
+    parent.frame()
+  )
+  .dea_price_fit(
+    "cost", x, y, w, NULL, data, rts, peers, scaling,
+    xref, yref, dataref, match.call()
+  )
 }
 
 dea_revenue <- function(x, y, r, data = NULL,
@@ -47,9 +52,14 @@ dea_revenue <- function(x, y, r, data = NULL,
                         peers = TRUE,
                         scaling = TRUE,
                         xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_revenue", parent.frame())
-  .dea_price_fit("revenue", x, y, NULL, r, data, rts, peers, scaling,
-                 xref, yref, dataref, match.call())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_revenue",
+    parent.frame()
+  )
+  .dea_price_fit(
+    "revenue", x, y, NULL, r, data, rts, peers, scaling,
+    xref, yref, dataref, match.call()
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -82,12 +92,18 @@ dea_revenue <- function(x, y, r, data = NULL,
 # no information. Profit maximization is a variable-returns question.
 # ---------------------------------------------------------------------------
 dea_profit <- function(x, y, w, r, data = NULL,
-                       direction = c("both", "in", "out", "unit", "mean", "range"),
+                       direction = c(
+                         "both", "in", "out", "unit", "mean",
+                         "range"
+                       ),
                        rts = c("vrs", "nirs"),
                        peers = TRUE,
                        scaling = TRUE,
                        xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_profit", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_profit",
+    parent.frame()
+  )
   call <- match.call()
   # Catch the two refused technologies BEFORE the match, so that asking for
   # one gets the reason rather than a list of the two that remain.
@@ -96,20 +112,29 @@ dea_profit <- function(x, y, w, r, data = NULL,
     if (a %in% names(.RTS_ALIAS)) a <- .RTS_ALIAS[[a]]
     if (a %in% c("crs", "ndrs")) {
       stop("dea_profit() has no answer under rts = \"", a, "\". The ",
-           "technology is a cone in the profit-increasing direction, so as ",
-           "soon as one reference DMU is profitable at this DMU's prices the ",
-           "maximum profit is unbounded -- scaling that DMU up scales its ",
-           "profit up with it. Maximum profit is a variable-returns concept; ",
-           "use rts = \"vrs\" or \"nirs\".", call. = FALSE)
+        "technology is a cone in the profit-increasing direction, so as ",
+        "soon as one reference DMU is profitable at this DMU's prices the ",
+        "maximum profit is unbounded -- scaling that DMU up scales its ",
+        "profit up with it. Maximum profit is a variable-returns concept; ",
+        "use rts = \"vrs\" or \"nirs\".",
+        call. = FALSE
+      )
     }
   }
   rts <- .match_arg_ci(rts, c("vrs", "nirs"), "rts")
   t0 <- proc.time()[["elapsed"]]
 
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_profit",
-                 allow_negative = TRUE)
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+    allow_negative = TRUE
+  )
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
   W <- .dea_prices(w, data, n, p, "w", colnames(X))
   R <- .dea_prices(r, data, n, q, "r", colnames(Y))
   G <- .ddf_direction(direction, X, Y, XR, YR, n, p, q)
@@ -120,8 +145,10 @@ dea_profit <- function(x, y, w, r, data = NULL,
   # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(1L, nr)
-    lpSolveAPI::lp.control(lp, sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
-                           verbose = "neutral")
+    lpSolveAPI::lp.control(lp,
+      sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
+      verbose = "neutral"
+    )
     for (j in seq_len(nr)) lpSolveAPI::set.column(lp, j, 1, 1L)
     lpSolveAPI::set.constr.type(lp, rr, 1L)
     lpSolveAPI::set.rhs(lp, 1, 1L)
@@ -132,17 +159,26 @@ dea_profit <- function(x, y, w, r, data = NULL,
     lpSolveAPI::set.objfn(lp, as.numeric(YR %*% R[o, ] - XR %*% W[o, ]))
   }
 
-  profit_max <- numeric(n); st <- integer(n)
+  profit_max <- numeric(n)
+  st <- integer(n)
   L <- if (peers) matrix(0, n, nr) else NULL
   for (o in seq_len(n)) {
     aim(lp, o)
     # Never infeasible, for ANY reference set: the only row is the
     # returns-to-scale one, which some lambda always satisfies. So a status 2
     # here is always a solver failure.
-    z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, o); l },
-                         final = c(0L, 1L))
+    z <- .lp_solve_retry(lp, function() {
+      l <- build()
+      aim(l, o)
+      l
+    },
+    final = c(0L, 1L)
+    )
     st[o] <- z$status
-    if (!st[o] %in% c(0L, 1L)) { profit_max[o] <- NA_real_; next }
+    if (!st[o] %in% c(0L, 1L)) {
+      profit_max[o] <- NA_real_
+      next
+    }
     profit_max[o] <- lpSolveAPI::get.objective(z$lp)
     if (peers) L[o, ] <- lpSolveAPI::get.variables(z$lp)
   }
@@ -152,23 +188,26 @@ dea_profit <- function(x, y, w, r, data = NULL,
 
   profit_obs <- rowSums(R * Y) - rowSums(W * X)
   norm <- rowSums(W * G[, seq_len(p), drop = FALSE]) +
-          rowSums(R * G[, p + seq_len(q), drop = FALSE])
+    rowSums(R * G[, p + seq_len(q), drop = FALSE])
   if (any(norm <= 0)) {
     stop("The direction has zero or negative value at ", sum(norm <= 0),
-         " DMU(s): w'g_x + r'g_y must be strictly positive, since it is what ",
-         "the profit gap is measured in. Check the prices and the direction. ",
-         "With direction = \"range\" this means a DMU that is already best in ",
-         "every input and every output, whose direction is zero by ",
-         "construction; dea_ddf() answers that DMU with beta = 0, but a ",
-         "Nerlovian measure has no units to report the profit gap in.",
-         call. = FALSE)
+      " DMU(s): w'g_x + r'g_y must be strictly positive, since it is what ",
+      "the profit gap is measured in. Check the prices and the direction. ",
+      "With direction = \"range\" this means a DMU that is already best in ",
+      "every input and every output, whose direction is zero by ",
+      "construction; dea_ddf() answers that DMU with beta = 0, but a ",
+      "Nerlovian measure has no units to report the profit gap in.",
+      call. = FALSE
+    )
   }
   nerl <- (profit_max - profit_obs) / norm
 
-  tech <- suppressWarnings(dea_ddf(X, Y, direction = direction, rts = rts,
-                                   peers = FALSE, scaling = scaling,
-                                   xref = if (d$self) NULL else XR,
-                                   yref = if (d$self) NULL else YR))$eff
+  tech <- suppressWarnings(dea_ddf(X, Y,
+    direction = direction, rts = rts,
+    peers = FALSE, scaling = scaling,
+    xref = if (d$self) NULL else XR,
+    yref = if (d$self) NULL else YR
+  ))$eff
   # Snap: the two programs reach the same frontier point for a technically
   # efficient DMU, and a residual of 1e-13 should read as zero allocative
   # loss rather than as a tiny real one.
@@ -209,35 +248,51 @@ dea_profit <- function(x, y, w, r, data = NULL,
   cost <- identical(model, "cost")
 
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, paste0("dea_", model))
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
-  P <- if (cost) .dea_prices(w, data, n, p, "w", colnames(X))
-       else       .dea_prices(r, data, n, q, "r", colnames(Y))
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
+  P <- if (cost) {
+    .dea_prices(w, data, n, p, "w", colnames(X))
+  } else {
+    .dea_prices(r, data, n, q, "r", colnames(Y))
+  }
 
   # Scaling is a genuine no-op here, not merely a harmless one: dividing a
   # column by s and multiplying its price by s leaves every cost and every
   # revenue numerically identical, so only the conditioning changes.
-  sc  <- .dea_scale(XR, YR, scaling)
-  XRs <- sc$X; YRs <- sc$Y
-  Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
-  Ps  <- if (cost) sweep(P, 2L, sc$sx, "*") else sweep(P, 2L, sc$sy, "*")
+  sc <- .dea_scale(XR, YR, scaling)
+  XRs <- sc$X
+  YRs <- sc$Y
+  Xs <- sweep(X, 2L, sc$sx, "/")
+  Ys <- sweep(Y, 2L, sc$sy, "/")
+  Ps <- if (cost) sweep(P, 2L, sc$sx, "*") else sweep(P, 2L, sc$sy, "*")
 
   # The constrained side: outputs must be matched for a cost program, inputs
   # must not be exceeded for a revenue one.
-  CM  <- if (cost) YRs else XRs           # constraint columns
-  ce  <- if (cost) Ys  else Xs            # and the evaluated levels
-  k   <- ncol(CM)
-  rr  <- .rts_row(rts)
+  CM <- if (cost) YRs else XRs # constraint columns
+  ce <- if (cost) Ys else Xs # and the evaluated levels
+  k <- ncol(CM)
+  rr <- .rts_row(rts)
   nrows <- k + (!is.null(rr))
-  VS  <- if (cost) XRs else YRs           # the side being valued
+  VS <- if (cost) XRs else YRs # the side being valued
   # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(nrows, nr)
-    lpSolveAPI::lp.control(lp, sense = if (cost) "min" else "max",
-                           epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral")
+    lpSolveAPI::lp.control(lp,
+      sense = if (cost) "min" else "max",
+      epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral"
+    )
     rts_one <- if (is.null(rr)) numeric(0) else 1
     for (j in seq_len(nr)) lpSolveAPI::set.column(lp, j, c(CM[j, ], rts_one))
-    lpSolveAPI::set.constr.type(lp, rep(if (cost) ">=" else "<=", k), seq_len(k))
+    lpSolveAPI::set.constr.type(
+      lp, rep(if (cost) ">=" else "<=", k),
+      seq_len(k)
+    )
     if (!is.null(rr)) {
       lpSolveAPI::set.constr.type(lp, rr, k + 1L)
       lpSolveAPI::set.rhs(lp, 1, k + 1L)
@@ -250,20 +305,29 @@ dea_profit <- function(x, y, w, r, data = NULL,
     lpSolveAPI::set.rhs(lp, ce[o, ], seq_len(k))
   }
 
-  opt <- numeric(n); st <- integer(n)
-  L   <- if (peers) matrix(0, n, nr) else NULL
+  opt <- numeric(n)
+  st <- integer(n)
+  L <- if (peers) matrix(0, n, nr) else NULL
   OPTQ <- matrix(NA_real_, n, if (cost) p else q)
   fin <- .lp_final(X, Y, XR, YR)
   for (o in seq_len(n)) {
     aim(lp, o)
-    z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, o); l },
-                         final = fin)
+    z <- .lp_solve_retry(lp, function() {
+      l <- build()
+      aim(l, o)
+      l
+    },
+    final = fin
+    )
     st[o] <- z$status
-    if (!st[o] %in% c(0L, 1L)) { opt[o] <- NA_real_; next }
+    if (!st[o] %in% c(0L, 1L)) {
+      opt[o] <- NA_real_
+      next
+    }
     opt[o] <- lpSolveAPI::get.objective(z$lp)
     lam <- lpSolveAPI::get.variables(z$lp)
     if (peers) L[o, ] <- lam
-    OPTQ[o, ] <- as.numeric(crossprod(VS, lam))   # x* (or y*), still scaled
+    OPTQ[o, ] <- as.numeric(crossprod(VS, lam)) # x* (or y*), still scaled
   }
   if (any(!st %in% c(0L, 1L))) {
     .dea_report_unsolved(st, n, d$self, paste0("dea_", model))
@@ -276,12 +340,14 @@ dea_profit <- function(x, y, w, r, data = NULL,
 
   # The technical factor is the radial score on the SAME side, so that the
   # product decomposition is exact rather than approximate.
-  tech <- suppressWarnings(dea(X, Y, rts = rts,
-                               orientation = if (cost) "in" else "out",
-                               slack = FALSE, peers = FALSE, scaling = scaling,
-                               xref = if (d$self) NULL else XR,
-                               yref = if (d$self) NULL else YR))$eff
-  if (!cost) tech <- 1 / tech             # phi >= 1 onto (0, 1]
+  tech <- suppressWarnings(dea(X, Y,
+    rts = rts,
+    orientation = if (cost) "in" else "out",
+    slack = FALSE, peers = FALSE, scaling = scaling,
+    xref = if (d$self) NULL else XR,
+    yref = if (d$self) NULL else YR
+  ))$eff
+  if (!cost) tech <- 1 / tech # phi >= 1 onto (0, 1]
   alloc <- eff / tech
   alloc[is.finite(alloc) & abs(alloc - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
 
@@ -317,7 +383,9 @@ dea_profit <- function(x, y, w, r, data = NULL,
 .dea_prices <- function(arg, data, n, k, what, varnames) {
   if (is.null(arg)) {
     stop("`", what, "` is required: ", if (what == "w") "input" else "output",
-         " prices cannot be defaulted.", call. = FALSE)
+      " prices cannot be defaulted.",
+      call. = FALSE
+    )
   }
   # Names on a bare vector or matrix say which price is whose, and
   # .align_by_name() honours them. Column names from `data` (formula or
@@ -329,40 +397,56 @@ dea_profit <- function(x, y, w, r, data = NULL,
     M <- .dea_num(if (is.data.frame(arg)) arg else as.matrix(arg), what)
   } else if (is.numeric(arg) && is.vector(arg)) {
     if (length(arg) == k && (n != k || k == 1L)) {
-      M <- matrix(arg, nrow = n, ncol = k, byrow = TRUE,
-                  dimnames = list(NULL, names(arg)))
+      M <- matrix(arg,
+        nrow = n, ncol = k, byrow = TRUE,
+        dimnames = list(NULL, names(arg))
+      )
     } else if (length(arg) == n && k == 1L) {
       M <- matrix(arg, ncol = 1L)
     } else if (length(arg) == k && n == k) {
       stop("`", what, "` is a vector of length ", k, ", and with ", n,
-           " DMUs and ", k, " ", if (what == "w") "inputs" else "outputs",
-           " that is ambiguous -- one price list shared by every DMU, or one ",
-           "DMU-specific price for a single variable? Pass a ", n, " x ", k,
-           " matrix to say which.", call. = FALSE)
+        " DMUs and ", k, " ", if (what == "w") "inputs" else "outputs",
+        " that is ambiguous -- one price list shared by every DMU, or one ",
+        "DMU-specific price for a single variable? Pass a ", n, " x ", k,
+        " matrix to say which.",
+        call. = FALSE
+      )
     } else {
       stop("`", what, "` has length ", length(arg), ", which is neither ", k,
-           " (one price list shared by every DMU) nor a ", n, " x ", k,
-           " matrix (one list per DMU).", call. = FALSE)
+        " (one price list shared by every DMU) nor a ", n, " x ", k,
+        " matrix (one list per DMU).",
+        call. = FALSE
+      )
     }
     M <- .dea_num(M, what)
   } else {
     stop("`", what, "` must be a numeric vector, matrix or data frame, or -- ",
-         "with `data` -- column names or a one-sided formula.", call. = FALSE)
+      "with `data` -- column names or a one-sided formula.",
+      call. = FALSE
+    )
   }
   if (nrow(M) == 1L && n > 1L) M <- M[rep(1L, n), , drop = FALSE]
   if (nrow(M) != n || ncol(M) != k) {
     stop("`", what, "` is ", nrow(M), " x ", ncol(M), " but must be ", n,
-         " x ", k, ": one row per DMU, one column per ",
-         if (what == "w") "input" else "output", ".", call. = FALSE)
+      " x ", k, ": one row per DMU, one column per ",
+      if (what == "w") "input" else "output", ".",
+      call. = FALSE
+    )
   }
   if (any(M <= 0)) {
     stop("`", what, "` contains ", sum(M <= 0), " non-positive price(s). The ",
-         "reduction that substitutes the optimal quantity out of the program ",
-         "relies on the objective pushing it against its bound, which needs ",
-         "strictly positive prices.", call. = FALSE)
+      "reduction that substitutes the optimal quantity out of the program ",
+      "relies on the objective pushing it against its bound, which needs ",
+      "strictly positive prices.",
+      call. = FALSE
+    )
   }
-  if (by_name) M <- .align_by_name(M, varnames, what,
-                                   if (what == "w") "inputs" else "outputs")
+  if (by_name) {
+    M <- .align_by_name(
+      M, varnames, what,
+      if (what == "w") "inputs" else "outputs"
+    )
+  }
   colnames(M) <- varnames
   M
 }

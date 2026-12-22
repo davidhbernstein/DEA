@@ -12,7 +12,8 @@ toy <- function(n = 40, p = 2, q = 1, seed = 1, returns = 1) {
 # agreeing with any other.
 tiny <- list(
   x = matrix(c(2, 4, 3, 5, 6), ncol = 1, dimnames = list(NULL, "x")),
-  y = matrix(c(1, 3, 2, 4, 3), ncol = 1, dimnames = list(NULL, "y")))
+  y = matrix(c(1, 3, 2, 4, 3), ncol = 1, dimnames = list(NULL, "y"))
+)
 # max y/x = 4/5 = 0.8, attained by DMU 4.
 tiny_crs_in <- (tiny$y[, 1] / tiny$x[, 1]) / 0.8
 

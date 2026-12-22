@@ -29,7 +29,11 @@ test_that("every technology and orientation returns a well-formed fit", {
 test_that("the technologies nest in the order the theory says", {
   d <- toy()
   e <- function(r) dea(d$x, d$y, rts = r, orientation = "in", slack = FALSE)$eff
-  crs <- e("crs"); vrs <- e("vrs"); nirs <- e("nirs"); ndrs <- e("ndrs"); fdh <- e("fdh")
+  crs <- e("crs")
+  vrs <- e("vrs")
+  nirs <- e("nirs")
+  ndrs <- e("ndrs")
+  fdh <- e("fdh")
   # A larger technology cannot give a larger input-oriented score.
   expect_true(all(crs <= nirs + 1e-9))
   expect_true(all(crs <= ndrs + 1e-9))
@@ -42,7 +46,7 @@ test_that("the technologies nest in the order the theory says", {
 test_that("slacks make the efficiency judgement Pareto-Koopmans", {
   d <- toy(n = 50)
   with_slack <- dea(d$x, d$y, rts = "vrs", slack = TRUE)
-  no_slack   <- dea(d$x, d$y, rts = "vrs", slack = FALSE)
+  no_slack <- dea(d$x, d$y, rts = "vrs", slack = FALSE)
   expect_equal(with_slack$eff, no_slack$eff, tolerance = 1e-9)
   # The radial score is unaffected; the verdict may be stricter.
   expect_true(all(with_slack$efficient <= (with_slack$eff == 1)))
@@ -63,11 +67,14 @@ test_that("scaling changes no answer", {
   }
   # And neither does the units the caller happens to use.
   s <- dea(d$x * 1000, d$y / 7, rts = "vrs", orientation = "in", slack = FALSE)
-  u <- dea(d$x,        d$y,     rts = "vrs", orientation = "in", slack = FALSE)
+  u <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = FALSE)
   expect_equal(s$eff, u$eff, tolerance = 1e-7)
 })
 
-test_that("super-efficiency exceeds ordinary efficiency, and is NA when infeasible", {
+test_that(paste0(
+  "super-efficiency exceeds ordinary efficiency, and is NA when ",
+  "infeasible"
+), {
   d <- toy(n = 40)
   ord <- dea(d$x, d$y, rts = "crs", orientation = "in", slack = FALSE)
   sup <- dea(d$x, d$y, rts = "crs", orientation = "in", super = TRUE)
@@ -82,26 +89,30 @@ test_that("super-efficiency exceeds ordinary efficiency, and is NA when infeasib
   ordv <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = FALSE)
   # Only a DMU that was ON the frontier can become infeasible or score above 1;
   # an inefficient one keeps its score exactly, since it never spanned anything.
-  expect_true(all(is.na(supv$eff[ordv$eff == 1]) | supv$eff[ordv$eff == 1] >= 1 - 1e-9))
+  sup_on <- supv$eff[ordv$eff == 1]
+  expect_true(all(is.na(sup_on) | sup_on >= 1 - 1e-9))
   expect_false(any(is.na(supv$eff[ordv$eff < 1 - 1e-8])))
 })
 
 test_that("results agree with Benchmarking's recorded answers", {
-  d   <- toy(n = 60, p = 2, q = 2, seed = 9)
+  d <- toy(n = 60, p = 2, q = 2, seed = 9)
   ref <- ref_values("radial_Benchmarking.csv")
   for (rts in c("crs", "vrs", "nirs", "ndrs", "fdh")) {
     for (ori in c("in", "out")) {
       ours <- dea(d$x, d$y, rts = rts, orientation = ori, slack = FALSE)
       r <- ref[ref$rts == rts & ref$orientation == ori, ]
       r <- r[order(r$dmu), ]
-      expect_equal(unname(ours$eff), r$eff, tolerance = 1e-7,
-                   info = paste(rts, ori))
+      expect_equal(unname(ours$eff), r$eff,
+        tolerance = 1e-7,
+        info = paste(rts, ori)
+      )
     }
   }
   # Super-efficiency too, including which DMUs come back infeasible. They
   # report Inf where this package reports NA; what must match is WHICH units.
   ours <- dea(d$x, d$y, rts = "vrs", orientation = "in", super = TRUE)
-  s <- ref_values("super_Benchmarking.csv"); s <- s[order(s$dmu), ]
+  s <- ref_values("super_Benchmarking.csv")
+  s <- s[order(s$dmu), ]
   expect_equal(unname(is.na(ours$eff)), !as.logical(s$feasible))
   ok <- as.logical(s$feasible)
   expect_equal(unname(ours$eff[ok]), s$eff[ok], tolerance = 1e-7)
@@ -112,10 +123,12 @@ test_that("results agree with Benchmarking's recorded answers", {
 
 test_that("`efficient` does not depend on the units of the data", {
   s <- dea_sim(50, p = 2, q = 2, returns = 0.8, seed = 1)
-  for (o in c("in", "out")) for (r in c("crs", "vrs")) {
-    a <- dea(s$x, s$y, rts = r, orientation = o)
-    b <- dea(s$x * 1000, s$y * 1000, rts = r, orientation = o)
-    expect_identical(unname(a$efficient), unname(b$efficient))
+  for (o in c("in", "out")) {
+    for (r in c("crs", "vrs")) {
+      a <- dea(s$x, s$y, rts = r, orientation = o)
+      b <- dea(s$x * 1000, s$y * 1000, rts = r, orientation = o)
+      expect_identical(unname(a$efficient), unname(b$efficient))
+    }
   }
 })
 
@@ -138,7 +151,8 @@ test_that("FDH ties do not hide a dominating peer", {
 })
 
 test_that("FDH reads a zero input as out of reach, not as 1e-12", {
-  xr <- cbind(c(1, 2, 3), c(1, 1, 2)); yr <- c(1, 2, 3)
+  xr <- cbind(c(1, 2, 3), c(1, 1, 2))
+  yr <- c(1, 2, 3)
   f <- suppressWarnings(dea(cbind(2, 0), 1, rts = "fdh", xref = xr, yref = yr))
   expect_true(is.na(f$eff))
   expect_identical(f$status[[1]], 2L)

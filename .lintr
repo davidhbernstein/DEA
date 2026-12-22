@@ -1,0 +1,18 @@
+linters: linters_with_defaults(
+    line_length_linter(80L),
+    # The package's own exceptions to the tidyverse style guide, chosen
+    # deliberately (2026-12-22):
+    # - object_name_linter: internal matrices keep their mathematical names
+    #   (X, Y, XR, YR, L, B), as in the papers they implement, and constants
+    #   are .UPPER_CASE (.DEA_CONSTANTS). dea_reg()'s L1 and L2 are exported
+    #   arguments; renaming them would break callers.
+    object_name_linter = NULL,
+    # The prose comments are full of formulas such as sum(lambda) <= 1,
+    # which this linter mistakes for commented-out code.
+    commented_code_linter = NULL
+  )
+exclusions: list(
+    "tests/testthat/reference",
+    "vignettes"
+  )
+encoding: "UTF-8"

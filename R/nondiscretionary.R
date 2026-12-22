@@ -74,7 +74,10 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
                    orientation = c("in", "out"),
                    slack = TRUE, peers = TRUE, scaling = TRUE,
                    xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_nd", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_nd",
+    parent.frame()
+  )
 
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
@@ -82,8 +85,14 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   t0 <- proc.time()[["elapsed"]]
 
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_nd")
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
 
   # Named, so that the mask printed back is readable against the data rather
   # than a bare run of TRUE/FALSE the reader has to count.
@@ -92,55 +101,70 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
 
   if (identical(orientation, "in") && all(ndx)) {
     stop("Every input is marked non-discretionary, so theta multiplies no row ",
-         "at all and the program has nothing to minimise -- it would return 0 ",
-         "for every DMU without failing. At least one input must be ",
-         "discretionary for an input-oriented fit; use orientation = \"out\", ",
-         "or dea_add(), which has no orientation.", call. = FALSE)
+      "at all and the program has nothing to minimise -- it would return 0 ",
+      "for every DMU without failing. At least one input must be ",
+      "discretionary for an input-oriented fit; use orientation = \"out\", ",
+      "or dea_add(), which has no orientation.",
+      call. = FALSE
+    )
   }
   if (identical(orientation, "out") && all(ndy)) {
     stop("Every output is marked non-discretionary, so phi multiplies no row ",
-         "at all and the program has nothing to maximise. At least one output ",
-         "must be discretionary for an output-oriented fit; use ",
-         "orientation = \"in\", or dea_add(), which has no orientation.",
-         call. = FALSE)
+      "at all and the program has nothing to maximise. At least one output ",
+      "must be discretionary for an output-oriented fit; use ",
+      "orientation = \"in\", or dea_add(), which has no orientation.",
+      call. = FALSE
+    )
   }
   # The same hole one DMU at a time. A DMU whose discretionary inputs are all
   # zero has theta multiplying nothing, and the sweep returned theta = 0 for
   # it with status 0 and no warning. The output side gave NA with a generic
   # "unbounded" warning; refused here too, so both say what is wrong.
-  side <- if (identical(orientation, "in")) X[, !ndx, drop = FALSE] else
+  side <- if (identical(orientation, "in")) {
+    X[, !ndx, drop = FALSE]
+  } else {
     Y[, !ndy, drop = FALSE]
+  }
   zero <- which(rowSums(side) <= 0)
   if (length(zero)) {
     what <- if (identical(orientation, "in")) "input" else "output"
     stop("DMU(s) ", paste(utils::head(d$dmu[zero], 5), collapse = ", "),
-         if (length(zero) > 5) ", ..." else "",
-         " have zero in every discretionary ", what, ", so ",
-         if (what == "input") "theta" else "phi", " multiplies nothing and ",
-         "their score is undefined. Drop them, mark a different ", what,
-         " as discretionary, or use dea_add(), which has no orientation.",
-         call. = FALSE)
+      if (length(zero) > 5) ", ..." else "",
+      " have zero in every discretionary ", what, ", so ",
+      if (what == "input") "theta" else "phi", " multiplies nothing and ",
+      "their score is undefined. Drop them, mark a different ", what,
+      " as discretionary, or use dea_add(), which has no orientation.",
+      call. = FALSE
+    )
   }
   if (!any(ndx) && !any(ndy)) {
     warning("Neither `nd_x` nor `nd_y` marks anything, so this is an ordinary ",
-            "dea() fit. The result is identical; the extra class and the ",
-            "printed note are the only difference.", call. = FALSE)
+      "dea() fit. The result is identical; the extra class and the ",
+      "printed note are the only difference.",
+      call. = FALSE
+    )
   }
   if (any(ndy)) {
-    message("`nd_y` marks ", sum(ndy), " output(s) non-discretionary. That is ",
-            "right only for an output that is genuinely exogenous -- a quota, ",
-            "a mandated caseload. An output the DMU influences INDIRECTLY, ",
-            "through its inputs, is not non-discretionary, and marking it so ",
-            "denies the DMU credit for producing more of it. See ?dea_nd.")
+    message(
+      "`nd_y` marks ", sum(ndy), " output(s) non-discretionary. That is ",
+      "right only for an output that is genuinely exogenous -- a quota, ",
+      "a mandated caseload. An output the DMU influences INDIRECTLY, ",
+      "through its inputs, is not non-discretionary, and marking it so ",
+      "denies the DMU credit for producing more of it. See ?dea_nd."
+    )
   }
 
-  sc  <- .dea_scale(XR, YR, scaling)
-  XRs <- sc$X; YRs <- sc$Y
-  Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
+  sc <- .dea_scale(XR, YR, scaling)
+  XRs <- sc$X
+  YRs <- sc$Y
+  Xs <- sweep(X, 2L, sc$sx, "/")
+  Ys <- sweep(Y, 2L, sc$sy, "/")
 
-  out <- .dea_radial(Xs, Ys, XRs, YRs, rts, orientation, super = FALSE,
-                     slack = slack, peers = peers, n, nr, p, q,
-                     nd = list(x = ndx, y = ndy))
+  out <- .dea_radial(Xs, Ys, XRs, YRs, rts, orientation,
+    super = FALSE,
+    slack = slack, peers = peers, n, nr, p, q,
+    nd = list(x = ndx, y = ndy)
+  )
 
   .dea_report_unsolved(out$status, n, d$self, "dea_nd")
 
@@ -148,16 +172,22 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
   names(eff) <- d$dmu
 
-  sx <- out$sx; sy <- out$sy
+  sx <- out$sx
+  sy <- out$sy
   if (!is.null(sx)) {
     # Zeroed in the solver's units, before unscaling, as in dea().
     sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
     sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-    sx <- sweep(sx, 2L, sc$sx, "*"); sy <- sweep(sy, 2L, sc$sy, "*")
-    dimnames(sx) <- list(d$dmu, colnames(X)); dimnames(sy) <- list(d$dmu, colnames(Y))
+    sx <- sweep(sx, 2L, sc$sx, "*")
+    sy <- sweep(sy, 2L, sc$sy, "*")
+    dimnames(sx) <- list(d$dmu, colnames(X))
+    dimnames(sy) <- list(d$dmu, colnames(Y))
   }
   L <- out$lambda
-  if (!is.null(L)) { L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(L) <- list(d$dmu, d$ref) }
+  if (!is.null(L)) {
+    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    dimnames(L) <- list(d$dmu, d$ref)
+  }
 
   structure(list(
     eff = eff, model = "radial", rts = rts, orientation = orientation,
@@ -166,10 +196,13 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
     slack_x = sx, slack_y = sy,
     # Pareto-Koopmans over the DISCRETIONARY coordinates only: a residual slack
     # on a fixed variable is not something the DMU failed to do.
-    efficient = if (is.null(sx)) eff == 1 else
+    efficient = if (is.null(sx)) {
+      eff == 1
+    } else {
       eff == 1 &
-      rowSums(sx[, !ndx, drop = FALSE] != 0) == 0 &
-      rowSums(sy[, !ndy, drop = FALSE] != 0) == 0,
+        rowSums(sx[, !ndx, drop = FALSE] != 0) == 0 &
+        rowSums(sy[, !ndy, drop = FALSE] != 0) == 0
+    },
     status = out$status,
     nd_x = ndx, nd_y = ndy,
     n_fixed = c(x = sum(ndx), y = sum(ndy)),
@@ -185,12 +218,16 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
 # logical of the right length. Names are checked against the matrix's own
 # columns so that a typo is an error rather than a silently empty mask.
 .nd_resolve <- function(nd, nms, k, what) {
-  if (is.null(nd)) return(rep(FALSE, k))
+  if (is.null(nd)) {
+    return(rep(FALSE, k))
+  }
   if (is.logical(nd)) {
     if (length(nd) != k) {
       stop("`", what, "` given as a logical must have one entry per ",
-           if (what == "nd_x") "input" else "output", " (", k, "); got ",
-           length(nd), ".", call. = FALSE)
+        if (what == "nd_x") "input" else "output", " (", k, "); got ",
+        length(nd), ".",
+        call. = FALSE
+      )
     }
     if (anyNA(nd)) stop("`", what, "` contains NA.", call. = FALSE)
     return(nd)
@@ -199,32 +236,45 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
     miss <- setdiff(nd, nms)
     if (length(miss)) {
       stop("`", what, "`: no such column(s): ", paste(miss, collapse = ", "),
-           ". Available: ", paste(nms, collapse = ", "), ".", call. = FALSE)
+        ". Available: ", paste(nms, collapse = ", "), ".",
+        call. = FALSE
+      )
     }
     return(nms %in% nd)
   }
   if (is.numeric(nd)) {
     if (any(!is.finite(nd)) || any(nd != as.integer(nd)) ||
-        any(nd < 1) || any(nd > k)) {
+          any(nd < 1) || any(nd > k)) {
       stop("`", what, "` given as positions must be whole numbers in 1:", k,
-           ".", call. = FALSE)
+        ".",
+        call. = FALSE
+      )
     }
     return(seq_len(k) %in% as.integer(nd))
   }
   stop("`", what, "` must be a logical mask, column positions, or column ",
-       "names.", call. = FALSE)
+    "names.",
+    call. = FALSE
+  )
 }
 
 print.dea_nd <- function(x, ...) {
   cat("--- Non-discretionary variables (Banker-Morey) ---\n")
-  nmx <- colnames(x$x)[x$nd_x]; nmy <- colnames(x$y)[x$nd_y]
-  cat("fixed inputs:  ", if (length(nmx)) paste(nmx, collapse = ", ") else "none",
-      "\nfixed outputs: ", if (length(nmy)) paste(nmy, collapse = ", ") else "none",
-      "\n", sep = "")
+  nmx <- colnames(x$x)[x$nd_x]
+  nmy <- colnames(x$y)[x$nd_y]
+  cat("fixed inputs:  ",
+    if (length(nmx)) paste(nmx, collapse = ", ") else "none",
+    "\nfixed outputs: ",
+    if (length(nmy)) paste(nmy, collapse = ", ") else "none",
+    "\n",
+    sep = ""
+  )
   scaled <- if (x$orientation == "in") "theta" else "phi"
   cat(scaled, " multiplies only the discretionary ",
-      if (x$orientation == "in") "input" else "output",
-      " rows; the fixed ones still\nconstrain who may be a peer.\n", sep = "")
+    if (x$orientation == "in") "input" else "output",
+    " rows; the fixed ones still\nconstrain who may be a peer.\n",
+    sep = ""
+  )
   cat("\n")
   NextMethod()
 }

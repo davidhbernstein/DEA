@@ -132,7 +132,8 @@ is the frontier itself moving.
 n <- nrow(sim$x)
 later <- dea_sim(n, p = 2, q = 1, returns = 0.9, seed = 2)
 m <- dea_malmquist(rbind(sim$x, later$x * 0.95), rbind(sim$y, later$y * 1.08),
-                   id = rep(seq_len(n), 2), period = rep(c(2023, 2024), each = n))
+  id = rep(seq_len(n), 2), period = rep(c(2023, 2024), each = n)
+)
 m
 ```
 
@@ -159,8 +160,10 @@ default with the *m* out of *n* subsampling of Simar and Wilson (2011). Here it
 is applied to the simulated sample from above, whose truth is known:
 
 ```{r}
-dea_rts_test(sim$x, sim$y, orientation = "out", B = 200, seed = 1,
-             progress = FALSE)
+dea_rts_test(sim$x, sim$y,
+  orientation = "out", B = 200, seed = 1,
+  progress = FALSE
+)
 ```
 
 It rejects at 5%, which is right: `dea_sim()` drew this technology with
@@ -240,11 +243,20 @@ with mean `0.1 + 0.6 z`.
 
 ```{r}
 set.seed(3)
-z  <- runif(150)
+z <- runif(150)
 mu <- 0.1 + 0.6 * z
-e  <- vapply(mu, function(m) { repeat { v <- rnorm(1, m, 0.15); if (v > 0) return(v) } },
-             numeric(1))
-y_obs <- sim$y * sim$phi / (1 + e)   # frontier output, pulled back by 1 + e
+e <- vapply(
+  mu, function(m) {
+    repeat {
+      v <- rnorm(1, m, 0.15)
+      if (v > 0) {
+        return(v)
+      }
+    }
+  },
+  numeric(1)
+)
+y_obs <- sim$y * sim$phi / (1 + e) # frontier output, pulled back by 1 + e
 
 fo <- dea(sim$x, y_obs, rts = "vrs", orientation = "out", slack = FALSE)
 dea_reg(fo, data.frame(z = z), L1 = 50, L2 = 200, seed = 1, progress = FALSE)
@@ -261,9 +273,11 @@ Slowly, and more slowly with every variable you add. `dea_rate()` gives the
 slope that log mean squared error can attain against log sample size:
 
 ```{r}
-c(`1 in, 1 out` = dea_rate(1, 1, "vrs"),
+c(
+  `1 in, 1 out` = dea_rate(1, 1, "vrs"),
   `2 in, 2 out` = dea_rate(2, 2, "vrs"),
-  `4 in, 4 out` = dea_rate(4, 4, "vrs"))
+  `4 in, 4 out` = dea_rate(4, 4, "vrs")
+)
 ```
 
 At four inputs and four outputs the slope is −4/9: a hundredfold increase in
@@ -332,7 +346,7 @@ the DMU's score leans on most, scores the DMU again against what is left, and
 repeats. Here it is for the lowest-scoring Program Follow Through site:
 
 ```{r}
-fr  <- dea(x, y, rts = "crs", orientation = "in")
+fr <- dea(x, y, rts = "crs", orientation = "in")
 lad <- dea_ladder(fr, which.min(fr$eff))
 summary(lad)
 ```
@@ -359,9 +373,11 @@ x_out <- rbind(sim$x, c(0.05, 0.05))
 y_out <- rbind(sim$y, max(sim$y))
 moved <- function(f) mean(abs(f(x_out, y_out)$eff[1:150] - f(sim$x, sim$y)$eff))
 
-c(fdh         = moved(function(x, y) dea(x, y, rts = "fdh", slack = FALSE)),
-  order_m     = moved(function(x, y) dea_orderm(x, y, m = 25)),
-  order_alpha = moved(function(x, y) dea_orderalpha(x, y, alpha = 0.95)))
+c(
+  fdh = moved(function(x, y) dea(x, y, rts = "fdh", slack = FALSE)),
+  order_m = moved(function(x, y) dea_orderm(x, y, m = 25)),
+  order_alpha = moved(function(x, y) dea_orderalpha(x, y, alpha = 0.95))
+)
 ```
 
 These are the average moves in the other 150 units' scores. A partial score
@@ -378,7 +394,7 @@ can sit exactly on the frontier and still be spending its budget on the wrong
 things.
 
 ```{r}
-w  <- c(1.4, 0.9, 2.1, 1.2, 1.0)   # one price list, faced by every site
+w <- c(1.4, 0.9, 2.1, 1.2, 1.0) # one price list, faced by every site
 ce <- dea_cost(x, y, w, rts = "crs")
 ce
 ```
@@ -393,8 +409,8 @@ that would keep them there. The other seventeen are on the frontier and still
 overspending.
 
 ```{r}
-sum(ce$technical > 1 - 1e-9)   # technically efficient
-sum(ce$eff == 1)               # and allocatively efficient too
+sum(ce$technical > 1 - 1e-9) # technically efficient
+sum(ce$eff == 1) # and allocatively efficient too
 ```
 
 `dea_revenue()` does the same on the output side. `dea_profit()` uses both
@@ -426,8 +442,9 @@ restrictions. Here every input has a floor: at the sample's average input level,
 it must carry at least 5% of the virtual input.
 
 ```{r}
-floors <- do.call(c, lapply(1:5, function(i)
-  wr_bound("v", i, lower = 0.05 / mean(x[[i]]))))
+floors <- do.call(c, lapply(1:5, function(i) {
+  wr_bound("v", i, lower = 0.05 / mean(x[[i]]))
+}))
 restricted <- dea_wr(x, y, floors, rts = "crs")
 c(free = sum(fit$eff == 1), restricted = sum(restricted$eff == 1))
 all(restricted$eff <= fit$eff + 1e-9)

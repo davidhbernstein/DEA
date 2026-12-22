@@ -48,67 +48,89 @@ dea_reg <- function(object, z, data = NULL,
                     seed = NULL, progress = interactive()) {
   call <- match.call()
   algorithm <- .match_arg_ci(algorithm, c("sw2", "sw1"), "algorithm")
-  if (!inherits(object, "dea"))
+  if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea().", call. = FALSE)
-  if (!identical(object$model, "radial"))
+  }
+  if (!identical(object$model, "radial")) {
     stop("`object` is a ", object$model, " fit; the Simar-Wilson two-stage ",
-         "procedure is defined for the radial efficiency estimator.",
-         call. = FALSE)
+      "procedure is defined for the radial efficiency estimator.",
+      call. = FALSE
+    )
+  }
   .dea_require_plain_radial(object, "dea_reg")
-  if (isTRUE(object$super))
+  if (isTRUE(object$super)) {
     stop("A super-efficiency score is not an estimator of a distance to the ",
-         "true frontier, so there is nothing here for this procedure to ",
-         "regress or to bias-correct.", call. = FALSE)
+      "true frontier, so there is nothing here for this procedure to ",
+      "regress or to bias-correct.",
+      call. = FALSE
+    )
+  }
   # As in dea_boot() and dea_subsample(): the procedure's pseudo-technology
   # is built from the evaluated sample, so a score measured against some
   # other reference set would be bias-corrected against the wrong frontier.
   # This was once accepted without a word and returned estimates.
-  if (!isTRUE(object$self_ref))
+  if (!isTRUE(object$self_ref)) {
     stop("The Simar-Wilson procedure resamples the technology, so it needs a ",
-         "fit whose reference set IS the sample. This fit was scored against ",
-         "an explicit `xref`/`yref`.", call. = FALSE)
-  if (identical(object$rts, "fdh"))
+      "fit whose reference set IS the sample. This fit was scored against ",
+      "an explicit `xref`/`yref`.",
+      call. = FALSE
+    )
+  }
+  if (identical(object$rts, "fdh")) {
     stop("The pseudo-sample step assumes the convex estimator; under free ",
-         "disposal the relevant resampling scheme is a different one and is ",
-         "not implemented here.", call. = FALSE)
-  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1)
+      "disposal the relevant resampling scheme is a different one and is ",
+      "not implemented here.",
+      call. = FALSE
+    )
+  }
+  if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1) {
     stop("`alpha` must be in (0, 1).", call. = FALSE)
+  }
   # Checked here because a zero once reached the procedure: L2 = 0 reported
   # that every replication "failed to converge" when there were none, and
   # L1 = 0 failed inside the bias correction with no hint of the cause.
   for (a in c("L1", "L2")) {
     v <- get(a)
-    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 2)
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 2) {
       stop("`", a, "` must be a single number of replications, at least 2.",
-           call. = FALSE)
+        call. = FALSE
+      )
+    }
   }
-  L1 <- as.integer(L1); L2 <- as.integer(L2)
+  L1 <- as.integer(L1)
+  L2 <- as.integer(L2)
   # The caller's random-number stream is put back afterwards, as in
   # dea_boot() and dea_subsample(): seed = fixes this call's draws without
   # also resetting the session's.
   if (!is.null(seed)) {
-    old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
+    old <- .rng_snapshot()
+    on.exit(.rng_restore(old), add = TRUE)
     set.seed(seed)
   }
 
   n <- object$n
   Z <- .reg_z(z, data, n)
   delta <- .reg_delta(object)
-  if (anyNA(delta))
+  if (anyNA(delta)) {
     stop("The fit has ", sum(is.na(delta)), " unsolved DMU(s). Regressing on ",
-         "a score vector with holes in it would silently drop them; resolve ",
-         "them first.", call. = FALSE)
+      "a score vector with holes in it would silently drop them; resolve ",
+      "them first.",
+      call. = FALSE
+    )
+  }
 
   # The truncated regression uses the INEFFICIENT DMUs only. An efficient one
   # contributes delta_hat = 1 exactly, which says the frontier was hit and
   # nothing about z -- keeping it as an observation at the truncation point is
   # what makes the Tobit version wrong.
   ineff <- delta > 1 + .DEA_CONSTANTS$TOL_EFF
-  if (sum(ineff) < ncol(Z) + 2L)
+  if (sum(ineff) < ncol(Z) + 2L) {
     stop("Only ", sum(ineff), " DMU(s) are inefficient, against ", ncol(Z),
-         " coefficient(s) to estimate. The truncated regression is fitted on ",
-         "the inefficient DMUs alone; this sample cannot support it.",
-         call. = FALSE)
+      " coefficient(s) to estimate. The truncated regression is fitted on ",
+      "the inefficient DMUs alone; this sample cannot support it.",
+      call. = FALSE
+    )
+  }
 
   fit1 <- .truncreg(delta[ineff], Z[ineff, , drop = FALSE], ll = 1)
 
@@ -121,37 +143,47 @@ dea_reg <- function(object, z, data = NULL,
     # above it.
     delta_use <- bc$delta_bc
     ineff <- delta_use > 1 + .DEA_CONSTANTS$TOL_EFF
-    if (sum(ineff) < ncol(Z) + 2L)
+    if (sum(ineff) < ncol(Z) + 2L) {
       stop("After bias correction only ", sum(ineff), " DMU(s) remain above ",
-           "the truncation point, which cannot support ", ncol(Z),
-           " coefficient(s). Algorithm #1 does not need this step.",
-           call. = FALSE)
+        "the truncation point, which cannot support ", ncol(Z),
+        " coefficient(s). Algorithm #1 does not need this step.",
+        call. = FALSE
+      )
+    }
     fit2 <- .truncreg(delta_use[ineff], Z[ineff, , drop = FALSE], ll = 1)
   } else {
     delta_use <- delta
     fit2 <- fit1
   }
 
-  if (!fit2$converged)
+  if (!fit2$converged) {
     warning("The truncated regression did not converge, so the estimates are ",
-            "where the optimiser stopped, not a maximum. This usually means ",
-            "the likelihood has no interior maximum: the inefficiencies look ",
-            "closer to exponential than to the truncated normal the model ",
-            "assumes, and the fit slides toward a very negative intercept and ",
-            "a large sigma. Plot the scores before reading the coefficients.",
-            call. = FALSE)
-  boot <- .reg_boot(delta_use[ineff], Z[ineff, , drop = FALSE], fit2, L2,
-                    progress)
+      "where the optimiser stopped, not a maximum. This usually means ",
+      "the likelihood has no interior maximum: the inefficiencies look ",
+      "closer to exponential than to the truncated normal the model ",
+      "assumes, and the fit slides toward a very negative intercept and ",
+      "a large sigma. Plot the scores before reading the coefficients.",
+      call. = FALSE
+    )
+  }
+  boot <- .reg_boot(
+    delta_use[ineff], Z[ineff, , drop = FALSE], fit2, L2,
+    progress
+  )
   est <- c(fit2$beta, sigma = fit2$sigma)
-  ci <- t(apply(boot, 2L, stats::quantile, probs = c(alpha / 2, 1 - alpha / 2),
-                na.rm = TRUE))
+  ci <- t(apply(boot, 2L, stats::quantile,
+    probs = c(alpha / 2, 1 - alpha / 2),
+    na.rm = TRUE
+  ))
   colnames(ci) <- c("lower", "upper")
   se <- apply(boot, 2L, stats::sd, na.rm = TRUE)
   bias <- colMeans(boot, na.rm = TRUE) - est
 
-  tab <- data.frame(term = names(est), estimate = as.numeric(est),
-                    se = as.numeric(se), lower = ci[, 1], upper = ci[, 2],
-                    boot_bias = as.numeric(bias), stringsAsFactors = FALSE)
+  tab <- data.frame(
+    term = names(est), estimate = as.numeric(est),
+    se = as.numeric(se), lower = ci[, 1], upper = ci[, 2],
+    boot_bias = as.numeric(bias), stringsAsFactors = FALSE
+  )
   rownames(tab) <- NULL
 
   structure(list(
@@ -159,7 +191,8 @@ dea_reg <- function(object, z, data = NULL,
     delta = delta, delta_bc = if (is.null(bc)) NULL else bc$delta_bc,
     bias = if (is.null(bc)) NULL else bc$bias,
     used = ineff, n = n, n_used = sum(ineff),
-    algorithm = algorithm, L1 = if (identical(algorithm, "sw2")) L1 else NA_integer_,
+    algorithm = algorithm,
+    L1 = if (identical(algorithm, "sw2")) L1 else NA_integer_,
     L2 = L2, alpha = alpha, orientation = object$orientation, rts = object$rts,
     stage1 = fit1, stage2 = fit2, z_names = colnames(Z),
     converged = c(stage1 = fit1$converged, stage2 = fit2$converged),
@@ -177,16 +210,20 @@ dea_reg <- function(object, z, data = NULL,
 
 .reg_z <- function(z, data, n) {
   Z <- .dea_matrix(z, data, "z", factors = TRUE)
-  if (nrow(Z) != n)
+  if (nrow(Z) != n) {
     stop("`z` has ", nrow(Z), " rows but the fit has ", n, " DMUs.",
-         call. = FALSE)
+      call. = FALSE
+    )
+  }
   # An intercept is added unless the caller already supplied a constant
   # column, because a truncated regression without one is a strong and almost
   # always unintended restriction.
   # One row has no spread at all: sd() is NA there, and `if (!any(NA))` was
   # the raw "missing value where TRUE/FALSE needed" a one-DMU fit stopped on.
-  const <- apply(Z, 2L, function(v) length(v) < 2L ||
-                   stats::sd(v) < .Machine$double.eps^0.5)
+  const <- apply(Z, 2L, function(v) {
+    length(v) < 2L ||
+      stats::sd(v) < .Machine$double.eps^0.5
+  })
   if (!any(const)) Z <- cbind(`(Intercept)` = 1, Z)
   Z
 }
@@ -213,7 +250,8 @@ dea_reg <- function(object, z, data = NULL,
 .truncreg <- function(y, Z, ll = 1, start = NULL) {
   k <- ncol(Z)
   nll <- function(par) {
-    b <- par[seq_len(k)]; s <- exp(par[k + 1L])
+    b <- par[seq_len(k)]
+    s <- exp(par[k + 1L])
     mu <- as.numeric(Z %*% b)
     r <- (y - mu) / s
     a <- (ll - mu) / s
@@ -222,17 +260,22 @@ dea_reg <- function(object, z, data = NULL,
     # so that $logLik is the log-likelihood other packages report rather than
     # that number plus n*0.9189.
     v <- -par[k + 1L] - 0.5 * r^2 - 0.5 * log(2 * pi) - ltail
-    if (any(!is.finite(v))) return(1e10)
+    if (any(!is.finite(v))) {
+      return(1e10)
+    }
     -sum(v)
   }
   gr <- function(par) {
-    b <- par[seq_len(k)]; s <- exp(par[k + 1L])
+    b <- par[seq_len(k)]
+    s <- exp(par[k + 1L])
     mu <- as.numeric(Z %*% b)
     r <- (y - mu) / s
     a <- (ll - mu) / s
     lam <- exp(stats::dnorm(a, log = TRUE) -
-               stats::pnorm(a, lower.tail = FALSE, log.p = TRUE))
-    if (any(!is.finite(lam))) return(rep(0, k + 1L))
+                 stats::pnorm(a, lower.tail = FALSE, log.p = TRUE))
+    if (any(!is.finite(lam))) {
+      return(rep(0, k + 1L))
+    }
     g_b <- as.numeric(crossprod(Z, r - lam)) / s
     g_t <- sum(r^2 - 1 - lam * a)
     -c(g_b, g_t)
@@ -251,13 +294,17 @@ dea_reg <- function(object, z, data = NULL,
   # -80 to -400 depending on when the gain drops under reltol, four times
   # slower and no more meaningful. Reporting non-convergence is the honest
   # answer; the bootstrap's warning says what it usually means.
-  o <- stats::optim(start, nll, gr, method = "BFGS",
-                    control = list(maxit = 500L, reltol = 1e-12))
+  o <- stats::optim(start, nll, gr,
+    method = "BFGS",
+    control = list(maxit = 500L, reltol = 1e-12)
+  )
   beta <- o$par[seq_len(k)]
   names(beta) <- colnames(Z)
-  list(beta = beta, sigma = exp(o$par[k + 1L]), logLik = -o$value,
-       converged = identical(o$convergence, 0L), ll = ll, par = o$par,
-       n = length(y))
+  list(
+    beta = beta, sigma = exp(o$par[k + 1L]), logLik = -o$value,
+    converged = identical(o$convergence, 0L), ll = ll, par = o$par,
+    n = length(y)
+  )
 }
 
 # Draws from N(mu, sigma^2) conditioned on being above `lo`, by the inverse
@@ -277,31 +324,43 @@ dea_reg <- function(object, z, data = NULL,
 .reg_boot <- function(y, Z, fit, L2, progress) {
   k <- ncol(Z)
   out <- matrix(NA_real_, L2, k + 1L,
-                dimnames = list(NULL, c(colnames(Z), "sigma")))
+    dimnames = list(NULL, c(colnames(Z), "sigma"))
+  )
   mu <- as.numeric(Z %*% fit$beta)
   pb <- .reg_progress(progress, L2, "bootstrap")
   for (b in seq_len(L2)) {
     ys <- .rtnorm_left(mu, fit$sigma, fit$ll)
     f <- try(.truncreg(ys, Z, ll = fit$ll, start = fit$par), silent = TRUE)
-    if (!inherits(f, "try-error") && f$converged)
+    if (!inherits(f, "try-error") && f$converged) {
       out[b, ] <- c(f$beta, f$sigma)
+    }
     pb(b)
   }
   keep <- rowSums(is.na(out)) == 0
-  if (!any(keep))
+  if (!any(keep)) {
     stop("Every bootstrap replication failed to converge; the fitted model is ",
-         "too close to degenerate to resample from.", call. = FALSE)
-  if (sum(keep) < L2)
+      "too close to degenerate to resample from.",
+      call. = FALSE
+    )
+  }
+  if (sum(keep) < L2) {
     warning(L2 - sum(keep), " of ", L2, " bootstrap replication(s) did not ",
-            "converge and are dropped. The interval is from the ", sum(keep),
-            " that did.",
-            # More than a stray failure is a statement about the model, not
-            # the optimiser: see the comment in .truncreg().
-            if (sum(!keep) > 0.05 * L2)
-              paste0(" That many failures usually means the truncated ",
-                     "normal fits these scores poorly (they look closer to ",
-                     "exponential), and the interval is then unreliable.")
-            else "", call. = FALSE)
+      "converge and are dropped. The interval is from the ", sum(keep),
+      " that did.",
+      # More than a stray failure is a statement about the model, not
+      # the optimiser: see the comment in .truncreg().
+      if (sum(!keep) > 0.05 * L2) {
+        paste0(
+          " That many failures usually means the truncated ",
+          "normal fits these scores poorly (they look closer to ",
+          "exponential), and the interval is then unreliable."
+        )
+      } else {
+        ""
+      },
+      call. = FALSE
+    )
+  }
   out[keep, , drop = FALSE]
 }
 
@@ -318,7 +377,8 @@ dea_reg <- function(object, z, data = NULL,
 # number for every DMU and measures nothing.
 .reg_bias_correct <- function(object, Z, delta, fit, L1, progress) {
   n <- object$n
-  X <- object$x; Y <- object$y
+  X <- object$x
+  Y <- object$y
   inp <- identical(object$orientation, "in")
   mu <- as.numeric(Z %*% fit$beta)
   acc <- matrix(NA_real_, n, L1)
@@ -328,10 +388,12 @@ dea_reg <- function(object, z, data = NULL,
     k <- ds / delta
     Xs <- if (inp) X * k else X
     Ys <- if (inp) Y else Y / k
-    f <- suppressWarnings(dea(X, Y, rts = object$rts,
-                              orientation = object$orientation,
-                              slack = FALSE, peers = FALSE,
-                              scaling = object$scaling, xref = Xs, yref = Ys))
+    f <- suppressWarnings(dea(X, Y,
+      rts = object$rts,
+      orientation = object$orientation,
+      slack = FALSE, peers = FALSE,
+      scaling = object$scaling, xref = Xs, yref = Ys
+    ))
     acc[, b] <- .reg_delta(f)
     pb(b)
   }
@@ -341,7 +403,9 @@ dea_reg <- function(object, z, data = NULL,
 }
 
 .reg_progress <- function(on, total, what) {
-  if (!isTRUE(on)) return(function(i) invisible(NULL))
+  if (!isTRUE(on)) {
+    return(function(i) invisible(NULL))
+  }
   step <- max(1L, total %/% 20L)
   function(i) {
     if (i %% step == 0L || i == total) {
@@ -355,26 +419,36 @@ dea_reg <- function(object, z, data = NULL,
 
 print.dea_reg <- function(x, ...) {
   cat("--- Two-stage efficiency regression (Simar and Wilson 2007, ",
-      if (x$algorithm == "sw2") "Algorithm #2" else "Algorithm #1", ") ---\n",
-      sep = "")
+    if (x$algorithm == "sw2") "Algorithm #2" else "Algorithm #1", ") ---\n",
+    sep = ""
+  )
   # Under Algorithm #2 the refit is on the bias-corrected scores, which lift
   # DMUs that scored exactly 1, so "inefficient" would misdescribe the count.
   cat("DMUs: ", x$n,
-      if (x$algorithm == "sw2") "   used (above 1 after bias correction): "
-      else "   used (inefficient): ", x$n_used,
-      "   rts: ", x$rts, "   orientation: ", x$orientation, "\n", sep = "")
+    if (x$algorithm == "sw2") {
+      "   used (above 1 after bias correction): "
+    } else {
+      "   used (inefficient): "
+    }, x$n_used,
+    "   rts: ", x$rts, "   orientation: ", x$orientation, "\n",
+    sep = ""
+  )
   cat("bootstrap: L2 = ", x$L2,
-      if (x$algorithm == "sw2") paste0(", L1 = ", x$L1) else "",
-      "   interval: ", round(100 * (1 - x$alpha)), "%\n", sep = "")
+    if (x$algorithm == "sw2") paste0(", L1 = ", x$L1) else "",
+    "   interval: ", round(100 * (1 - x$alpha)), "%\n",
+    sep = ""
+  )
   cat("\n")
   tb <- x$table
   tb[-1L] <- lapply(tb[-1L], function(v) round(v, 5))
   print(tb, row.names = FALSE)
   cat("\nThe response is Shephard's distance, delta >= 1, so a POSITIVE\n",
-      "coefficient means the covariate is associated with LESS efficiency.\n",
-      sep = "")
-  if (!all(x$converged))
+    "coefficient means the covariate is associated with LESS efficiency.\n",
+    sep = ""
+  )
+  if (!all(x$converged)) {
     cat("\nWARNING: a stage did not converge; see $converged.\n")
+  }
   invisible(x)
 }
 
@@ -384,8 +458,10 @@ summary.dea_reg <- function(object, ...) {
     cat("\nbias correction of the scores (Algorithm #2)\n")
     print(round(summary(object$bias), 5))
     cat("\ndelta_hat vs bias-corrected\n")
-    print(round(rbind(delta_hat = summary(object$delta),
-                      corrected = summary(object$delta_bc)), 4))
+    print(round(rbind(
+      delta_hat = summary(object$delta),
+      corrected = summary(object$delta_bc)
+    ), 4))
   }
   invisible(object)
 }
@@ -400,21 +476,34 @@ coef.dea_reg <- function(object, ...) object$coefficients
 plot.dea_reg <- function(x, ...) {
   tb <- x$table[!x$table$term %in% c("(Intercept)", "sigma"), , drop = FALSE]
   tb <- tb[is.finite(tb$estimate), , drop = FALSE]
-  if (nrow(tb) == 0L) stop("No covariate has a finite estimate to plot.", call. = FALSE)
+  if (nrow(tb) == 0L) {
+    stop("No covariate has a finite estimate to plot.",
+      call. = FALSE
+    )
+  }
   i <- rev(seq_len(nrow(tb)))
   rng <- range(c(0, tb$estimate, tb$lower, tb$upper), finite = TRUE)
-  op <- graphics::par(mar = pmax(graphics::par("mar"),
-                                 c(0, max(nchar(tb$term)) * 0.5 + 1, 0, 0)))
+  op <- graphics::par(mar = pmax(
+    graphics::par("mar"),
+    c(0, max(nchar(tb$term)) * 0.5 + 1, 0, 0)
+  ))
   on.exit(graphics::par(op))
-  graphics::plot(tb$estimate, i, xlim = rng, ylim = c(0.5, nrow(tb) + 0.5),
-                 type = "n", yaxt = "n", ylab = "",
-                 xlab = "coefficient (> 0: less efficient)",
-                 main = paste0("Two-stage regression, ",
-                               round(100 * (1 - x$alpha)), "% intervals"), ...)
+  graphics::plot(tb$estimate, i,
+    xlim = rng, ylim = c(0.5, nrow(tb) + 0.5),
+    type = "n", yaxt = "n", ylab = "",
+    xlab = "coefficient (> 0: less efficient)",
+    main = paste0(
+      "Two-stage regression, ",
+      round(100 * (1 - x$alpha)), "% intervals"
+    ), ...
+  )
   graphics::axis(2, at = i, labels = tb$term, las = 1)
   graphics::abline(v = 0, lty = 2, col = "grey50")
   ok <- is.finite(tb$lower) & is.finite(tb$upper)
-  graphics::segments(tb$lower[ok], i[ok], tb$upper[ok], i[ok], lwd = 2, col = "grey60")
+  graphics::segments(tb$lower[ok], i[ok], tb$upper[ok], i[ok],
+    lwd = 2,
+    col = "grey60"
+  )
   graphics::points(tb$estimate, i, pch = 16, col = "steelblue")
   invisible(tb)
 }

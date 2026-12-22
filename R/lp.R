@@ -50,26 +50,34 @@
 .lp_violation <- function(lp) {
   lhs <- lpSolveAPI::get.constraints(lp)
   rhs <- lpSolveAPI::get.rhs(lp)
-  ty  <- lpSolveAPI::get.constr.type(lp)
+  ty <- lpSolveAPI::get.constr.type(lp)
   d <- lhs - rhs
   max(0, d[ty == "<="], -d[ty == ">="], abs(d[ty == "="]))
 }
 
 .lp_solve_checked <- function(lp) {
   st <- solve(lp)
-  if (st %in% c(0L, 1L) && .lp_violation(lp) > .LP_VIOLATION_TOL) st <- solve(lp)
+  if (st %in% c(
+    0L,
+    1L
+  ) && .lp_violation(lp) > .LP_VIOLATION_TOL) {
+    st <- solve(lp)
+  }
   st
 }
 
 .rts_row <- function(rts) {
   switch(rts,
-    crs  = NULL,
-    vrs  = "=",
+    crs = NULL,
+    vrs = "=",
     nirs = "<=",
     ndrs = ">=",
-    fdh  = "=",
+    fdh = "=",
     stop("`rts` must be one of \"crs\", \"vrs\", \"nirs\", \"ndrs\" or ",
-         "\"fdh\"; got \"", rts, "\".", call. = FALSE))
+      "\"fdh\"; got \"", rts, "\".",
+      call. = FALSE
+    )
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -127,13 +135,19 @@
 # one that motivated this. A solution no rung can make acceptable comes back
 # with status 5, so the caller reports it as the numerical failure it is.
 .lp_solve_retry <- function(lp, fresh, final = c(0L, 1L, 2L), accept = NULL) {
-  done <- function(st, l) st %in% final &&
-    (is.null(accept) || !st %in% c(0L, 1L) || isTRUE(accept(l)))
+  done <- function(st, l) {
+    st %in% final &&
+      (is.null(accept) || !st %in% c(0L, 1L) || isTRUE(accept(l)))
+  }
   st <- solve(lp)
-  if (done(st, lp)) return(list(status = st, lp = lp))
+  if (done(st, lp)) {
+    return(list(status = st, lp = lp))
+  }
   lp2 <- fresh()
   st <- solve(lp2)
-  if (done(st, lp2)) return(list(status = st, lp = lp2))
+  if (done(st, lp2)) {
+    return(list(status = st, lp = lp2))
+  }
   # STAGE THREE: a fresh object with different solver settings -- the scaling
   # modes, then the primal simplex (.DEA_CONSTANTS$LP_FALLBACK). See the second
   # half of the note above -- rebuilding cannot help a program that fails
@@ -146,7 +160,9 @@
     lp3 <- fresh()
     .lp_control(lp3, opt)
     st <- solve(lp3)
-    if (done(st, lp3)) return(list(status = st, lp = lp3))
+    if (done(st, lp3)) {
+      return(list(status = st, lp = lp3))
+    }
   }
   if (st %in% c(0L, 1L) && !is.null(accept)) st <- 5L
   list(status = st, lp = lp3)
@@ -172,7 +188,14 @@
 # without going through .dea_data(). The caller passes super = TRUE where the
 # DMU is excluded from its own reference set, which makes 2 real again.
 .lp_final <- function(X, Y, XR, YR, super = FALSE) {
-  if (!super && identical(X, XR) && identical(Y, YR)) c(0L, 1L) else c(0L, 1L, 2L)
+  if (!super && identical(X, XR) && identical(Y, YR)) {
+    c(0L, 1L)
+  } else {
+    c(
+      0L, 1L,
+      2L
+    )
+  }
 }
 
 # Same three stages for the second-stage slack program, which likewise aims and
@@ -184,11 +207,14 @@
 .lp_slack_solve <- function(S, XRs, YRs, rts, rhs_x, rhs_y, exclude = NULL) {
   # The rebuilds must carry the same objective mask, or a retry would answer a
   # different question from the first attempt.
-  nd_x <- S$nd_x; nd_y <- S$nd_y
+  nd_x <- S$nd_x
+  nd_y <- S$nd_y
   # With a column excluded, infeasibility is an answer, not a failure.
   final <- if (is.null(exclude)) c(0L, 1L) else c(0L, 1L, 2L)
-  z <- .lp_slack_at(S, rhs_x, rhs_y, exclude)          # the hot path, as above
-  if (z$status %in% final) return(z)
+  z <- .lp_slack_at(S, rhs_x, rhs_y, exclude) # the hot path, as above
+  if (z$status %in% final) {
+    return(z)
+  }
   ok <- function(z) z$status %in% final
   fresh <- function(opt = NULL) {
     S2 <- .lp_slack_build(XRs, YRs, rts, nd_x, nd_y)
@@ -196,10 +222,14 @@
     S2
   }
   z <- .lp_slack_at(fresh(), rhs_x, rhs_y, exclude)
-  if (ok(z)) return(z)
+  if (ok(z)) {
+    return(z)
+  }
   for (opt in .DEA_CONSTANTS$LP_FALLBACK) {
     z <- .lp_slack_at(fresh(opt), rhs_x, rhs_y, exclude)
-    if (ok(z)) return(z)
+    if (ok(z)) {
+      return(z)
+    }
   }
   z
 }
@@ -222,7 +252,9 @@
   # package first -- whichever of the two ran second measured slower, in both
   # orders.
   r <- .lp_radial_at(B, Xs, Ys, o, exclude = exclude, fixed = fixed)
-  if (r$status %in% final) return(r)
+  if (r$status %in% final) {
+    return(r)
+  }
   ok <- function(r) r$status %in% final
   fresh <- function(opt = NULL) {
     B2 <- .lp_radial_build(XRs, YRs, rts, orientation)
@@ -230,21 +262,29 @@
     B2
   }
   r <- .lp_radial_at(fresh(), Xs, Ys, o, exclude = exclude, fixed = fixed)
-  if (ok(r)) return(r)
+  if (ok(r)) {
+    return(r)
+  }
   for (opt in .DEA_CONSTANTS$LP_FALLBACK) {
     r <- .lp_radial_at(fresh(opt), Xs, Ys, o, exclude = exclude, fixed = fixed)
-    if (ok(r)) return(r)
+    if (ok(r)) {
+      return(r)
+    }
   }
   r
 }
 
 .lp_radial_build <- function(X, Y, rts, orientation) {
-  n <- nrow(X); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  p <- ncol(X)
+  q <- ncol(Y)
   rr <- .rts_row(rts)
   nrows <- p + q + (!is.null(rr))
   lp <- lpSolveAPI::make.lp(nrows, n + 1L)
-  lpSolveAPI::lp.control(lp, sense = if (orientation == "in") "min" else "max",
-                         epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral")
+  lpSolveAPI::lp.control(lp,
+    sense = if (orientation == "in") "min" else "max",
+    epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral"
+  )
 
   # The lambda columns: input loadings, output loadings, and a 1 in the
   # returns-to-scale row.  Fixed for the whole sweep.
@@ -261,7 +301,8 @@
     lpSolveAPI::set.rhs(lp, 1, p + q + 1L)
   }
 
-  obj <- numeric(n + 1L); obj[1L] <- 1
+  obj <- numeric(n + 1L)
+  obj[1L] <- 1
   lpSolveAPI::set.objfn(lp, obj)
 
   if (orientation == "in") {
@@ -272,8 +313,10 @@
     lpSolveAPI::set.rhs(lp, rep(0, q), p + seq_len(q))
   }
 
-  list(lp = lp, n = n, p = p, q = q, rts = rts, orientation = orientation,
-       has_rts_row = !is.null(rr))
+  list(
+    lp = lp, n = n, p = p, q = q, rts = rts, orientation = orientation,
+    has_rts_row = !is.null(rr)
+  )
 }
 
 # Point the built program at DMU `o` and solve it.
@@ -292,7 +335,9 @@
 # only the first would quietly impose x_ij <= 0. NULL is the ordinary model and
 # touches nothing.
 .lp_radial_at <- function(B, X, Y, o, exclude = NULL, fixed = NULL) {
-  lp <- B$lp; p <- B$p; q <- B$q
+  lp <- B$lp
+  p <- B$p
+  q <- B$q
   # The 0 index is the objective row. lpSolveAPI's set.column REPLACES the
   # whole column, objective coefficient included, so omitting it silently
   # zeroes the objective and every DMU then solves min 0 -- which returns
@@ -307,7 +352,8 @@
     # reused across DMUs, so a level left behind by the previous one would be
     # applied to this one.
     if (!is.null(fixed)) {
-      rx <- numeric(p); rx[fixed] <- X[o, fixed]
+      rx <- numeric(p)
+      rx[fixed] <- X[o, fixed]
       lpSolveAPI::set.rhs(lp, rx, seq_len(p))
     }
   } else {
@@ -316,13 +362,24 @@
     lpSolveAPI::set.column(lp, 1L, c(1, co), c(0L, p + seq_len(q)))
     lpSolveAPI::set.rhs(lp, X[o, ], seq_len(p))
     if (!is.null(fixed)) {
-      ry <- numeric(q); ry[fixed] <- Y[o, fixed]
+      ry <- numeric(q)
+      ry[fixed] <- Y[o, fixed]
       lpSolveAPI::set.rhs(lp, ry, p + seq_len(q))
     }
   }
-  if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = 0, columns = exclude + 1L)
+  if (!is.null(exclude)) {
+    lpSolveAPI::set.bounds(lp,
+      upper = 0,
+      columns = exclude + 1L
+    )
+  }
   st <- .lp_solve_checked(lp)
-  if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = .LP_INF, columns = exclude + 1L)
+  if (!is.null(exclude)) {
+    lpSolveAPI::set.bounds(lp,
+      upper = .LP_INF,
+      columns = exclude + 1L
+    )
+  }
 
   # 0 optimal, 1 suboptimal but usable, 2 infeasible, 3 unbounded.
   if (!st %in% c(0L, 1L)) {
@@ -355,12 +412,16 @@
 # still has to balance. Both sides are maskable in both orientations -- the
 # orientation decides which side stage ONE scales, not which slacks count.
 .lp_slack_build <- function(X, Y, rts, nd_x = NULL, nd_y = NULL) {
-  n <- nrow(X); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  p <- ncol(X)
+  q <- ncol(Y)
   rr <- .rts_row(rts)
   nrows <- p + q + (!is.null(rr))
   lp <- lpSolveAPI::make.lp(nrows, n + p + q)
-  lpSolveAPI::lp.control(lp, sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
-                         verbose = "neutral")
+  lpSolveAPI::lp.control(lp,
+    sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
+    verbose = "neutral"
+  )
   rts_one <- if (is.null(rr)) numeric(0) else 1
   for (j in seq_len(n)) {
     lpSolveAPI::set.column(lp, j, c(X[j, ], Y[j, ], rts_one))
@@ -385,18 +446,34 @@
 # leaves the slacks' optimum unchanged while removing their noise is set out
 # where it is called.
 .lp_slack_at <- function(S, xo, yo, exclude = NULL) {
-  lp <- S$lp; p <- S$p; q <- S$q
+  lp <- S$lp
+  p <- S$p
+  q <- S$q
   lpSolveAPI::set.rhs(lp, c(xo, yo), seq_len(p + q))
-  if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = 0, columns = exclude)
+  if (!is.null(exclude)) {
+    lpSolveAPI::set.bounds(lp,
+      upper = 0,
+      columns = exclude
+    )
+  }
   st <- solve(lp)
-  if (!is.null(exclude)) lpSolveAPI::set.bounds(lp, upper = .LP_INF, columns = exclude)
+  if (!is.null(exclude)) {
+    lpSolveAPI::set.bounds(lp,
+      upper = .LP_INF,
+      columns = exclude
+    )
+  }
   if (!st %in% c(0L, 1L)) {
-    return(list(status = st, lambda = rep(NA_real_, S$n),
-                sx = rep(NA_real_, p), sy = rep(NA_real_, q)))
+    return(list(
+      status = st, lambda = rep(NA_real_, S$n),
+      sx = rep(NA_real_, p), sy = rep(NA_real_, q)
+    ))
   }
   v <- lpSolveAPI::get.variables(lp)
-  list(status = st, lambda = v[seq_len(S$n)],
-       sx = v[S$n + seq_len(p)], sy = v[S$n + p + seq_len(q)])
+  list(
+    status = st, lambda = v[seq_len(S$n)],
+    sx = v[S$n + seq_len(p)], sy = v[S$n + p + seq_len(q)]
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -414,13 +491,21 @@
 # ---------------------------------------------------------------------------
 .fdh_radial <- function(X, Y, XR, YR, orientation) {
   n <- nrow(X)
-  eff  <- numeric(n)
+  eff <- numeric(n)
   peer <- integer(n)
   for (o in seq_len(n)) {
     ratio <- .fdh_ratios(X, Y, XR, YR, o, orientation)
-    if (is.null(ratio)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
+    if (is.null(ratio)) {
+      eff[o] <- NA_real_
+      peer[o] <- NA_integer_
+      next
+    }
     best <- if (orientation == "in") min(ratio) else max(ratio)
-    if (!is.finite(best)) { eff[o] <- NA_real_; peer[o] <- NA_integer_; next }
+    if (!is.finite(best)) {
+      eff[o] <- NA_real_
+      peer[o] <- NA_integer_
+      next
+    }
     # Ties are common under free disposal -- equal data, or a DMU and a peer
     # that dominates it at the same ratio -- and which.min() used to take the
     # first. When that was the DMU itself it reported zero slack and marked a
@@ -431,10 +516,13 @@
     if (length(tie) > 1L) {
       projx <- if (orientation == "in") best * X[o, ] else X[o, ]
       projy <- if (orientation == "in") Y[o, ] else best * Y[o, ]
-      slk <- vapply(tie, function(j)
-        sum(projx - XR[j, ]) + sum(YR[j, ] - projy), numeric(1))
+      slk <- vapply(tie, function(j) {
+        sum(projx - XR[j, ]) + sum(YR[j, ] - projy)
+      }, numeric(1))
       peer[o] <- tie[which.max(slk)]
-    } else peer[o] <- tie
+    } else {
+      peer[o] <- tie
+    }
     eff[o] <- best
   }
   list(eff = eff, peer = peer)
@@ -451,21 +539,27 @@
 .fdh_ratios <- function(X, Y, XR, YR, o, orientation) {
   if (orientation == "in") {
     ok <- .rowsAllGE(YR, Y[o, ])
-    if (!any(ok)) return(NULL)
+    if (!any(ok)) {
+      return(NULL)
+    }
     # A zero input of o cannot be scaled up to a positive one: a peer that
     # uses some of it is out of reach (Inf), one that uses none of it ties at
     # 0. A 1e-12 floor used to stand in for the zero, and scored such a DMU
     # at about 1e12 instead of reporting it infeasible.
-    ratio <- do.call(pmax, lapply(seq_len(ncol(X)), function(i)
-      .fdh_div(XR[, i], X[o, i])))
+    ratio <- do.call(pmax, lapply(seq_len(ncol(X)), function(i) {
+      .fdh_div(XR[, i], X[o, i])
+    }))
     ratio[!ok] <- Inf
   } else {
     ok <- .rowsAllLE(XR, X[o, ])
-    if (!any(ok)) return(NULL)
+    if (!any(ok)) {
+      return(NULL)
+    }
     # A zero output of o places no limit on its expansion (Inf), the same
     # reading the linear program gives it.
-    ratio <- do.call(pmin, lapply(seq_len(ncol(Y)), function(r)
-      .fdh_div(YR[, r], Y[o, r])))
+    ratio <- do.call(pmin, lapply(seq_len(ncol(Y)), function(r) {
+      .fdh_div(YR[, r], Y[o, r])
+    }))
     ratio[!ok] <- -Inf
   }
   ratio
@@ -538,14 +632,19 @@
 # u0's bounds, given the technology and the orientation.  NULL means the model
 # has no u0 at all.
 .mult_u0_bounds <- function(rts, orientation) {
-  if (identical(rts, "crs")) return(NULL)
-  if (identical(rts, "vrs")) return(c(-.LP_INF, .LP_INF))
+  if (identical(rts, "crs")) {
+    return(NULL)
+  }
+  if (identical(rts, "vrs")) {
+    return(c(-.LP_INF, .LP_INF))
+  }
   nonneg <- c(0, .LP_INF)
   nonpos <- c(-.LP_INF, 0)
   switch(rts,
     nirs = if (orientation == "in") nonneg else nonpos,
     ndrs = if (orientation == "in") nonpos else nonneg,
-    stop("rts = \"", rts, "\" has no multiplier form here.", call. = FALSE))
+    stop("rts = \"", rts, "\" has no multiplier form here.", call. = FALSE)
+  )
 }
 
 # `restrict`, when given, is the weight-restriction block: a list with `mat`
@@ -556,27 +655,41 @@
 # the returns-to-scale intercept is a statement about the technology, not
 # about relative worth, and the rts argument is where that belongs.
 .lp_mult_build <- function(XR, YR, rts, orientation, restrict = NULL) {
-  nr <- nrow(XR); p <- ncol(XR); q <- ncol(YR)
+  nr <- nrow(XR)
+  p <- ncol(XR)
+  q <- ncol(YR)
   b0 <- .mult_u0_bounds(rts, orientation)
   has0 <- !is.null(b0)
   nv <- p + q + has0
   k <- if (is.null(restrict)) 0L else nrow(restrict$mat)
   R <- if (k) restrict$mat else matrix(0, 0L, p + q)
   lp <- lpSolveAPI::make.lp(1L + nr + k, nv)
-  lpSolveAPI::lp.control(lp, sense = if (orientation == "in") "max" else "min",
-                         epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral")
+  lpSolveAPI::lp.control(lp,
+    sense = if (orientation == "in") "max" else "min",
+    epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral"
+  )
 
   # Row 1 is the normalization and is rewritten per DMU; rows 2..(nr+1) are
   # the reference technology and are written once, here; the rest, if any, are
   # the weight restrictions and never move either.
   if (orientation == "in") {
-    for (i in seq_len(p)) lpSolveAPI::set.column(lp, i,      c(0, -XR[, i], R[, i]))
-    for (r in seq_len(q)) lpSolveAPI::set.column(lp, p + r,  c(0,  YR[, r], R[, p + r]))
+    for (i in seq_len(p)) lpSolveAPI::set.column(lp, i, c(0, -XR[, i], R[, i]))
+    for (r in seq_len(q)) {
+      lpSolveAPI::set.column(
+        lp, p + r,
+        c(0, YR[, r], R[, p + r])
+      )
+    }
     if (has0) lpSolveAPI::set.column(lp, nv, c(0, rep(-1, nr), rep(0, k)))
     lpSolveAPI::set.constr.type(lp, c("=", rep("<=", nr)), seq_len(1L + nr))
   } else {
-    for (i in seq_len(p)) lpSolveAPI::set.column(lp, i,      c(0,  XR[, i], R[, i]))
-    for (r in seq_len(q)) lpSolveAPI::set.column(lp, p + r,  c(0, -YR[, r], R[, p + r]))
+    for (i in seq_len(p)) lpSolveAPI::set.column(lp, i, c(0, XR[, i], R[, i]))
+    for (r in seq_len(q)) {
+      lpSolveAPI::set.column(
+        lp, p + r,
+        c(0, -YR[, r], R[, p + r])
+      )
+    }
     if (has0) lpSolveAPI::set.column(lp, nv, c(0, rep(-1, nr), rep(0, k)))
     lpSolveAPI::set.constr.type(lp, c("=", rep(">=", nr)), seq_len(1L + nr))
   }
@@ -588,12 +701,17 @@
   if (has0) {
     lpSolveAPI::set.bounds(lp, lower = b0[1L], upper = b0[2L], columns = nv)
   }
-  list(lp = lp, nref = nr, p = p, q = q, nv = nv, has0 = has0,
-       nrestrict = k, rts = rts, orientation = orientation)
+  list(
+    lp = lp, nref = nr, p = p, q = q, nv = nv, has0 = has0,
+    nrestrict = k, rts = rts, orientation = orientation
+  )
 }
 
 .lp_mult_at <- function(M, X, Y, o, exclude = NULL) {
-  lp <- M$lp; p <- M$p; q <- M$q; nv <- M$nv
+  lp <- M$lp
+  p <- M$p
+  q <- M$q
+  nv <- M$nv
   # The full row, not a sparse update: set.row with an index vector zeroes the
   # entries it is not given, and writing the whole thing is both cheaper to
   # reason about and no slower at these widths.
@@ -616,21 +734,26 @@
   # solver could stop there: the score was right, but a 40-DMU vrs fit
   # returned u = 8.8e13 and u0 = 3.0e14 for one DMU.
   if (!is.null(exclude)) {
-    row_ex <- vapply(seq_len(nv), function(j)
-      lpSolveAPI::get.mat(lp, exclude + 1L, j), numeric(1))
+    row_ex <- vapply(seq_len(nv), function(j) {
+      lpSolveAPI::get.mat(lp, exclude + 1L, j)
+    }, numeric(1))
     for (j in seq_len(nv)) lpSolveAPI::set.mat(lp, exclude + 1L, j, 0)
   }
   # Restored on exit, AFTER the solution is read: changing the matrix drops
   # lpSolve's stored solution.
-  if (!is.null(exclude))
-    on.exit(for (j in seq_len(nv))
-      lpSolveAPI::set.mat(lp, exclude + 1L, j, row_ex[j]), add = TRUE)
+  if (!is.null(exclude)) {
+    on.exit(for (j in seq_len(nv)) {
+      lpSolveAPI::set.mat(lp, exclude + 1L, j, row_ex[j])
+    }, add = TRUE)
+  }
   st <- solve(lp)
 
   if (!st %in% c(0L, 1L)) {
-    return(list(status = st, eff = NA_real_, sum_lambda = NA_real_,
-                v = rep(NA_real_, p),
-                u = rep(NA_real_, q), u0 = NA_real_))
+    return(list(
+      status = st, eff = NA_real_, sum_lambda = NA_real_,
+      v = rep(NA_real_, p),
+      u = rep(NA_real_, q), u0 = NA_real_
+    ))
   }
   z <- lpSolveAPI::get.variables(lp)
   # The dual prices of the reference-set rows are the envelopment program's
@@ -638,13 +761,15 @@
   # it skips the envelopment solve; see the note there. Element 1 of the dual
   # solution is the objective's and element 2 the normalisation row's.
   dual <- lpSolveAPI::get.dual.solution(lp)
-  list(status = st,
-       eff = lpSolveAPI::get.objective(lp),
-       sum_lambda = sum(abs(dual[2L + seq_len(M$nref)])),
-       v   = z[seq_len(p)],
-       u   = z[p + seq_len(q)],
-       # u0 is reported in the sign the TABLE above uses, which is the sign it
-       # carries in the objective -- so that for vrs its sign is the usual
-       # returns-to-scale reading rather than its negative.
-       u0  = if (M$has0) z[nv] else NA_real_)
+  list(
+    status = st,
+    eff = lpSolveAPI::get.objective(lp),
+    sum_lambda = sum(abs(dual[2L + seq_len(M$nref)])),
+    v = z[seq_len(p)],
+    u = z[p + seq_len(q)],
+    # u0 is reported in the sign the TABLE above uses, which is the sign it
+    # carries in the objective -- so that for vrs its sign is the usual
+    # returns-to-scale reading rather than its negative.
+    u0 = if (M$has0) z[nv] else NA_real_
+  )
 }

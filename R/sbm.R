@@ -58,27 +58,43 @@ dea_sbm <- function(x, y, data = NULL,
                     peers = TRUE,
                     scaling = TRUE,
                     xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_sbm", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_sbm",
+    parent.frame()
+  )
 
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
-  orientation <- .match_arg_ci(orientation, c("none", "in", "out"), "orientation")
+  orientation <- .match_arg_ci(
+    orientation, c("none", "in", "out"),
+    "orientation"
+  )
   t0 <- proc.time()[["elapsed"]]
 
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_sbm",
-                 require_positive = TRUE)
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
+    require_positive = TRUE
+  )
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
   dmu <- d$dmu
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
 
-  sc  <- .dea_scale(XR, YR, scaling)
-  XRs <- sc$X; YRs <- sc$Y
-  Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
+  sc <- .dea_scale(XR, YR, scaling)
+  XRs <- sc$X
+  YRs <- sc$Y
+  Xs <- sweep(X, 2L, sc$sx, "/")
+  Ys <- sweep(Y, 2L, sc$sy, "/")
 
-  res <- if (orientation == "none")
-           .sbm_nonoriented(Xs, Ys, XRs, YRs, rts, peers, n, nr, p, q)
-         else
-           .sbm_oriented(Xs, Ys, XRs, YRs, rts, orientation, peers, n, nr, p, q)
+  res <- if (orientation == "none") {
+    .sbm_nonoriented(Xs, Ys, XRs, YRs, rts, peers, n, nr, p, q)
+  } else {
+    .sbm_oriented(Xs, Ys, XRs, YRs, rts, orientation, peers, n, nr, p, q)
+  }
 
   eff <- res$eff
   eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
@@ -106,17 +122,23 @@ dea_sbm <- function(x, y, data = NULL,
   }
 
   # Zeroed in the solver's units, before unscaling, as in dea().
-  sx <- res$sx; sy <- res$sy
+  sx <- res$sx
+  sy <- res$sy
   sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
   sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
   sx <- sweep(sx, 2L, sc$sx, "*")
   sy <- sweep(sy, 2L, sc$sy, "*")
-  dimnames(sx) <- list(dmu, colnames(X)); dimnames(sy) <- list(dmu, colnames(Y))
+  dimnames(sx) <- list(dmu, colnames(X))
+  dimnames(sy) <- list(dmu, colnames(Y))
   L <- res$lambda
-  if (!is.null(L)) { L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(L) <- list(dmu, d$ref) }
+  if (!is.null(L)) {
+    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    dimnames(L) <- list(dmu, d$ref)
+  }
 
   structure(list(
-    eff = eff, model = "sbm", rts = rts, orientation = orientation, super = FALSE,
+    eff = eff, model = "sbm", rts = rts, orientation = orientation,
+    super = FALSE,
     lambda = L, sum_lambda = if (is.null(L)) NULL else rowSums(L),
     slack_x = sx, slack_y = sy,
     efficient = efficient,
@@ -138,17 +160,23 @@ dea_sbm <- function(x, y, data = NULL,
   # last row     returns to scale   sum_j Lambda_j - t {=,<=,>=} 0
   nrows <- 1L + p + q + (!is.null(rr))
   ncols <- 1L + nr + p + q
-  ri <- 1L + seq_len(p); ro <- 1L + p + seq_len(q); rr_i <- nrows
+  ri <- 1L + seq_len(p)
+  ro <- 1L + p + seq_len(q)
+  rr_i <- nrows
 
   # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(nrows, ncols)
-    lpSolveAPI::lp.control(lp, sense = "min", epsel = .DEA_CONSTANTS$LP_EPSEL,
-                           verbose = "neutral")
+    lpSolveAPI::lp.control(lp,
+      sense = "min", epsel = .DEA_CONSTANTS$LP_EPSEL,
+      verbose = "neutral"
+    )
     rts_one <- if (is.null(rr)) numeric(0) else 1
     for (j in seq_len(nr)) {
-      lpSolveAPI::set.column(lp, 1L + j, c(XR[j, ], YR[j, ], rts_one),
-                             c(ri, ro, if (is.null(rr)) NULL else rr_i))
+      lpSolveAPI::set.column(
+        lp, 1L + j, c(XR[j, ], YR[j, ], rts_one),
+        c(ri, ro, if (is.null(rr)) NULL else rr_i)
+      )
     }
     for (i in seq_len(p)) lpSolveAPI::set.column(lp, 1L + nr + i, 1, ri[i])
     for (r in seq_len(q)) lpSolveAPI::set.column(lp, 1L + nr + p + r, -1, ro[r])
@@ -169,30 +197,50 @@ dea_sbm <- function(x, y, data = NULL,
     xo <- pmax(X[o, ], .DEA_CONSTANTS$MIN_POS)
     yo <- pmax(Y[o, ], .DEA_CONSTANTS$MIN_POS)
     # The t column carries the DMU's own levels, and the objective row.
-    lpSolveAPI::set.column(lp, 1L,
+    lpSolveAPI::set.column(
+      lp, 1L,
       c(1, 1, -xo, -yo, if (is.null(rr)) NULL else -1),
-      c(0L, 1L, ri, ro, if (is.null(rr)) NULL else rr_i))
+      c(0L, 1L, ri, ro, if (is.null(rr)) NULL else rr_i)
+    )
     # S^- appears only in the objective (-1/(p x_io)) and its own balance row.
-    for (i in seq_len(p))
-      lpSolveAPI::set.column(lp, 1L + nr + i, c(-1/(p * xo[i]), 1), c(0L, ri[i]))
+    for (i in seq_len(p)) {
+      lpSolveAPI::set.column(
+        lp, 1L + nr + i, c(-1 / (p * xo[i]), 1),
+        c(0L, ri[i])
+      )
+    }
     # S^+ appears in the normalization row (1/(q y_ro)) and its balance row.
-    for (r in seq_len(q))
-      lpSolveAPI::set.column(lp, 1L + nr + p + r, c(1/(q * yo[r]), -1), c(1L, ro[r]))
+    for (r in seq_len(q)) {
+      lpSolveAPI::set.column(
+        lp, 1L + nr + p + r, c(1 / (q * yo[r]), -1),
+        c(1L, ro[r])
+      )
+    }
   }
 
-  eff <- numeric(n); st <- integer(n)
-  sx <- matrix(NA_real_, n, p); sy <- matrix(NA_real_, n, q)
-  L  <- if (peers) matrix(0, n, nr) else NULL
+  eff <- numeric(n)
+  st <- integer(n)
+  sx <- matrix(NA_real_, n, p)
+  sy <- matrix(NA_real_, n, q)
+  L <- if (peers) matrix(0, n, nr) else NULL
   fin <- .lp_final(X, Y, XR, YR)
 
   for (o in seq_len(n)) {
     aim(lp, o)
-    z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, o); l },
-                         final = fin)
+    z <- .lp_solve_retry(lp, function() {
+      l <- build()
+      aim(l, o)
+      l
+    },
+    final = fin
+    )
     st[o] <- z$status
-    if (!st[o] %in% c(0L, 1L)) { eff[o] <- NA_real_; next }
+    if (!st[o] %in% c(0L, 1L)) {
+      eff[o] <- NA_real_
+      next
+    }
     eff[o] <- lpSolveAPI::get.objective(z$lp)
-    v  <- lpSolveAPI::get.variables(z$lp)
+    v <- lpSolveAPI::get.variables(z$lp)
     tt <- max(v[1L], .DEA_CONSTANTS$MIN_POS)
     if (peers) L[o, ] <- v[1L + seq_len(nr)] / tt
     sx[o, ] <- v[1L + nr + seq_len(p)] / tt
@@ -215,12 +263,14 @@ dea_sbm <- function(x, y, data = NULL,
 # a free non-negative variable, which is what makes the oriented measure
 # one-sided: rho_I sees only input waste and rho_O only forgone output.
 .sbm_oriented <- function(X, Y, XR, YR, rts, orientation, peers, n, nr, p, q) {
-  S <- .lp_slack_build(XR, YR, rts)        # same constraint set as stage two
+  S <- .lp_slack_build(XR, YR, rts) # same constraint set as stage two
   lp <- S$lp
 
-  eff <- numeric(n); st <- integer(n)
-  sx <- matrix(NA_real_, n, p); sy <- matrix(NA_real_, n, q)
-  L  <- if (peers) matrix(0, n, nr) else NULL
+  eff <- numeric(n)
+  st <- integer(n)
+  sx <- matrix(NA_real_, n, p)
+  sy <- matrix(NA_real_, n, q)
+  L <- if (peers) matrix(0, n, nr) else NULL
   fin <- .lp_final(X, Y, XR, YR)
 
   # Point a program at DMU o. Separate from the loop so that a REBUILT program
@@ -235,8 +285,11 @@ dea_sbm <- function(x, y, data = NULL,
     # survived every self-referenced test and only surfaced the first time a
     # point was scored against a differently sized reference set.
     obj <- numeric(nr + p + q)
-    if (orientation == "in") obj[nr + seq_len(p)]     <- 1/(p * xo)
-    else                     obj[nr + p + seq_len(q)] <- 1/(q * yo)
+    if (orientation == "in") {
+      obj[nr + seq_len(p)] <- 1 / (p * xo)
+    } else {
+      obj[nr + p + seq_len(q)] <- 1 / (q * yo)
+    }
     lpSolveAPI::set.objfn(lp, obj)
     lpSolveAPI::set.rhs(lp, c(X[o, ], Y[o, ]), seq_len(p + q))
   }
@@ -244,11 +297,17 @@ dea_sbm <- function(x, y, data = NULL,
   for (o in seq_len(n)) {
     aim(lp, o)
     r <- .lp_solve_retry(lp, function() {
-      l <- .lp_slack_build(XR, YR, rts)$lp; aim(l, o); l }, final = fin)
+      l <- .lp_slack_build(XR, YR, rts)$lp
+      aim(l, o)
+      l
+    }, final = fin)
     st[o] <- r$status
-    if (!st[o] %in% c(0L, 1L)) { eff[o] <- NA_real_; next }
+    if (!st[o] %in% c(0L, 1L)) {
+      eff[o] <- NA_real_
+      next
+    }
     z <- lpSolveAPI::get.objective(r$lp)
-    eff[o] <- if (orientation == "in") 1 - z else 1/(1 + z)
+    eff[o] <- if (orientation == "in") 1 - z else 1 / (1 + z)
     v <- lpSolveAPI::get.variables(r$lp)
     if (peers) L[o, ] <- v[seq_len(nr)]
     sx[o, ] <- v[nr + seq_len(p)]

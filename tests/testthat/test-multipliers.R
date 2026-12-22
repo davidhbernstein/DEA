@@ -6,15 +6,24 @@ test_that("the multiplier program attains the envelopment value", {
   d <- toy(30, p = 2, q = 2, returns = 0.9)
   for (rts in c("crs", "vrs", "nirs", "ndrs")) {
     for (ori in c("in", "out")) {
-      env <- suppressWarnings(dea(d$x, d$y, rts = rts, orientation = ori,
-                                  slack = FALSE))
-      mul <- suppressWarnings(dea(d$x, d$y, rts = rts, orientation = ori,
-                                  slack = FALSE, multipliers = TRUE))
+      env <- suppressWarnings(dea(d$x, d$y,
+        rts = rts, orientation = ori,
+        slack = FALSE
+      ))
+      mul <- suppressWarnings(dea(d$x, d$y,
+        rts = rts, orientation = ori,
+        slack = FALSE, multipliers = TRUE
+      ))
       u0 <- if (is.null(mul$u0)) 0 else mul$u0
-      obj <- if (ori == "in") rowSums(mul$u * d$y) - u0
-             else             rowSums(mul$v * d$x) - u0
-      expect_equal(unname(obj), unname(env$eff), tolerance = 1e-8,
-                   info = paste(rts, ori))
+      obj <- if (ori == "in") {
+        rowSums(mul$u * d$y) - u0
+      } else {
+        rowSums(mul$v * d$x) - u0
+      }
+      expect_equal(unname(obj), unname(env$eff),
+        tolerance = 1e-8,
+        info = paste(rts, ori)
+      )
       # The score itself must not move: multipliers = TRUE adds a program, it
       # does not change the one that was already there.
       expect_equal(mul$eff, env$eff, tolerance = 1e-12)
@@ -28,23 +37,33 @@ test_that("the normalization holds in the CALLER's units, not the solver's", {
   # divided by the same factor. Getting that wrong is invisible in the score.
   d <- toy(30, p = 2, q = 2, returns = 0.9)
   for (sc in c(TRUE, FALSE)) {
-    fin <- suppressWarnings(dea(d$x, d$y, rts = "vrs", orientation = "in",
-                                slack = FALSE, scaling = sc, multipliers = TRUE))
+    fin <- suppressWarnings(dea(d$x, d$y,
+      rts = "vrs", orientation = "in",
+      slack = FALSE, scaling = sc, multipliers = TRUE
+    ))
     expect_equal(unname(rowSums(fin$v * d$x)), rep(1, nrow(d$x)),
-                 tolerance = 1e-8, info = paste("scaling", sc))
-    fout <- suppressWarnings(dea(d$x, d$y, rts = "vrs", orientation = "out",
-                                 slack = FALSE, scaling = sc, multipliers = TRUE))
+      tolerance = 1e-8, info = paste("scaling", sc)
+    )
+    fout <- suppressWarnings(dea(d$x, d$y,
+      rts = "vrs", orientation = "out",
+      slack = FALSE, scaling = sc, multipliers = TRUE
+    ))
     expect_equal(unname(rowSums(fout$u * d$y)), rep(1, nrow(d$y)),
-                 tolerance = 1e-8, info = paste("scaling", sc))
+      tolerance = 1e-8, info = paste("scaling", sc)
+    )
   }
 })
 
 test_that("scaling leaves the multipliers themselves unchanged", {
   d <- toy(30, p = 2, q = 2, returns = 0.9)
-  a <- suppressWarnings(dea(d$x, d$y, rts = "vrs", slack = FALSE,
-                            scaling = TRUE,  multipliers = TRUE))
-  b <- suppressWarnings(dea(d$x, d$y, rts = "vrs", slack = FALSE,
-                            scaling = FALSE, multipliers = TRUE))
+  a <- suppressWarnings(dea(d$x, d$y,
+    rts = "vrs", slack = FALSE,
+    scaling = TRUE, multipliers = TRUE
+  ))
+  b <- suppressWarnings(dea(d$x, d$y,
+    rts = "vrs", slack = FALSE,
+    scaling = FALSE, multipliers = TRUE
+  ))
   # Only where the optimum is unique -- an efficient DMU has a whole face of
   # optimal weights and the two runs may stop at different vertices.
   ineff <- a$eff < 1 - 1e-6
@@ -59,11 +78,17 @@ test_that("scaling leaves the multipliers themselves unchanged", {
 # the orientation's sign wrong here would make both of them vacuous.
 mult_residual <- function(f, x, y) {
   u0 <- if (is.null(f$u0)) rep(0, nrow(x)) else f$u0
-  if (f$orientation == "in") f$u %*% t(y) - f$v %*% t(x) - u0
-  else                       f$v %*% t(x) - f$u %*% t(y) - u0
+  if (f$orientation == "in") {
+    f$u %*% t(y) - f$v %*% t(x) - u0
+  } else {
+    f$v %*% t(x) - f$u %*% t(y) - u0
+  }
 }
 
-test_that("the weights are FEASIBLE in the multiplier program, both orientations", {
+test_that(paste0(
+  "the weights are FEASIBLE in the multiplier program, both ",
+  "orientations"
+), {
   # This is what makes the weights a supporting price vector rather than an
   # arbitrary positive one. Note what it does NOT catch: with the u0 sign
   # table inverted the weights stay feasible to 1e-12, because they are then
@@ -72,12 +97,19 @@ test_that("the weights are FEASIBLE in the multiplier program, both orientations
   d <- toy(30, p = 2, q = 2, returns = 0.9)
   for (rts in c("crs", "vrs", "nirs", "ndrs")) {
     for (ori in c("in", "out")) {
-      f <- suppressWarnings(dea(d$x, d$y, rts = rts, orientation = ori,
-                                slack = FALSE, multipliers = TRUE))
+      f <- suppressWarnings(dea(d$x, d$y,
+        rts = rts, orientation = ori,
+        slack = FALSE, multipliers = TRUE
+      ))
       R <- mult_residual(f, d$x, d$y)
-      if (ori == "in") expect_true(all(R <=  1e-7), info = paste(rts, ori))
-      else             expect_true(all(R >= -1e-7), info = paste(rts, ori))
-      expect_true(all(f$v >= -1e-9) && all(f$u >= -1e-9), info = paste(rts, ori))
+      if (ori == "in") {
+        expect_true(all(R <= 1e-7), info = paste(rts, ori))
+      } else {
+        expect_true(all(R >= -1e-7), info = paste(rts, ori))
+      }
+      expect_true(all(f$v >= -1e-9) && all(f$u >= -1e-9),
+        info = paste(rts, ori)
+      )
     }
   }
 })
@@ -100,8 +132,10 @@ test_that("complementary slackness ties the peers to the weights", {
   d <- dea_sim(40, p = 2, q = 2, returns = 0.9, seed = 5)
   for (rts in c("crs", "vrs", "nirs", "ndrs")) {
     for (ori in c("in", "out")) {
-      f <- suppressWarnings(dea(d$x, d$y, rts = rts, orientation = ori,
-                                slack = FALSE, multipliers = TRUE))
+      f <- suppressWarnings(dea(d$x, d$y,
+        rts = rts, orientation = ori,
+        slack = FALSE, multipliers = TRUE
+      ))
       R <- mult_residual(f, d$x, d$y)
       pos <- f$lambda > 1e-7
       # A degenerate sample with no positive lambda anywhere would make this
@@ -117,38 +151,49 @@ test_that("u0 obeys the sign table for nirs and ndrs, in both orientations", {
   # differ from the vrs ones. On data where it does not bind, every sign
   # convention agrees and the test proves nothing. This is how the table in
   # R/lp.R was fixed in the first place.
-  d <- dea_sim(40, p = 2, q = 1, returns = 0.6, ineff = "hnorm",
-               mean_ineff = 0.3, x_range = c(1, 12), seed = 103)
+  d <- dea_sim(40,
+    p = 2, q = 1, returns = 0.6, ineff = "hnorm",
+    mean_ineff = 0.3, x_range = c(1, 12), seed = 103
+  )
   want <- list(nirs = c(`in` = 1, out = -1), ndrs = c(`in` = -1, out = 1))
   for (rts in c("nirs", "ndrs")) {
     for (ori in c("in", "out")) {
-      vrs <- suppressWarnings(dea(d$x, d$y, rts = "vrs", orientation = ori,
-                                  slack = FALSE))$eff
-      f <- suppressWarnings(dea(d$x, d$y, rts = rts, orientation = ori,
-                                slack = FALSE, multipliers = TRUE))
-      skip_if(sum(abs(f$eff - vrs) > 1e-6) == 0,
-              paste(rts, ori, "does not bind on this sample"))
+      vrs <- suppressWarnings(dea(d$x, d$y,
+        rts = "vrs", orientation = ori,
+        slack = FALSE
+      ))$eff
+      f <- suppressWarnings(dea(d$x, d$y,
+        rts = rts, orientation = ori,
+        slack = FALSE, multipliers = TRUE
+      ))
+      skip_if(
+        sum(abs(f$eff - vrs) > 1e-6) == 0,
+        paste(rts, ori, "does not bind on this sample")
+      )
       s <- want[[rts]][[ori]]
       expect_true(all(s * f$u0 >= -1e-7), info = paste(rts, ori))
     }
   }
 })
 
-test_that("multipliers agree with Benchmarking wherever the optimum is unique", {
+test_that("multipliers agree with Benchmarking where the optimum is unique", {
   # The reference file already carries Benchmarking's weights under THIS
   # package's names. Theirs are transposed relative to ours: dea(DUAL = TRUE)
   # returns `ux` for the INPUT weights and `vy` for the OUTPUT weights, the
   # reverse of the CCR notation. The swap is undone once, in
   # tools/make_reference_values.R, so it does not have to be re-derived here.
   d <- toy(25, p = 2, q = 2, returns = 0.9, seed = 12)
-  m <- suppressWarnings(dea(d$x, d$y, rts = "crs", orientation = "in",
-                            slack = FALSE, multipliers = TRUE))
+  m <- suppressWarnings(dea(d$x, d$y,
+    rts = "crs", orientation = "in",
+    slack = FALSE, multipliers = TRUE
+  ))
   ref <- ref_values("multipliers_Benchmarking.csv")
   wide <- function(w, k) {
     r <- ref[ref$which == w, ]
     matrix(r$value[order(r$j, r$dmu)], nrow(d$x), k)
   }
-  bv <- wide("v", ncol(d$x)); bu <- wide("u", ncol(d$y))
+  bv <- wide("v", ncol(d$x))
+  bu <- wide("u", ncol(d$y))
 
   ineff <- m$eff < 1 - 1e-6
   expect_true(any(ineff))
@@ -173,34 +218,47 @@ test_that("multipliers() needs a fit that has them", {
   m <- multipliers(g)
   expect_true(is.matrix(m))
   expect_identical(nrow(m), nrow(d$x))
-  expect_true("u0" %in% colnames(m))          # vrs by default
+  expect_true("u0" %in% colnames(m)) # vrs by default
   expect_identical(rownames(m), g$dmu)
 })
 
 test_that("super-efficiency has a multiplier form too", {
   d <- toy(30, p = 2, q = 1)
-  env <- suppressWarnings(dea(d$x, d$y, rts = "crs", slack = FALSE,
-                              super = TRUE))
-  mul <- suppressWarnings(dea(d$x, d$y, rts = "crs", slack = FALSE,
-                              super = TRUE, multipliers = TRUE))
+  env <- suppressWarnings(dea(d$x, d$y,
+    rts = "crs", slack = FALSE,
+    super = TRUE
+  ))
+  mul <- suppressWarnings(dea(d$x, d$y,
+    rts = "crs", slack = FALSE,
+    super = TRUE, multipliers = TRUE
+  ))
   ok <- is.finite(env$eff)
   expect_equal(unname(rowSums(mul$u * d$y)[ok]), unname(env$eff[ok]),
-               tolerance = 1e-7)
+    tolerance = 1e-7
+  )
 })
 
 test_that("multipliers work against an external reference set", {
   d <- toy(50, p = 2, q = 2, returns = 0.9, seed = 5)
   e <- toy(12, p = 2, q = 2, returns = 0.9, seed = 6)
-  env <- suppressWarnings(dea(e$x, e$y, rts = "vrs", slack = FALSE,
-                              xref = d$x, yref = d$y))
-  mul <- suppressWarnings(dea(e$x, e$y, rts = "vrs", slack = FALSE,
-                              xref = d$x, yref = d$y, multipliers = TRUE))
+  env <- suppressWarnings(dea(e$x, e$y,
+    rts = "vrs", slack = FALSE,
+    xref = d$x, yref = d$y
+  ))
+  mul <- suppressWarnings(dea(e$x, e$y,
+    rts = "vrs", slack = FALSE,
+    xref = d$x, yref = d$y, multipliers = TRUE
+  ))
   expect_identical(dim(mul$v), c(12L, 2L))
   expect_equal(unname(rowSums(mul$u * e$y) - mul$u0), unname(env$eff),
-               tolerance = 1e-7)
+    tolerance = 1e-7
+  )
 })
 
-test_that("complementary slackness holds against a DIFFERENT-SIZED reference set", {
+test_that(paste0(
+  "complementary slackness holds against a DIFFERENT-SIZED reference ",
+  "set"
+), {
   # 12 evaluated against 50 reference. The point is the size difference: with
   # n == nref every place that indexes a reference column by `n` still works,
   # which is how one such bug survived every self-referenced test in
@@ -211,12 +269,17 @@ test_that("complementary slackness holds against a DIFFERENT-SIZED reference set
   e <- toy(12, p = 2, q = 2, returns = 0.9, seed = 6)
   for (rts in c("crs", "vrs", "nirs", "ndrs")) {
     for (ori in c("in", "out")) {
-      f <- suppressWarnings(dea(e$x, e$y, rts = rts, orientation = ori,
-                                slack = FALSE, multipliers = TRUE,
-                                xref = d$x, yref = d$y))
+      f <- suppressWarnings(dea(e$x, e$y,
+        rts = rts, orientation = ori,
+        slack = FALSE, multipliers = TRUE,
+        xref = d$x, yref = d$y
+      ))
       u0 <- if (is.null(f$u0)) rep(0, nrow(e$x)) else f$u0
-      R <- if (ori == "in") f$u %*% t(d$y) - f$v %*% t(d$x) - u0
-           else             f$v %*% t(d$x) - f$u %*% t(d$y) - u0
+      R <- if (ori == "in") {
+        f$u %*% t(d$y) - f$v %*% t(d$x) - u0
+      } else {
+        f$v %*% t(d$x) - f$u %*% t(d$y) - u0
+      }
       expect_identical(dim(R), dim(f$lambda))
       expect_identical(ncol(R), nrow(d$x))
 
@@ -240,25 +303,36 @@ test_that("the dual-only path agrees with the envelopment program", {
   # tolerance, not exactly, so that agreement is pinned here rather than
   # assumed -- over every technology and both orientations.
   d <- toy(60, p = 3, q = 2, seed = 13)
-  for (rts in c("crs", "vrs", "nirs", "ndrs")) for (o in c("in", "out")) {
-    both <- dea(d$x, d$y, rts = rts, orientation = o, slack = FALSE,
-                peers = TRUE, multipliers = TRUE)
-    dual <- dea(d$x, d$y, rts = rts, orientation = o, slack = FALSE,
-                peers = FALSE, multipliers = TRUE)
-    expect_equal(dual$eff, both$eff, tolerance = 1e-9)
-    expect_equal(dual$sum_lambda, both$sum_lambda, tolerance = 1e-8)
-    expect_equal(dual$v, both$v, tolerance = 1e-8)
-    expect_identical(dual$status, both$status)
-    expect_null(dual$lambda)
+  for (rts in c("crs", "vrs", "nirs", "ndrs")) {
+    for (o in c("in", "out")) {
+      both <- dea(d$x, d$y,
+        rts = rts, orientation = o, slack = FALSE,
+        peers = TRUE, multipliers = TRUE
+      )
+      dual <- dea(d$x, d$y,
+        rts = rts, orientation = o, slack = FALSE,
+        peers = FALSE, multipliers = TRUE
+      )
+      expect_equal(dual$eff, both$eff, tolerance = 1e-9)
+      expect_equal(dual$sum_lambda, both$sum_lambda, tolerance = 1e-8)
+      expect_equal(dual$v, both$v, tolerance = 1e-8)
+      expect_identical(dual$status, both$status)
+      expect_null(dual$lambda)
+    }
   }
   # An external reference set: an infeasible envelopment program is an
   # unbounded dual, and `status` still reports the envelopment code, 2.
-  xr <- d$x[1:20, ] * 1.1; yr <- d$y[1:20, ]
-  env <- suppressWarnings(dea(d$x, d$y, rts = "vrs", orientation = "out",
-                              slack = FALSE, xref = xr, yref = yr))
-  dual <- suppressWarnings(dea(d$x, d$y, rts = "vrs", orientation = "out",
-                               slack = FALSE, peers = FALSE, multipliers = TRUE,
-                               xref = xr, yref = yr))
+  xr <- d$x[1:20, ] * 1.1
+  yr <- d$y[1:20, ]
+  env <- suppressWarnings(dea(d$x, d$y,
+    rts = "vrs", orientation = "out",
+    slack = FALSE, xref = xr, yref = yr
+  ))
+  dual <- suppressWarnings(dea(d$x, d$y,
+    rts = "vrs", orientation = "out",
+    slack = FALSE, peers = FALSE, multipliers = TRUE,
+    xref = xr, yref = yr
+  ))
   expect_true(any(env$status == 2L))
   expect_identical(dual$status, env$status)
   expect_equal(dual$eff, env$eff, tolerance = 1e-9)
@@ -270,21 +344,29 @@ test_that("multipliers() is one matrix with the documented column names", {
   # evaluation found assistants reading "returns v, u and u0" as a list and
   # writing multipliers(fit)$v, so the documented layout is pinned here.
   set.seed(1)
-  d <- data.frame(staff = runif(12, 1, 5), beds = runif(12, 1, 5),
-                  days = runif(12, 1, 5))
-  w <- multipliers(dea(~ staff + beds, ~ days, data = d, rts = "crs",
-                       multipliers = TRUE))
+  d <- data.frame(
+    staff = runif(12, 1, 5), beds = runif(12, 1, 5),
+    days = runif(12, 1, 5)
+  )
+  w <- multipliers(dea(~ staff + beds, ~days,
+    data = d, rts = "crs",
+    multipliers = TRUE
+  ))
   expect_true(is.matrix(w))
   expect_equal(nrow(w), 12L)
   expect_identical(colnames(w), c("v_staff", "v_beds", "u_days"))
 
-  w <- multipliers(dea(~ staff + beds, ~ days, data = d, rts = "vrs",
-                       multipliers = TRUE))
+  w <- multipliers(dea(~ staff + beds, ~days,
+    data = d, rts = "vrs",
+    multipliers = TRUE
+  ))
   expect_identical(colnames(w), c("v_staff", "v_beds", "u_days", "u0"))
 
   # Unnamed matrices get x1, x2, ... and y1, ..., as the docs' example uses.
-  w <- multipliers(dea(unname(as.matrix(d[, 1:2])), unname(as.matrix(d[, 3, drop = FALSE])),
-                       rts = "vrs", multipliers = TRUE))
+  w <- multipliers(dea(unname(as.matrix(d[, 1:2])),
+    unname(as.matrix(d[, 3, drop = FALSE])),
+    rts = "vrs", multipliers = TRUE
+  ))
   expect_identical(colnames(w)[1:3], c("v_x1", "v_x2", "u_y1"))
 })
 
@@ -293,8 +375,10 @@ test_that("multipliers() is one matrix with the documented column names", {
 
 test_that("super-efficiency multipliers stay bounded", {
   s <- dea_sim(40, p = 2, q = 2, returns = 0.8, seed = 11)
-  a <- suppressWarnings(dea(s$x, s$y, rts = "vrs", super = TRUE,
-                            multipliers = TRUE))
+  a <- suppressWarnings(dea(s$x, s$y,
+    rts = "vrs", super = TRUE,
+    multipliers = TRUE
+  ))
   expect_lt(max(abs(c(a$u, a$v, a$u0)), na.rm = TRUE), 1e6)
   # And the weights still reproduce the score at the evaluated DMU.
   ok <- is.finite(a$eff)

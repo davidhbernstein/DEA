@@ -1,9 +1,9 @@
 test_that("the slacks-based measure obeys its defining inequalities", {
   d <- toy(n = 50)
-  rho  <- dea_sbm(d$x, d$y, rts = "vrs", orientation = "none")
+  rho <- dea_sbm(d$x, d$y, rts = "vrs", orientation = "none")
   rhoI <- dea_sbm(d$x, d$y, rts = "vrs", orientation = "in")
   rhoO <- dea_sbm(d$x, d$y, rts = "vrs", orientation = "out")
-  th   <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = TRUE)
+  th <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = TRUE)
 
   expect_true(all(rho$eff > 0 & rho$eff <= 1 + 1e-9))
   # The non-oriented measure scores both sides, so it cannot beat either
@@ -40,22 +40,26 @@ test_that("the oriented measures are not degenerate", {
 
 test_that("dea_sbm() refuses data it cannot divide by", {
   d <- toy(n = 40)
-  x0 <- d$x; x0[1, 1] <- 0
+  x0 <- d$x
+  x0[1, 1] <- 0
   expect_error(dea_sbm(x0, d$y), "strictly positive")
-  y0 <- d$y; y0[2, 1] <- 0
+  y0 <- d$y
+  y0[2, 1] <- 0
   expect_error(dea_sbm(d$x, y0), "no output at all|strictly positive")
 })
 
 test_that("results agree with DJL's recorded answers", {
-  d   <- toy(n = 40, p = 2, q = 2, seed = 4)
+  d <- toy(n = 40, p = 2, q = 2, seed = 4)
   ref <- ref_values("sbm_DJL.csv")
   for (rts in c("crs", "vrs")) {
     for (ori in c("none", "in", "out")) {
       ours <- dea_sbm(d$x, d$y, rts = rts, orientation = ori)
       r <- ref[ref$rts == rts & ref$orientation == ori, ]
       r <- r[order(r$dmu), ]
-      expect_equal(as.numeric(ours$eff), r$eff, tolerance = 1e-6,
-                   info = paste(rts, ori))
+      expect_equal(as.numeric(ours$eff), r$eff,
+        tolerance = 1e-6,
+        info = paste(rts, ori)
+      )
     }
   }
 })
@@ -66,7 +70,7 @@ test_that("an out-of-sample point outside the technology is NA, not a number", {
   # outside the estimated technology has none, and the honest answer is NA.
   # The radial model has no such requirement and scores it below 1.
   set.seed(4)
-  ref  <- dea_sim(60, p = 2, q = 1, seed = 21)
+  ref <- dea_sim(60, p = 2, q = 1, seed = 21)
   # The point must sit INSIDE the input range -- otherwise no convex
   # combination satisfies X'lambda <= x_o and the radial program is infeasible
   # too, which would test something else. So: take an existing DMU's inputs
@@ -75,15 +79,20 @@ test_that("an out-of-sample point outside the technology is NA, not a number", {
   ey <- ref$y[1, , drop = FALSE] * 3
 
   expect_warning(
-    sb <- dea_sbm(ex, ey, rts = "vrs", orientation = "out",
-                  xref = ref$x, yref = ref$y),
-    "INFEASIBLE")
+    sb <- dea_sbm(ex, ey,
+      rts = "vrs", orientation = "out",
+      xref = ref$x, yref = ref$y
+    ),
+    "INFEASIBLE"
+  )
   expect_true(is.na(sb$eff))
   expect_equal(unname(sb$status), 2L)
 
   # The radial model returns a finite score below 1 for the same point.
-  rd <- dea(ex, ey, rts = "vrs", orientation = "out", slack = FALSE,
-            xref = ref$x, yref = ref$y)
+  rd <- dea(ex, ey,
+    rts = "vrs", orientation = "out", slack = FALSE,
+    xref = ref$x, yref = ref$y
+  )
   expect_true(is.finite(rd$eff))
   expect_lt(rd$eff, 1)
 
@@ -98,7 +107,8 @@ test_that("an out-of-sample point outside the technology is NA, not a number", {
 
 test_that("an oriented SBM does not mark a dominated DMU efficient", {
   b <- suppressWarnings(dea_sbm(cbind(c(2, 2, 4)), cbind(c(1, 2, 1)),
-                                rts = "vrs", orientation = "in"))
+    rts = "vrs", orientation = "in"
+  ))
   expect_false(b$efficient[[1]])
   expect_true(b$efficient[[2]])
   n <- suppressWarnings(dea_sbm(toy()$x, toy()$y, rts = "vrs"))

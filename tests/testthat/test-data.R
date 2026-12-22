@@ -2,7 +2,10 @@ test_that("charnes1981 has the shape and provenance its help page claims", {
   data(charnes1981, envir = environment())
   expect_s3_class(charnes1981, "data.frame")
   expect_equal(dim(charnes1981), c(70L, 10L))
-  expect_named(charnes1981, c("site", "pft", paste0("x", 1:5), paste0("y", 1:3)))
+  expect_named(
+    charnes1981,
+    c("site", "pft", paste0("x", 1:5), paste0("y", 1:3))
+  )
   expect_type(charnes1981$pft, "logical")
   expect_equal(sum(charnes1981$pft), 49L)
   # The two groups are contiguous, rows 1-49 and 50-70, as distributed.
@@ -11,7 +14,10 @@ test_that("charnes1981 has the shape and provenance its help page claims", {
   expect_length(unique(charnes1981$site), 38L)
   # Every measurement is strictly positive, so the whole data set is usable by
   # every model in the package including the slacks-based measure.
-  num <- as.matrix(charnes1981[, paste0(rep(c("x", "y"), c(5, 3)), c(1:5, 1:3))])
+  num <- as.matrix(charnes1981[
+    ,
+    paste0(rep(c("x", "y"), c(5, 3)), c(1:5, 1:3))
+  ])
   expect_true(all(is.finite(num)))
   expect_true(all(num > 0))
 })

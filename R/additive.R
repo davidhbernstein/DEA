@@ -46,7 +46,10 @@ dea_add <- function(x, y, data = NULL,
                     peers = TRUE,
                     scaling = TRUE,
                     xref = NULL, yref = NULL, dataref = NULL, ...) {
-  .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_add", parent.frame())
+  .dea_reject_dots(
+    match.call(expand.dots = FALSE)$..., "dea_add",
+    parent.frame()
+  )
 
   call <- match.call()
   measure <- .match_arg_ci(measure, c("ram", "mip", "unweighted"), "measure")
@@ -58,13 +61,23 @@ dea_add <- function(x, y, data = NULL,
   # variable (Ali and Seiford 1990), and so are RAM's ranges and the raw
   # slack total; MIP divides by the DMU's own levels and is not. Negative
   # values are shifted for the solve (see .dea_data()).
-  tr <- if (identical(rts, "vrs") && !identical(measure, "mip")) c("x", "y") else
-          character(0)
+  tr <- if (identical(rts, "vrs") && !identical(measure, "mip")) {
+    c("x", "y")
+  } else {
+    character(0)
+  }
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_add",
-                 require_positive = identical(measure, "mip"), translate = tr)
-  X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
+    require_positive = identical(measure, "mip"), translate = tr
+  )
+  X <- d$X
+  Y <- d$Y
+  XR <- d$XR
+  YR <- d$YR
   dmu <- d$dmu
-  n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
+  n <- nrow(X)
+  nr <- nrow(XR)
+  p <- ncol(X)
+  q <- ncol(Y)
 
   # The unweighted model is the one case where scaling is NOT neutral: it is
   # defined on the caller's units and rescaling the columns would silently
@@ -80,17 +93,20 @@ dea_add <- function(x, y, data = NULL,
     mag <- mag[mag > 0]
     if (length(mag) > 1L && max(mag) / min(mag) > 1e3) {
       warning("Column magnitudes span a factor of ",
-              signif(max(mag) / min(mag), 3), ". The unweighted additive ",
-              "objective adds raw slacks, so it is dominated by whichever ",
-              "variable is recorded in the largest units, and the linear ",
-              "program is poorly conditioned at this spread. Use ",
-              "measure = \"ram\", which normalizes each slack by its range.",
-              call. = FALSE)
+        signif(max(mag) / min(mag), 3), ". The unweighted additive ",
+        "objective adds raw slacks, so it is dominated by whichever ",
+        "variable is recorded in the largest units, and the linear ",
+        "program is poorly conditioned at this spread. Use ",
+        "measure = \"ram\", which normalizes each slack by its range.",
+        call. = FALSE
+      )
     }
   }
-  sc  <- .dea_scale(XR, YR, use_scaling)
-  XRs <- sc$X; YRs <- sc$Y
-  Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
+  sc <- .dea_scale(XR, YR, use_scaling)
+  XRs <- sc$X
+  YRs <- sc$Y
+  Xs <- sweep(X, 2L, sc$sx, "/")
+  Ys <- sweep(Y, 2L, sc$sy, "/")
 
   res <- .dea_additive(Xs, Ys, XRs, YRs, rts, measure, peers, n, nr, p, q)
 
@@ -103,11 +119,13 @@ dea_add <- function(x, y, data = NULL,
   # scaled-up peer can lie outside the observed range. A crs fit on three
   # DMUs scored -7.5 and -7.8 with nothing to say so.
   if (identical(measure, "ram") && !identical(rts, "vrs") &&
-      any(eff < 0, na.rm = TRUE)) {
+        any(eff < 0, na.rm = TRUE)) {
     warning(sum(eff < 0, na.rm = TRUE), " DMU(s) have a RAM score below 0. ",
-            "RAM is bounded in [0, 1] only under rts = \"vrs\": under \"", rts,
-            "\" a slack can exceed its variable's range. Use rts = \"vrs\", ",
-            "or read these scores as a ranking only.", call. = FALSE)
+      "RAM is bounded in [0, 1] only under rts = \"vrs\": under \"", rts,
+      "\" a slack can exceed its variable's range. Use rts = \"vrs\", ",
+      "or read these scores as a ranking only.",
+      call. = FALSE
+    )
   }
 
   sx <- sweep(res$sx, 2L, sc$sx, "*")
@@ -123,9 +141,13 @@ dea_add <- function(x, y, data = NULL,
   toly <- .DEA_CONSTANTS$TOL_SLACK * pmax(1, colMeans(abs(YR)))
   sx[abs(sx) < rep(tolx, each = nrow(sx))] <- 0
   sy[abs(sy) < rep(toly, each = nrow(sy))] <- 0
-  dimnames(sx) <- list(dmu, colnames(X)); dimnames(sy) <- list(dmu, colnames(Y))
+  dimnames(sx) <- list(dmu, colnames(X))
+  dimnames(sy) <- list(dmu, colnames(Y))
   L <- res$lambda
-  if (!is.null(L)) { L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(L) <- list(dmu, d$ref) }
+  if (!is.null(L)) {
+    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    dimnames(L) <- list(dmu, d$ref)
+  }
 
   .dea_report_unsolved(res$status, n, d$self, "The additive program")
 
@@ -154,7 +176,7 @@ dea_add <- function(x, y, data = NULL,
 # set's ranges and the unweighted model's are all 1, so both set the objective
 # once and then vary nothing but the right-hand side.
 .dea_additive <- function(X, Y, XR, YR, rts, measure, peers, n, nr, p, q) {
-  S  <- .lp_slack_build(XR, YR, rts)
+  S <- .lp_slack_build(XR, YR, rts)
   lp <- S$lp
 
   wx <- wy <- NULL
@@ -173,9 +195,11 @@ dea_add <- function(x, y, data = NULL,
     lpSolveAPI::set.objfn(lp, c(rep(0, nr), rep(1, p + q)))
   }
 
-  eff <- numeric(n); st <- integer(n)
-  sx <- matrix(NA_real_, n, p); sy <- matrix(NA_real_, n, q)
-  L  <- if (peers) matrix(0, n, nr) else NULL
+  eff <- numeric(n)
+  st <- integer(n)
+  sx <- matrix(NA_real_, n, p)
+  sy <- matrix(NA_real_, n, q)
+  L <- if (peers) matrix(0, n, nr) else NULL
 
   # Point a program at DMU o. Factored out so the retry below repeats it
   # exactly: RAM and the unweighted model set their objective once outside the
@@ -185,10 +209,15 @@ dea_add <- function(x, y, data = NULL,
     if (identical(measure, "mip")) {
       xo <- pmax(X[o, ], .DEA_CONSTANTS$MIN_POS)
       yo <- pmax(Y[o, ], .DEA_CONSTANTS$MIN_POS)
-      lpSolveAPI::set.objfn(lp, c(rep(0, nr), 1/((p + q) * xo), 1/((p + q) * yo)))
+      lpSolveAPI::set.objfn(
+        lp, c(rep(0, nr), 1 / ((p + q) * xo), 1 / ((p + q) * yo))
+      )
     } else if (fresh) {
-      lpSolveAPI::set.objfn(lp, if (identical(measure, "ram"))
-        c(rep(0, nr), wx, wy) else c(rep(0, nr), rep(1, p + q)))
+      lpSolveAPI::set.objfn(lp, if (identical(measure, "ram")) {
+        c(rep(0, nr), wx, wy)
+      } else {
+        c(rep(0, nr), rep(1, p + q))
+      })
     }
     lpSolveAPI::set.rhs(lp, c(X[o, ], Y[o, ]), seq_len(p + q))
   }
@@ -208,10 +237,17 @@ dea_add <- function(x, y, data = NULL,
     # scaling stage; it now uses the shared one. Infeasible (2) is final only
     # where it can be an answer -- see .lp_final().
     r <- .lp_solve_retry(lp, function() {
-      l <- .lp_slack_build(XR, YR, rts)$lp; aim(l, o, fresh = TRUE); l },
-      final = fin)
+      l <- .lp_slack_build(XR, YR, rts)$lp
+      aim(l, o, fresh = TRUE)
+      l
+    },
+    final = fin
+    )
     st[o] <- r$status
-    if (!st[o] %in% c(0L, 1L)) { eff[o] <- NA_real_; next }
+    if (!st[o] %in% c(0L, 1L)) {
+      eff[o] <- NA_real_
+      next
+    }
     z <- lpSolveAPI::get.objective(r$lp)
     # RAM and MIP are normalized so that the objective is an inefficiency
     # share; the unweighted model has no such normalization and is reported
@@ -222,6 +258,8 @@ dea_add <- function(x, y, data = NULL,
     sx[o, ] <- v[nr + seq_len(p)]
     sy[o, ] <- v[nr + p + seq_len(q)]
   }
-  list(eff = eff, lambda = L, sx = sx, sy = sy, status = st,
-       efficient_at = if (identical(measure, "unweighted")) 0 else 1)
+  list(
+    eff = eff, lambda = L, sx = sx, sy = sy, status = st,
+    efficient_at = if (identical(measure, "unweighted")) 0 else 1
+  )
 }

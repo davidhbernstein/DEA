@@ -31,10 +31,10 @@
 #
 # So it holds in EXACTLY ONE CELL, vrs and input-oriented, and the gap is eight
 # orders of magnitude -- not a tolerance question.  Not "a convex technology"
-# either: nirs is convex and moves by 4e-3.  `deaR::undesirable_basic`'s help says
-# rts must be vrs and says nothing about the orientation, which is the half of
-# the precondition that bites hardest: studying outputs is exactly when a user
-# reaches for an output orientation.  So the other combinations are REFUSED
+# either: nirs is convex and moves by 4e-3.  `deaR::undesirable_basic`'s help
+# says rts must be vrs and says nothing about the orientation, which is the half
+# of the precondition that bites hardest: studying outputs is exactly when a
+# user reaches for an output orientation.  So the other combinations are REFUSED
 # here rather than served with a number, the way dea_profit() refuses a cone.
 #
 # ROUTE 2, `method = "input"` -- Hailu and Veeman (2001).  Put the bad among
@@ -90,9 +90,11 @@ dea_undesirable <- function(x, y, bad, data = NULL,
                             rts = c("vrs", "crs", "nirs", "ndrs"),
                             orientation = c("in", "out"),
                             trans = NULL, ...) {
-
   call <- match.call()
-  .dea_reject_foreign_dots(match.call(expand.dots = FALSE)$..., "dea_undesirable", parent.frame())
+  .dea_reject_foreign_dots(
+    match.call(expand.dots = FALSE)$...,
+    "dea_undesirable", parent.frame()
+  )
   .dea_check_data_arg(data)
   method <- .match_arg_ci(method, c("translate", "input"), "method")
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
@@ -103,7 +105,9 @@ dea_undesirable <- function(x, y, bad, data = NULL,
   B <- .dea_matrix(bad, data, "bad")
   if (nrow(B) != nrow(X)) {
     stop("`bad` has ", nrow(B), " rows and `x` has ", nrow(X),
-         "; they describe different numbers of DMUs.", call. = FALSE)
+      "; they describe different numbers of DMUs.",
+      call. = FALSE
+    )
   }
   if (ncol(B) < 1L) stop("`bad` selected no variables.", call. = FALSE)
   if (identical(colnames(B), paste0("bad", seq_len(ncol(B))))) {
@@ -116,27 +120,32 @@ dea_undesirable <- function(x, y, bad, data = NULL,
   if (identical(method, "translate")) {
     if (!identical(rts, "vrs") || !identical(orientation, "in")) {
       stop("method = \"translate\" is the Seiford-Zhu (2002) transformation, ",
-           "which replaces each bad output by `trans - bad`. `trans` is an ",
-           "ARBITRARY constant, so the result is only meaningful where the ",
-           "model does not depend on it -- that is, where the model is ",
-           "invariant to translating an output. Measured, that is rts = ",
-           "\"vrs\" with orientation = \"in\" and nothing else -- where the ",
-           "score moves by 7e-11 across four constants, against 4e-3 to 0.25 ",
-           "in every other combination, including the other convex ones. At ",
-           "rts = \"", rts, "\", orientation = \"", orientation, "\" the ",
-           "answer would be a function of the constant you pick. Use ",
-           "method = \"input\", which needs no constant and works under every ",
-           "technology, or fit rts = \"vrs\" input-oriented. See ",
-           "?dea_undesirable.", call. = FALSE)
+        "which replaces each bad output by `trans - bad`. `trans` is an ",
+        "ARBITRARY constant, so the result is only meaningful where the ",
+        "model does not depend on it -- that is, where the model is ",
+        "invariant to translating an output. Measured, that is rts = ",
+        "\"vrs\" with orientation = \"in\" and nothing else -- where the ",
+        "score moves by 7e-11 across four constants, against 4e-3 to 0.25 ",
+        "in every other combination, including the other convex ones. At ",
+        "rts = \"", rts, "\", orientation = \"", orientation, "\" the ",
+        "answer would be a function of the constant you pick. Use ",
+        "method = \"input\", which needs no constant and works under every ",
+        "technology, or fit rts = \"vrs\" input-oriented. See ",
+        "?dea_undesirable.",
+        call. = FALSE
+      )
     }
     tr <- .undes_trans(trans, B)
-    Bt <- sweep(-B, 2L, tr, "+")            # trans - bad, column by column
+    Bt <- sweep(-B, 2L, tr, "+") # trans - bad, column by column
     if (any(Bt <= 0)) {
       bad_j <- which(apply(Bt, 2L, function(v) any(v <= 0)))
-      stop("`trans` leaves the transformed bad output non-positive in column(s) ",
-           paste(colnames(B)[bad_j], collapse = ", "),
-           ". Every transformed value must be strictly positive -- the ",
-           "default, max(bad) + 1 per column, guarantees it.", call. = FALSE)
+      stop("`trans` leaves the transformed bad output non-positive in ",
+        "column(s) ",
+        paste(colnames(B)[bad_j], collapse = ", "),
+        ". Every transformed value must be strictly positive -- the ",
+        "default, max(bad) + 1 per column, guarantees it.",
+        call. = FALSE
+      )
     }
     # The numerical half of the precondition. See the ladder above: the error
     # is invisible until it is large, and then it is large with every program
@@ -146,24 +155,38 @@ dea_undesirable <- function(x, y, bad, data = NULL,
     if (any(rel < 1e-3)) {
       j <- which.min(rel)
       warning("`trans` is large relative to the spread of \"", colnames(B)[j],
-              "\": the transformed column's relative spread is ",
-              format(rel[j], digits = 3), ". Invariance to `trans` is exact in ",
-              "algebra and not in double precision -- measured on a 40-DMU ",
-              "design, a relative spread of 7.7e-4 moves scores by 1.7e-8, ",
-              "7.7e-6 loses a DMU to a numerical failure, and 7.7e-9 moves ",
-              "them by 0.188 while every program still reports a clean ",
-              "optimum. Use the default, max(bad) + 1 per column, unless there ",
-              "is a reason not to.", call. = FALSE)
+        "\": the transformed column's relative spread is ",
+        format(rel[j], digits = 3), ". Invariance to `trans` is exact in ",
+        "algebra and not in double precision -- measured on a 40-DMU ",
+        "design, a relative spread of 7.7e-4 moves scores by 1.7e-8, ",
+        "7.7e-6 loses a DMU to a numerical failure, and 7.7e-9 moves ",
+        "them by 0.188 while every program still reports a clean ",
+        "optimum. Use the default, max(bad) + 1 per column, unless there ",
+        "is a reason not to.",
+        call. = FALSE
+      )
     }
     colnames(Bt) <- paste0(colnames(B), "_t")
     fit <- dea(X, cbind(Y, Bt), rts = rts, orientation = orientation, ...)
     bad_cols <- ncol(Y) + seq_len(nb)
-    sb <- if (is.null(fit$slack_y)) NULL else fit$slack_y[, bad_cols, drop = FALSE]
+    sb <- if (is.null(fit$slack_y)) {
+      NULL
+    } else {
+      fit$slack_y[, bad_cols,
+        drop = FALSE
+      ]
+    }
   } else {
     tr <- NULL
     fit <- dea(cbind(X, B), Y, rts = rts, orientation = orientation, ...)
     bad_cols <- ncol(X) + seq_len(nb)
-    sb <- if (is.null(fit$slack_x)) NULL else fit$slack_x[, bad_cols, drop = FALSE]
+    sb <- if (is.null(fit$slack_x)) {
+      NULL
+    } else {
+      fit$slack_x[, bad_cols,
+        drop = FALSE
+      ]
+    }
   }
   if (!is.null(sb)) colnames(sb) <- colnames(B)
 
@@ -183,33 +206,50 @@ dea_undesirable <- function(x, y, bad, data = NULL,
 # -- so the default is a convenience and not an assumption.
 .undes_trans <- function(trans, B) {
   nb <- ncol(B)
-  if (is.null(trans)) return(apply(B, 2L, max) + 1)
+  if (is.null(trans)) {
+    return(apply(B, 2L, max) + 1)
+  }
   if (!is.numeric(trans) || !all(is.finite(trans))) {
     stop("`trans` must be a finite numeric vector.", call. = FALSE)
   }
-  if (length(trans) == 1L) return(rep(trans, nb))
+  if (length(trans) == 1L) {
+    return(rep(trans, nb))
+  }
   if (length(trans) != nb) {
     stop("`trans` must have length 1 or one entry per undesirable output (",
-         nb, "); got ", length(trans), ".", call. = FALSE)
+      nb, "); got ", length(trans), ".",
+      call. = FALSE
+    )
   }
   as.numeric(trans)
 }
 
 print.dea_undesirable <- function(x, ...) {
   cat("--- Undesirable outputs: ",
-      if (x$bad_method == "translate") "Seiford-Zhu translation"
-      else "bad outputs as inputs (Hailu-Veeman)", " ---\n", sep = "")
+    if (x$bad_method == "translate") {
+      "Seiford-Zhu translation"
+    } else {
+      "bad outputs as inputs (Hailu-Veeman)"
+    }, " ---\n",
+    sep = ""
+  )
   cat(x$nbad, " undesirable output(s): ",
-      paste(colnames(x$bad), collapse = ", "), "\n", sep = "")
+    paste(colnames(x$bad), collapse = ", "), "\n",
+    sep = ""
+  )
   if (!is.null(x$bad_trans)) {
     cat("translation constant(s): ",
-        paste(format(x$bad_trans, digits = 6), collapse = ", "),
-        "   (the score does not depend on these; see ?dea_undesirable)\n", sep = "")
+      paste(format(x$bad_trans, digits = 6), collapse = ", "),
+      "   (the score does not depend on these; see ?dea_undesirable)\n",
+      sep = ""
+    )
   }
   if (!is.null(x$slack_bad)) {
     cat("reducible bad output (mean slack, caller's units): ",
-        paste(format(colMeans(x$slack_bad), digits = 4), collapse = ", "),
-        "\n", sep = "")
+      paste(format(colMeans(x$slack_bad), digits = 4), collapse = ", "),
+      "\n",
+      sep = ""
+    )
   }
   cat("\n")
   NextMethod()

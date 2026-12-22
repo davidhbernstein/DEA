@@ -12,9 +12,11 @@
 mult_fixture <- function(n = 40, seed = 3) {
   set.seed(seed)
   x <- matrix(runif(n * 2, 2, 10), n, 2,
-              dimnames = list(NULL, c("labour", "capital")))
+    dimnames = list(NULL, c("labour", "capital"))
+  )
   y <- matrix((x[, 1] * x[, 2])^0.4 * exp(-abs(rnorm(n, 0, 0.25))), n, 1,
-              dimnames = list(NULL, "output"))
+    dimnames = list(NULL, "output")
+  )
   list(x = x, y = y)
 }
 
@@ -25,7 +27,8 @@ test_that("the model is units invariant under vrs and not otherwise", {
   f <- mult_fixture()
   base <- dea_mult(f$x, f$y)$eff
   for (cc in c(10, 1e4)) {
-    x2 <- f$x; x2[, 1] <- x2[, 1] * cc
+    x2 <- f$x
+    x2[, 1] <- x2[, 1] * cc
     expect_equal(dea_mult(x2, f$y)$eff, base, tolerance = 1e-9)
   }
   expect_equal(dea_mult(f$x, f$y * 7)$eff, base, tolerance = 1e-9)
@@ -34,27 +37,30 @@ test_that("the model is units invariant under vrs and not otherwise", {
   # anchored at x = y = 1, which is not a point the data knows about.
   for (rts in c("crs", "nirs")) {
     b <- suppressWarnings(dea_mult(f$x, f$y, rts = rts)$eff)
-    x2 <- f$x; x2[, 1] <- x2[, 1] * 1000
+    x2 <- f$x
+    x2[, 1] <- x2[, 1] * 1000
     a <- suppressWarnings(dea_mult(x2, f$y, rts = rts)$eff)
     expect_gt(max(abs(a - b)), 0.05)
   }
 })
 
-test_that("the peer target is a weighted geometric mean, not an arithmetic one", {
+test_that("the peer target is a weighted geometric mean, not arithmetic", {
   f <- mult_fixture()
   m <- dea_mult(f$x, f$y)
   # target = prod_j x_ij ^ lambda_j, which is what distinguishes this model.
   expect_equal(unname(f$x * m$ratio_x), unname(exp(m$lambda %*% log(f$x))),
-               tolerance = 1e-8)
+    tolerance = 1e-8
+  )
   expect_equal(unname(f$y * m$ratio_y), unname(exp(m$lambda %*% log(f$y))),
-               tolerance = 1e-8)
+    tolerance = 1e-8
+  )
   # And it is NOT the arithmetic mean -- otherwise the model adds nothing.
   expect_gt(max(abs(exp(m$lambda %*% log(f$x)) - m$lambda %*% f$x)), 0.1)
   # lambda is a convex combination under vrs.
   expect_equal(unname(rowSums(m$lambda)), rep(1, nrow(f$x)), tolerance = 1e-8)
 })
 
-test_that("the ratios, log slacks and caller-unit slacks agree with each other", {
+test_that("the ratios, log slacks and caller-unit slacks agree", {
   f <- mult_fixture()
   m <- dea_mult(f$x, f$y)
   expect_equal(m$ratio_x, exp(-m$log_slack_x))
@@ -64,8 +70,9 @@ test_that("the ratios, log slacks and caller-unit slacks agree with each other",
   # eff is exp of minus the total log slack, which is the product of the
   # input factors times the reciprocal of the output factors.
   expect_equal(unname(m$eff),
-               unname(exp(-(rowSums(m$log_slack_x) + rowSums(m$log_slack_y)))),
-               tolerance = 1e-10)
+    unname(exp(-(rowSums(m$log_slack_x) + rowSums(m$log_slack_y)))),
+    tolerance = 1e-10
+  )
   expect_true(all(m$eff > 0 & m$eff <= 1 + 1e-9))
   expect_true(all(m$ratio_x <= 1 + 1e-9))
   expect_true(all(m$ratio_y >= 1 - 1e-9))
@@ -93,13 +100,17 @@ test_that("it projects exactly onto a frontier that really is Cobb-Douglas", {
   f <- function(X) (X[, 1] * X[, 2])^0.45
 
   m <- dea_mult(xe, ye, xref = xr, yref = yr)
-  tx <- xe * m$ratio_x; ty <- as.numeric(ye * m$ratio_y)
+  tx <- xe * m$ratio_x
+  ty <- as.numeric(ye * m$ratio_y)
   expect_lt(max(abs(ty - f(tx))), 1e-8)
-  expect_true(all(m$eff < 1))              # every evaluated point is inside
+  expect_true(all(m$eff < 1)) # every evaluated point is inside
 
-  a <- dea_add(xe, ye, measure = "unweighted", xref = xr, yref = yr,
-               scaling = FALSE)
-  ax <- xe - a$slack_x; ay <- as.numeric(ye + a$slack_y)
+  a <- dea_add(xe, ye,
+    measure = "unweighted", xref = xr, yref = yr,
+    scaling = FALSE
+  )
+  ax <- xe - a$slack_x
+  ay <- as.numeric(ye + a$slack_y)
   expect_gt(max(abs(ay - f(ax))), 1e-3)
 
   # A point ON the surface is efficient, whichever way it is approached.
@@ -110,11 +121,14 @@ test_that("it projects exactly onto a frontier that really is Cobb-Douglas", {
 
 test_that("zero and negative data are refused, because the model takes logs", {
   f <- mult_fixture(30)
-  x0 <- f$x; x0[1, 1] <- 0
+  x0 <- f$x
+  x0[1, 1] <- 0
   expect_error(dea_mult(x0, f$y), "strictly positive")
-  y0 <- f$y; y0[2, 1] <- 0
+  y0 <- f$y
+  y0[2, 1] <- 0
   expect_error(dea_mult(f$x, y0), "strictly positive")
-  xn <- f$x; xn[1, 1] <- -1
+  xn <- f$x
+  xn[1, 1] <- -1
   expect_error(dea_mult(xn, f$y), "Negative values")
 })
 
