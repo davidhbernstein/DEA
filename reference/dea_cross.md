@@ -163,7 +163,7 @@ summary(ben)
 #> --- Cross-efficiency ---
 #> technology:  CRS, input oriented
 #> secondary goal: benevolent
-#> DMUs: 70   raters: 70   (0.016 sec)
+#> DMUs: 70   raters: 70   (0.019 sec)
 #> 
 #> cross-efficiency (mean appraisal by every rater)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
