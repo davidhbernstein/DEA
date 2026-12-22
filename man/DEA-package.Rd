@@ -36,6 +36,9 @@ result object:
   \item{\code{\link{dea_undesirable}}}{efficiency when some outputs are bad,
   by the Seiford-Zhu transformation or by treating them as inputs -- with the
   models the first of those is not valid for refused rather than served.}
+  \item{\code{\link{dea_merge}}}{hypothetical mergers scored against the
+  existing technology, with the gain split into learning, harmony and size
+  effects (Bogetoft and Wang).}
 }
 Over time, on a long-format panel:
 \describe{
