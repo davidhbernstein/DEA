@@ -72,6 +72,7 @@ reference:
     contents:
       - dea_cost
       - dea_cross
+      - dea_merge
   - title: Inference
     desc: Intervals, tests and second-stage regression.
     contents:
