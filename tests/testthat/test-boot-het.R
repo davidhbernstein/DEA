@@ -106,10 +106,20 @@ test_that("method = \"heterogeneous\" runs both ways and reports skips", {
   s <- dea_sim(30, p = 2, q = 1, returns = 0.8, seed = 4)
   for (ori in c("in", "out")) {
     fit <- dea(s$x, s$y, rts = "vrs", orientation = ori)
-    b <- dea_boot(fit,
-      B = 30, seed = 2, progress = FALSE,
-      method = "heterogeneous"
+    # Under vrs some DMUs fall outside every pseudo-technology here, and the
+    # fit says so rather than leaving their NA rows to be found.
+    expect_warning(
+      b <- dea_boot(fit,
+        B = 30, seed = 2, progress = FALSE,
+        method = "heterogeneous"
+      ),
+      "have no bootstrap score",
+      fixed = TRUE
     )
+    none <- b$n_missing == b$B
+    expect_true(any(none))
+    expect_true(all(is.na(b$table$bias_corrected[none])))
+    expect_false(anyNA(b$table$bias_corrected[!none]))
     expect_identical(b$method, "heterogeneous")
     expect_equal(dim(b$boot), c(30L, 30L))
     expect_equal(unname(b$n_missing), unname(rowSums(is.na(b$boot))))
@@ -124,10 +134,10 @@ test_that("method = \"heterogeneous\" runs both ways and reports skips", {
     }
     expect_true(all(b$table$ci_lower[ok] <= b$table$ci_upper[ok]))
     # Same seed, same answer.
-    b2 <- dea_boot(fit,
+    b2 <- suppressWarnings(dea_boot(fit,
       B = 30, seed = 2, progress = FALSE,
       method = "heterogeneous"
-    )
+    ))
     expect_identical(b$boot, b2$boot)
   }
   # The default bandwidth is the normal reference rule in p + q = 3

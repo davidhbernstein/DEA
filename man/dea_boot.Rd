@@ -66,7 +66,9 @@ scores is returned as \code{boot}, and the bandwidth actually used as
 draws the heterogeneous bootstrap discarded and redrew (0 for the homogeneous
 one); and \code{n_missing}, for each DMU the number of replications in which
 it lay outside the pseudo-technology and so has no score. Its statistics use
-the remaining replications; a DMU with none has \code{NA}.
+the remaining replications; a DMU with none has \code{NA}. \code{dea_boot()}
+warns when any DMU has no score, or scores from fewer than half of the
+replications.
 }
 \details{
 \strong{Why it is needed.} The DEA frontier is spanned by the observed DMUs, so
