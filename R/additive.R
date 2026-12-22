@@ -54,8 +54,14 @@ dea_add <- function(x, y, data = NULL,
   t0 <- proc.time()[["elapsed"]]
 
   ## MIP divides by each DMU's own levels; RAM and the unweighted model do not.
+  ## Under vrs the additive program is translation invariant in every
+  ## variable (Ali and Seiford 1990), and so are RAM's ranges and the raw
+  ## slack total; MIP divides by the DMU's own levels and is not. Negative
+  ## values are shifted for the solve (see .dea_data()).
+  tr <- if (identical(rts, "vrs") && !identical(measure, "mip")) c("x", "y") else
+          character(0)
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_add",
-                 require_positive = identical(measure, "mip"))
+                 require_positive = identical(measure, "mip"), translate = tr)
   X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
   dmu <- d$dmu
   n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
@@ -134,7 +140,8 @@ dea_add <- function(x, y, data = NULL,
     ## that can hide a negligible term behind a large one.
     efficient = is.finite(eff) & rowSums(sx) == 0 & rowSums(sy) == 0,
     status = res$status,
-    x = X, y = Y, xref = XR, yref = YR, self_ref = d$self,
+    x = d$X0, y = d$Y0, xref = d$XR0, yref = d$YR0, self_ref = d$self,
+    translated = d$translated,
     dmu = dmu, ref = d$ref, n = n, nref = nr, p = p, q = q,
     scaling = use_scaling, slack = TRUE,
     total_time = proc.time()[["elapsed"]] - t0,

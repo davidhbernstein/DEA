@@ -37,8 +37,20 @@ dea <- function(x, y, data = NULL,
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")
   t0 <- proc.time()[["elapsed"]]
 
-  d <- .dea_data(x, y, data, xref, yref, dataref, super, "dea")
+  ## Under vrs and fdh the radial score is translation invariant in the
+  ## variables it does not scale: the outputs in input orientation, the
+  ## inputs in output orientation. Negative values there are shifted for the
+  ## solve (see .dea_data()).
+  tr <- if (rts %in% c("vrs", "fdh")) (if (orientation == "in") "y" else "x") else
+          character(0)
+  d <- .dea_data(x, y, data, xref, yref, dataref, super, "dea", translate = tr)
   X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
+  if (d$translated && multipliers) {
+    stop("multipliers = TRUE is not available when ",
+         if (orientation == "in") "`y`" else "`x`", " has negative values: ",
+         "the scores are computed on translated data, and the dual's ",
+         "intercept would refer to the translated variables.", call. = FALSE)
+  }
   n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
 
   ## Scale by the REFERENCE column means, and apply the same factors to the
@@ -170,7 +182,8 @@ dea <- function(x, y, data = NULL,
     ## returns-to-scale intercept. NULL unless multipliers = TRUE.
     v = mult$v, u = mult$u, u0 = mult$u0, mult_status = mult$status,
     multipliers = multipliers,
-    x = X, y = Y, xref = XR, yref = YR, self_ref = d$self,
+    x = d$X0, y = d$Y0, xref = d$XR0, yref = d$YR0, self_ref = d$self,
+    translated = d$translated,
     dmu = d$dmu, ref = d$ref, n = n, nref = nr, p = p, q = q,
     scaling = scaling, slack = slack,
     total_time = proc.time()[["elapsed"]] - t0,
@@ -537,7 +550,8 @@ dea <- function(x, y, data = NULL,
 ## reference sets are the same one.
 ## ---------------------------------------------------------------------------
 .dea_data <- function(x, y, data, xref, yref, dataref, super, model,
-                      require_positive = FALSE, allow_negative = FALSE) {
+                      require_positive = FALSE, allow_negative = FALSE,
+                      translate = character(0)) {
   .dea_check_data_arg(data)
   .dea_check_data_arg(dataref)
   X <- .dea_matrix(x, data, "x")
@@ -572,6 +586,31 @@ dea <- function(x, y, data = NULL,
          "With an explicit `xref`/`yref` the DMU is already outside the ",
          "technology it is scored against.", call. = FALSE)
   }
+  ## AFFINE DISPLACEMENT (Ali and Seiford 1990). Where the technology is
+  ## translation invariant in a set of variables -- the variables a radial
+  ## score holds fixed, under a returns-to-scale row that makes the weights
+  ## sum to one -- adding a constant to every DMU's value of such a variable
+  ## changes no score, slack or peer. A column of those variables with a
+  ## negative value is therefore shifted, here and for the reference set
+  ## alike, so that its smallest value is 1, and the sign checks below see
+  ## the shifted data. The caller keeps the original data for everything it
+  ## reports; only the programs are solved on the shifted copy.
+  shift_x <- numeric(ncol(X)); shift_y <- numeric(ncol(Y))
+  X0 <- X; Y0 <- Y; XR0 <- XR; YR0 <- YR
+  if (length(translate) && nrow(X) && nrow(XR)) {
+    sh <- function(A, B) {
+      m <- pmin(apply(A, 2L, min), apply(B, 2L, min))
+      ifelse(m < 0, 1 - m, 0)
+    }
+    if ("x" %in% translate && ncol(X) == ncol(XR)) {
+      shift_x <- sh(X, XR)
+      X <- sweep(X, 2L, shift_x, "+"); XR <- sweep(XR, 2L, shift_x, "+")
+    }
+    if ("y" %in% translate && ncol(Y) == ncol(YR)) {
+      shift_y <- sh(Y, YR)
+      Y <- sweep(Y, 2L, shift_y, "+"); YR <- sweep(YR, 2L, shift_y, "+")
+    }
+  }
   if (!allow_negative) {
     ## The reference set is `x`/`y` on a self-referenced fit and `xref`/`yref`
     ## otherwise; messages name whichever the caller passed.
@@ -587,6 +626,9 @@ dea <- function(x, y, data = NULL,
     if (!self) .dea_check_rows(X, Y, "x", "y")
   }
   list(X = X, Y = Y, XR = XR, YR = YR, self = self,
+       X0 = X0, Y0 = Y0, XR0 = XR0, YR0 = YR0,
+       shift_x = shift_x, shift_y = shift_y,
+       translated = any(shift_x != 0) || any(shift_y != 0),
        dmu = .dea_dmu_names(X, Y, "x"),
        ref = .dea_dmu_names(XR, YR, if (self) NULL else "xref"))
 }

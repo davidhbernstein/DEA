@@ -87,7 +87,21 @@ outside the estimated technology has none; \code{dea_add()} warns and reports
 \code{NA}. For the same reason \code{"ram"} can return a score below 0 when
 scoring out of sample, since a slack may then exceed the reference range.
 }
+\section{Negative data}{
+Under \code{rts = "vrs"} the additive program is unchanged when a constant is
+added to every DMU's value of any input or output (Ali and Seiford 1990), and so
+are RAM's ranges and the raw slack total. With \code{measure = "ram"} or
+\code{"unweighted"}, negative values are therefore accepted: each column with
+one is shifted so that its smallest value is 1, the program is solved on the
+shifted copy, and the fit keeps the original data, with \code{translated} set
+to \code{TRUE}. \code{"mip"} divides by the DMU's own levels and still needs
+strictly positive data, and the other technologies are not translation
+invariant and refuse negative values.
+}
 \references{
+Ali, A. I. and Seiford, L. M. (1990). Translation invariance in data
+envelopment analysis. \emph{Operations Research Letters} 9, 403--405.
+
 Charnes, A., Cooper, W. W., Golany, B., Seiford, L. and Stutz, J. (1985).
 Foundations of data envelopment analysis for Pareto-Koopmans efficient
 empirical production functions. \emph{Journal of Econometrics} 30, 91--107.

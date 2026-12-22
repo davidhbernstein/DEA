@@ -33,7 +33,10 @@ test_that("the directional model accepts data the others cannot", {
   yneg <- d$y; yneg[1:3, 1] <- -0.2
   f2 <- dea_ddf(d$x, yneg, direction = "unit", rts = "vrs")
   expect_true(all(is.finite(f2$beta)))
-  expect_error(dea(d$x, yneg), "Negative values")
+  ## The radial model refuses them where it is not translation invariant;
+  ## under vrs and input orientation it is, and accepts them (see
+  ## test-translation.R).
+  expect_error(dea(d$x, yneg, rts = "crs"), "Negative values")
 })
 
 test_that("a fixed direction is invariant to the units of the data", {
