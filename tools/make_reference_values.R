@@ -798,6 +798,33 @@ for (ext in c(FALSE, TRUE)) {
 }
 wr(do.call(rbind, rows), "hyperbolic_Benchmarking.csv")
 
+## --- the hyperbolic graph measure under vrs, nirs, ndrs and fdh -------------
+## dea_hyperbolic() bisects on delta for vrs, nirs and ndrs and enumerates for
+## fdh; Benchmarking bisects for all four ("drs" is nirs and "irs" is ndrs in
+## its names). Compared at 2e-6, Benchmarking's bisection being the coarser.
+## Benchmarking floors the graph measure at 0.1, so this design was chosen for
+## true scores well above it: its smallest delta, under nirs, is 0.47, and the
+## script stops if any pinned value comes within 0.05 of the floor. Pinned on
+## the sample's own reference set and on an external one of a different size.
+d <- toy_(30, 2, 2, 5); r <- toy_(20, 2, 2, 6)
+rows <- list()
+for (rts in c("vrs", "nirs", "ndrs", "fdh")) for (ext in c(FALSE, TRUE)) {
+  brts <- c(vrs = "vrs", nirs = "drs", ndrs = "irs", fdh = "fdh")[[rts]]
+  b <- if (ext) Benchmarking::dea(d$x, d$y, RTS = brts, ORIENTATION = "graph",
+                                  XREF = r$x, YREF = r$y)
+       else Benchmarking::dea(d$x, d$y, RTS = brts, ORIENTATION = "graph")
+  f <- if (ext) dea_hyperbolic(d$x, d$y, rts = rts, xref = r$x, yref = r$y)
+       else dea_hyperbolic(d$x, d$y, rts = rts)
+  .agree(f$eff, b$eff, 2e-6, paste("hyperbolic", rts, if (ext) "xref" else "self"))
+  if (min(as.numeric(b$eff)) < 0.15)
+    stop("hyperbolic ", rts, ": a pinned value is within 0.05 of Benchmarking's 0.1 floor")
+  rows[[length(rows) + 1L]] <- data.frame(rts = rts,
+                                          reference = if (ext) "external" else "self",
+                                          dmu = seq_along(b$eff), eff = as.numeric(b$eff),
+                                          stringsAsFactors = FALSE)
+}
+wr(do.call(rbind, rows), "hyperbolic_general_Benchmarking.csv")
+
 ## --- not pinned: no installable package computes them ----------------------
 ## Checked on 18 December 2026 against what is installed for this script
 ## (Benchmarking 0.33, deaR 1.5.4, DJL 3.9, npsf 0.8.0, rDEA 1.2-8):
