@@ -33,6 +33,7 @@ reference:
     contents:
       - dea_ladder
       - dea_outlier
+      - dea_facets
       - dea_malmquist
       - dea_window
   - title: Methods
