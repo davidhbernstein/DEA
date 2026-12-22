@@ -112,3 +112,46 @@ test_that("super = TRUE is refused where it is not defined", {
     fixed = TRUE
   )
 })
+
+test_that("ties: the smallest delta among the program's minimisers", {
+  # Five DMUs, one input, one output, vrs. Without DMU 3 = (2, 2), the cheapest
+  # moves cost the same weighted slack, 1/4: all input (to B = (3, 2),
+  # t- = 1), all output (to A = (2, 1), t+ = 1), or any mix of the two. Along
+  # that edge delta = (3 - s) / (2 - s) for s in [0, 1], from 3/2 (all input)
+  # to 2 (all output). The score is the smallest, 3/2, whatever the order.
+  x <- c(3, 2, 2, 3, 5)
+  y <- c(1, 1, 2, 2, 3)
+  f <- suppressWarnings(
+    dea_add(x, y, measure = "mip", rts = "vrs", super = TRUE)
+  )
+  expect_equal(unname(f$super_eff), c(1, 1, 3 / 2, 1, 3 / 2),
+    tolerance = 1e-9
+  )
+
+  # Tied integer data on which 1.2.0 development returned 1.6 or 136/99 for
+  # DMU 6 depending on the order of the rows. Both are minimisers of the same
+  # program; 136/99 is the smaller.
+  X <- cbind(
+    c(6, 4, 6, 6, 5, 4, 4, 3, 3),
+    c(3, 2, 1, 3, 5, 1, 1, 3, 6),
+    c(3, 6, 5, 5, 4, 6, 4, 6, 5)
+  )
+  Y <- cbind(
+    c(5, 4, 3, 5, 3, 4, 1, 5, 2),
+    c(6, 5, 1, 6, 5, 2, 6, 6, 3)
+  )
+  base <- suppressWarnings(
+    dea_add(X, Y, measure = "mip", rts = "vrs", super = TRUE)
+  )$super_eff
+  expect_equal(unname(base[6]), 136 / 99, tolerance = 1e-9)
+  set.seed(3)
+  for (k in 1:30) {
+    pm <- sample(9)
+    g <- suppressWarnings(
+      dea_add(X[pm, ], Y[pm, ], measure = "mip", rts = "vrs", super = TRUE)
+    )
+    expect_equal(unname(g$super_eff[order(pm)]), unname(base),
+      tolerance = 1e-9, info = paste(pm, collapse = " ")
+    )
+  }
+})
