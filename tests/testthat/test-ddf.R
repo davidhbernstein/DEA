@@ -309,7 +309,7 @@ test_that("dea_ddf() checks that x and y have the same rows", {
   expect_error(dea_ddf(x[1:9, ], y, direction = "in"), "different numbers")
 })
 
-test_that("efficient is Pareto-Koopmans: beta = 0 on a flat face is not enough", {
+test_that("efficient is Pareto-Koopmans: a flat face has beta = 0 and slack", {
   # One input, one output, vrs. C = (3, 2) sits on the horizontal face to the
   # right of B = (2, 2): no move along g = (x, y) is possible, so beta = 0,
   # but B produces as much with one unit less input.
