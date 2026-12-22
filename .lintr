@@ -9,7 +9,14 @@ linters: linters_with_defaults(
     object_name_linter = NULL,
     # The prose comments are full of formulas such as sum(lambda) <= 1,
     # which this linter mistakes for commented-out code.
-    commented_code_linter = NULL
+    commented_code_linter = NULL,
+    # Indentation belongs to styler, which the lint workflow also gates
+    # (styler::style_pkg(dry = "fail"), styler 1.11.0). The two disagree on
+    # the continuation lines of a multi-line if () condition -- styler
+    # indents them one level, this linter wants a hanging or double
+    # indent -- so no layout satisfies both, and styler's is the one that
+    # checks every line (2026-12-22).
+    indentation_linter = NULL
   )
 exclusions: list(
     "tests/testthat/reference",

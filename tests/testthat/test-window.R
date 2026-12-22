@@ -77,7 +77,8 @@ test_that("a vector width runs every width and labels which is which", {
   }
   # Widths are sorted and de-duplicated rather than taken as given.
   expect_equal(dea_window(f$x, f$y, f$id, f$period,
-                          width = c(3, 2, 3))$width, c(2L, 3L))
+    width = c(3, 2, 3)
+  )$width, c(2L, 3L))
 })
 
 test_that("a DMU-period in the interior gets one score per window it is in", {

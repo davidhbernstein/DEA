@@ -92,7 +92,8 @@ dea_facets <- function(x, y, data = NULL,
   # Maximal friends among the efficient DMUs.
   E <- which(pareto)
   centroids <- function(sets, M) {
-    cm <- vapply(sets, function(s) colMeans(M[s, , drop = FALSE]),
+    cm <- vapply(
+      sets, function(s) colMeans(M[s, , drop = FALSE]),
       numeric(ncol(M))
     )
     cm <- if (ncol(M) == 1L) matrix(cm, ncol = 1L) else t(cm)

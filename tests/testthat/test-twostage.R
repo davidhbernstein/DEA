@@ -128,8 +128,9 @@ test_that("the bias correction moves scores the way the estimator is wrong", {
     abs(mean(r$delta) - mean(d$delta))
   )
   expect_null(dea_reg(fit, d$z,
-                      algorithm = "sw1", L2 = 50, seed = 2,
-                      progress = FALSE)$delta_bc)
+    algorithm = "sw1", L2 = 50, seed = 2,
+    progress = FALSE
+  )$delta_bc)
 })
 
 test_that("the regression is in Shephard's scale, so both orientations agree", {
@@ -218,7 +219,7 @@ test_that("print, summary and the accessors work", {
   expect_equal(nobs(r), r$n_used)
   expect_equal(coef(r), r$coefficients)
   expect_true(all(r$table$lower <= r$table$estimate + 1e-8 |
-                    is.na(r$table$lower)))
+    is.na(r$table$lower)))
 })
 
 test_that("a fit with no interior maximum warns, and says why", {
@@ -252,9 +253,9 @@ test_that("a fit with no interior maximum warns, and says why", {
   d <- sw_dgp(80, c(1.05, 0.5, -0.25), seed = 51)
   fit2 <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
   expect_no_warning(r2 <- dea_reg(fit2, d$z,
-                      algorithm = "sw1", L2 = 60,
-                      seed = 1, progress = FALSE
-                    ))
+    algorithm = "sw1", L2 = 60,
+    seed = 1, progress = FALSE
+  ))
   expect_true(all(r2$converged))
 })
 
@@ -270,8 +271,8 @@ test_that("dea_reg(seed =) leaves the caller's random stream alone", {
   expected <- runif(1)
   set.seed(99)
   try(suppressWarnings(dea_reg(f,
-        z = z, L1 = 20, L2 = 20, seed = 1,
-        progress = FALSE
-      )), silent = TRUE)
+    z = z, L1 = 20, L2 = 20, seed = 1,
+    progress = FALSE
+  )), silent = TRUE)
   expect_identical(runif(1), expected)
 })

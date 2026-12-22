@@ -45,7 +45,7 @@
     return(invisible(TRUE))
   }
   if (is.data.frame(data) || is.matrix(data) || is.list(data) ||
-        is.environment(data)) {
+    is.environment(data)) {
     return(invisible(TRUE))
   }
   stop("`data` must be a data frame (or matrix/list), not ",
@@ -627,7 +627,7 @@
   }
   named <- !is.na(nm) & nzchar(nm)
   if (!all(named) && length(nm) == length(varnames) &&
-        all(nm[named] == varnames[named])) {
+    all(nm[named] == varnames[named])) {
     return(M)
   }
   if (length(intersect(nm, varnames))) {

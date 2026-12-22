@@ -391,7 +391,7 @@ fitted.dea <- function(object, ...) {
   # Seiford-Zhu: the fit's outputs include trans - bad. Report the bad
   # itself, which is what the caller supplied and the slack is a cut in.
   if (inherits(object, "dea_undesirable") &&
-        identical(object$bad_method, "translate")) {
+    identical(object$bad_method, "translate")) {
     j <- ncol(X) + ncol(Y) - object$nbad + seq_len(object$nbad)
     out[, j] <- sweep(-out[, j, drop = FALSE], 2L, object$bad_trans, "+")
     colnames(out)[j] <- colnames(object$bad)

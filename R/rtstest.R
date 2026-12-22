@@ -264,7 +264,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   p <- ncol(X)
   q <- ncol(Y)
   if (!is.null(m) && (!is.numeric(m) || length(m) != 1L || !is.finite(m) ||
-                        m < 3 || m >= n)) {
+    m < 3 || m >= n)) {
     stop("`m` must be a single number with 3 <= m < n = ", n, ".",
       call. = FALSE
     )

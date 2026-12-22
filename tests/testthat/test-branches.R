@@ -262,13 +262,13 @@ test_that("panel.R, malmquist.R: unbalanced panels and pairs with no overlap", {
     period = rep(1:3, each = 10)[1:29]
   )
   expect_true(any(grepl("DMUs per period: 1=10  2=10  3=9",
-                capture.output(print(pu)),
-                fixed = TRUE
-              )))
+    capture.output(print(pu)),
+    fixed = TRUE
+  )))
   expect_true(any(grepl("observation(s) not matched",
-                capture.output(summary(pu)),
-                fixed = TRUE
-              )))
+    capture.output(summary(pu)),
+    fixed = TRUE
+  )))
   pn <- dea_panel(X, Y, id = 1:30, period = rep(1:3, each = 10))
   w <- character(0)
   expect_error(withCallingHandlers(dea_malmquist(pn), warning = function(e) {
@@ -308,9 +308,9 @@ test_that("boot.R, subsample.R, rtstest.R, twostage.R: refusals and progress", {
     fixed = TRUE
   )
   expect_true(length(capture.output(dea_boot(f,
-                       B = 4, progress = TRUE,
-                       seed = 1
-                     ))) > 0)
+    B = 4, progress = TRUE,
+    seed = 1
+  ))) > 0)
   expect_true(length(capture.output(suppressWarnings(
     dea_subsample(f, B = 4, progress = TRUE, seed = 1)
   ))) > 0)
@@ -319,8 +319,9 @@ test_that("boot.R, subsample.R, rtstest.R, twostage.R: refusals and progress", {
   ))) > 0)
   fo <- dea(X, Y, orientation = "out")
   out <- capture.output(r <- dea_reg(fo,
-                                     z = X[, 1], L1 = 4, L2 = 4,
-                                     progress = TRUE, seed = 1))
+    z = X[, 1], L1 = 4, L2 = 4,
+    progress = TRUE, seed = 1
+  ))
   expect_true(any(grepl("4/4", out, fixed = TRUE)))
 })
 

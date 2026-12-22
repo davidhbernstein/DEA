@@ -309,9 +309,9 @@ test_that("the units-dependent estimators really do depend on units", {
   z2$bad <- d$z$bad * 40
   for (e in Filter(function(z) !z$units, ESTIMATORS)) {
     expect_false(isTRUE(all.equal(unname(e$f(d$x, d$y, d$z)),
-                   unname(e$f(x2, y2, z2)),
-                   tolerance = 1e-6
-                 )), info = e$name)
+      unname(e$f(x2, y2, z2)),
+      tolerance = 1e-6
+    )), info = e$name)
   }
 })
 
@@ -495,10 +495,12 @@ test_that("the cost decomposition is exact and price-scale invariant", {
   )
   # The technical factor IS the radial score, not a separate computation.
   expect_equal(unname(fc$technical),
-               unname(dea(d$x, d$y,
-                          rts = "vrs", orientation = "in",
-                          slack = FALSE, peers = FALSE)$eff),
-               tolerance = PROP_TOL)
+    unname(dea(d$x, d$y,
+      rts = "vrs", orientation = "in",
+      slack = FALSE, peers = FALSE
+    )$eff),
+    tolerance = PROP_TOL
+  )
   expect_true(all(fc$allocative <= 1 + PROP_TOL))
   # Measuring an input in different units, at a correspondingly different
   # price, is the same problem. A true no-op, not an approximate one.

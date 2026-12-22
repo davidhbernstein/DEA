@@ -77,14 +77,14 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   dmu <- d$dmu
 
   if (!is.numeric(ndel) || length(ndel) != 1L || is.na(ndel) ||
-        ndel < 1 || ndel != round(ndel)) {
+    ndel < 1 || ndel != round(ndel)) {
     stop("`ndel` must be a single whole number of at least 1: the largest ",
       "group of DMUs to consider removing together.",
       call. = FALSE
     )
   }
   if (!is.numeric(nlen) || length(nlen) != 1L || is.na(nlen) ||
-        nlen < 2 || nlen != round(nlen)) {
+    nlen < 2 || nlen != round(nlen)) {
     stop("`nlen` must be a single whole number of at least 2: how many of the ",
       "smallest ratios to keep for each group size.",
       call. = FALSE
@@ -192,7 +192,7 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   isolated <- NULL
   if (!is.null(fit)) {
     if (!inherits(fit, "dea") || is.null(fit$n) || fit$n != n ||
-          !isTRUE(fit$self_ref)) {
+      !isTRUE(fit$self_ref)) {
       stop("`fit` must be a dea() fit of the same ", n, " DMUs scored against ",
         "themselves, so that its reference sets refer to these rows.",
         call. = FALSE

@@ -104,11 +104,13 @@ test_that("M is EC times TC, and the four distances are the ones claimed", {
   expect_equal(d$d_ff, as.numeric(dea(X0, Y0, rts = "crs", slack = FALSE)$eff))
   expect_equal(d$d_tt, as.numeric(dea(X1, Y1, rts = "crs", slack = FALSE)$eff))
   expect_equal(d$d_tf, as.numeric(dea(X1, Y1,
-                                      rts = "crs", slack = FALSE,
-                                      xref = X0, yref = Y0)$eff))
+    rts = "crs", slack = FALSE,
+    xref = X0, yref = Y0
+  )$eff))
   expect_equal(d$d_ft, as.numeric(dea(X0, Y0,
-                                      rts = "crs", slack = FALSE,
-                                      xref = X1, yref = Y1)$eff))
+    rts = "crs", slack = FALSE,
+    xref = X1, yref = Y1
+  )$eff))
   expect_equal(o$table$effch, d$d_tt / d$d_ff)
 })
 
@@ -161,8 +163,8 @@ test_that("the mixed distances can be infeasible under vrs, and say so", {
   expect_true(sum(g$infeasible) > 0)
 
   expect_false(anyNA(dea_malmquist(f$x, f$y, f$id, f$period,
-                       rts = "crs"
-                     )$table$malmquist))
+    rts = "crs"
+  )$table$malmquist))
 })
 
 test_that("an unbalanced panel indexes the DMUs present in both periods", {

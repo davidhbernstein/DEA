@@ -68,7 +68,7 @@ dea_sim <- function(n, p = 1L, q = 1L,
   q <- as.integer(q)
   if (p < 1L || q < 1L) stop("`p` and `q` must be at least 1.", call. = FALSE)
   if (!is.numeric(returns) || length(returns) != 1L ||
-        returns <= 0 || returns > 1) {
+    returns <= 0 || returns > 1) {
     stop("`returns` is the elasticity of scale of the true frontier and must ",
       "lie in (0, 1]: 1 gives a constant-returns cone, below 1 a strictly ",
       "concave technology on which a crs fit is INCONSISTENT by ",
@@ -80,8 +80,8 @@ dea_sim <- function(n, p = 1L, q = 1L,
     stop("`mean_ineff` must be a single positive number: E[u].", call. = FALSE)
   }
   if (!is.numeric(x_range) || length(x_range) != 2L ||
-        any(!is.finite(x_range)) ||
-        x_range[1] <= 0 || x_range[2] <= x_range[1]) {
+    any(!is.finite(x_range)) ||
+    x_range[1] <= 0 || x_range[2] <= x_range[1]) {
     stop("`x_range` must be two increasing positive numbers, the support of ",
       "each input.",
       call. = FALSE
@@ -256,7 +256,7 @@ dea_sim <- function(n, p = 1L, q = 1L,
   }
   m <- if (is.null(par)) 3L else par
   if (!is.numeric(m) || length(m) != 1L || !is.finite(m) ||
-        m < 2 || m != round(m)) {
+    m < 2 || m != round(m)) {
     stop("`frontier_par` for frontier = \"facet\" is the number of facets: a ",
       "single whole number >= 2. One facet is a flat frontier, for which ",
       "frontier = \"ces\" with rho = 1 is the honest name.",
