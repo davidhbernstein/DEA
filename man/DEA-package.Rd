@@ -30,6 +30,9 @@ result object:
   \item{\code{\link{dea_weak}}}{the weak-disposability technology, where a bad
   output can be reduced only by scaling the activity back -- the one route of
   the three that encodes null-jointness.}
+  \item{\code{\link{dea_congestion}}}{input congestion: how much output is lost
+  because an input cannot be left idle, from two output scores with and
+  without that input held at the DMU's own level.}
   \item{\code{\link{dea_undesirable}}}{efficiency when some outputs are bad,
   by the Seiford-Zhu transformation or by treating them as inputs -- with the
   models the first of those is not valid for refused rather than served.}
