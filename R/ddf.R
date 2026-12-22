@@ -38,6 +38,7 @@
 dea_ddf <- function(x, y, data = NULL,
                     direction = c("both", "in", "out", "unit", "mean", "range"),
                     rts = c("vrs", "crs", "nirs", "ndrs"),
+                    slack = TRUE,
                     peers = TRUE,
                     scaling = TRUE,
                     xref = NULL, yref = NULL, dataref = NULL, ...) {
@@ -148,6 +149,9 @@ dea_ddf <- function(x, y, data = NULL,
   beta <- numeric(n)
   st <- integer(n)
   L <- if (peers) matrix(0, n, nr) else NULL
+  # Stage one's weight on the DMU's own column, kept whether or not `peers` is:
+  # the slack stage needs it to recognise a DMU that is its own vertex.
+  self_w <- rep(NA_real_, n)
   fin <- .lp_final(X, Y, XR, YR)
   for (o in seq_len(n)) {
     if (ideal[o]) {
@@ -172,7 +176,9 @@ dea_ddf <- function(x, y, data = NULL,
       next
     }
     beta[o] <- lpSolveAPI::get.objective(z$lp)
-    if (peers) L[o, ] <- lpSolveAPI::get.variables(z$lp)[-1L]
+    lam <- lpSolveAPI::get.variables(z$lp)[-1L]
+    if (isTRUE(d$self)) self_w[o] <- lam[o]
+    if (peers) L[o, ] <- lam
   }
 
   # Report DMUs that did not solve. dea_ddf() recorded `status` and then said
@@ -185,6 +191,75 @@ dea_ddf <- function(x, y, data = NULL,
     requires = "some convex combination of the reference DMUs"
   )
   beta[is.finite(beta) & abs(beta) < .DEA_CONSTANTS$TOL_EFF] <- 0
+
+  # STAGE TWO: the slack left at the directional projection. beta = 0 says
+  # only that the DMU cannot move along g; it can still sit on a vertical or
+  # horizontal face of the frontier, dominated in some input or output that
+  # g does not move (or moves less than the face allows). Every other model
+  # here calls such a DMU inefficient, and until 1.2.0 this one called it
+  # efficient. The program is dea()'s stage two, started from
+  # (x_o - beta g_x, y_o + beta g_y) instead of the radial point.
+  sx <- sy <- NULL
+  if (slack) {
+    S <- .lp_slack_build(XRs, YRs, rts)
+    sx <- matrix(NA_real_, n, p)
+    sy <- matrix(NA_real_, n, q)
+    for (o in seq_len(n)) {
+      if (ideal[o]) {
+        # The ideal point attains the best value of every variable in the
+        # reference set, so no reference combination dominates it anywhere.
+        sx[o, ] <- 0
+        sy[o, ] <- 0
+        next
+      }
+      if (!is.finite(beta[o])) next
+      rhs_x <- Xs[o, ] - beta[o] * Gs[o, seq_len(p)]
+      rhs_y <- Ys[o, ] + beta[o] * Gs[o, p + seq_len(q)]
+      # A DMU that is its own vertex is solved without its own column, for the
+      # reason given at length in .dea_radial(): with the right-hand side at
+      # the DMU's own point, the optimum is unchanged and the solver's
+      # 1e-8-scale trades of a constraint miss for objective are removed.
+      # Infeasible there means lambda = e_o is the only point: slack zero.
+      vertex <- isTRUE(d$self) && beta[o] == 0 &&
+        isTRUE(self_w[o] > 1 - .TOL_SELF_PEER)
+      z <- .lp_slack_solve(S, XRs, YRs, rts, rhs_x, rhs_y,
+        exclude = if (vertex) o
+      )
+      if (vertex && z$status == 2L) {
+        z <- list(
+          status = 0L, lambda = replace(numeric(nr), o, 1),
+          sx = numeric(p), sy = numeric(q)
+        )
+      }
+      if (!z$status %in% c(0L, 1L)) {
+        st[o] <- z$status
+        next
+      }
+      sx[o, ] <- z$sx
+      sy[o, ] <- z$sy
+      # Stage two's lambda is the one that reaches the Pareto-Koopmans point,
+      # so it replaces stage one's, as in dea().
+      if (peers) L[o, ] <- z$lambda
+    }
+    unsolved2 <- is.finite(beta) & !ideal & is.na(sx[, 1L])
+    if (any(unsolved2)) {
+      warning(sum(unsolved2), " DMU(s) solved for beta but not for the ",
+        "second-stage slacks (first: ",
+        paste(utils::head(dmu[unsolved2], 5), collapse = ", "),
+        "); their slacks and `efficient` are NA. Refit with slack = FALSE ",
+        "for beta alone.",
+        call. = FALSE
+      )
+    }
+    # Zeroed in the solver's units, then unscaled, as in dea(): a tolerance
+    # applied after unscaling made `efficient` move with the data's units.
+    sx[!is.na(sx) & abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sy[!is.na(sy) & abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sx <- sweep(sx, 2L, sc$sx, "*")
+    sy <- sweep(sy, 2L, sc$sy, "*")
+    dimnames(sx) <- list(dmu, colnames(X))
+    dimnames(sy) <- list(dmu, colnames(Y))
+  }
   names(beta) <- dmu
   if (!is.null(L)) {
     L[!is.na(L) & abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
@@ -202,11 +277,21 @@ dea_ddf <- function(x, y, data = NULL,
     direction = if (is.character(direction)) direction[1] else "user",
     g = G, super = FALSE,
     lambda = L, sum_lambda = if (is.null(L)) NULL else rowSums(L),
-    slack_x = NULL, slack_y = NULL,
-    efficient = beta == 0, status = st,
+    slack_x = sx, slack_y = sy,
+    # Pareto-Koopmans, as in every other model here: no distance along g AND
+    # no slack left. beta == 0 alone is weak efficiency, kept as its own
+    # field; it is what `efficient` meant before 1.2.0, and what it still
+    # means under slack = FALSE.
+    efficient = if (is.null(sx)) {
+      beta == 0
+    } else {
+      beta == 0 & rowSums(sx != 0) == 0 & rowSums(sy != 0) == 0
+    },
+    weak_efficient = beta == 0,
+    status = st,
     x = X, y = Y, xref = XR, yref = YR, self_ref = d$self,
     dmu = dmu, ref = d$ref, n = n, nref = nr, p = p, q = q,
-    scaling = scaling, slack = FALSE,
+    scaling = scaling, slack = slack,
     total_time = proc.time()[["elapsed"]] - t0,
     call = call
   ), class = "dea")

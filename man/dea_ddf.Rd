@@ -11,7 +11,7 @@ time.
 dea_ddf(x, y, data = NULL,
         direction = c("both", "in", "out", "unit", "mean", "range"),
         rts = c("vrs", "crs", "nirs", "ndrs"),
-        peers = TRUE, scaling = TRUE,
+        slack = TRUE, peers = TRUE, scaling = TRUE,
         xref = NULL, yref = NULL, dataref = NULL, \dots)
 }
 \arguments{
@@ -38,6 +38,10 @@ first; or a \code{n} by \code{p + q} matrix giving one per DMU. Names (or
 column names) that are the input and output names in any order are matched by
 name; names that match only some of them are an error.}
 \item{rts}{Returns to scale, as in \code{\link{dea}}.}
+\item{slack}{Run the second-stage slack program from the directional
+projection, as \code{\link{dea}} does from the radial one. With slacks,
+\code{efficient} is Pareto-Koopmans efficiency, as in every other model here;
+without them it is \eqn{\beta = 0} alone. See \sQuote{Value}.}
 \item{peers, scaling, xref, yref, dataref}{As in \code{\link{dea}}.}
 \item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
@@ -46,7 +50,21 @@ An object of class \code{"dea"} with \code{model = "ddf"}. Note that
 \code{eff} (also available as \code{beta}) measures \emph{inefficiency}:
 \strong{0 is on the frontier and larger is worse}, the reverse of every other
 model in this package. The direction actually used is returned in \code{g}.
-There are no second-stage slacks -- the projection is along \eqn{g}.
+
+With \code{slack = TRUE} (the default) the slack left at the directional
+projection \eqn{(x_o - \beta g_x, y_o + \beta g_y)} is returned in
+\code{slack_x} and \code{slack_y}, in the data's units, and \code{fitted}
+moves along \eqn{g} and then by the slacks. \code{efficient} is then
+Pareto-Koopmans efficiency: \eqn{\beta = 0} \emph{and} no slack left.
+\code{weak_efficient} is \eqn{\beta = 0} alone, which a DMU on a vertical or
+horizontal face of the frontier satisfies while still dominated in a variable
+\eqn{g} does not move. Before 1.2.0, \code{efficient} was
+\code{weak_efficient}; it still is under \code{slack = FALSE}. The slacks are
+maximised in mean-scaled units, as in \code{\link{dea}}, so where the
+maximum-slack point is not unique they can differ from
+\code{Benchmarking::dea.direct(SLACK = TRUE)}, which maximises in the data's
+units; \code{efficient} does not. With \code{direction = "in"} or
+\code{"out"}, \code{efficient} equals \code{\link{dea}}'s in that orientation.
 
 A DMU whose program does not solve is reported as \code{NA} with a warning,
 and its \code{status} says which kind of failure it was: 2 for an infeasible

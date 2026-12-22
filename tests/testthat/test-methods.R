@@ -88,7 +88,7 @@ test_that("extractors refuse what was never computed", {
   d <- toy(n = 40)
   expect_error(peers(dea(d$x, d$y, peers = FALSE)), "peers = FALSE")
   expect_error(slacks(dea(d$x, d$y, slack = FALSE)), "slack = TRUE")
-  expect_error(slacks(dea_ddf(d$x, d$y)), "along g")
+  expect_error(slacks(dea_ddf(d$x, d$y, slack = FALSE)), "slack = TRUE")
 })
 
 test_that("print() says when the reference set is external", {

@@ -68,6 +68,15 @@ then.
 
 ## Behaviour change
 
+* `dea_ddf()` runs a second-stage slack program by default (`slack = TRUE`),
+  so `efficient` now means Pareto-Koopmans efficiency (beta = 0 and no slack
+  left), as it does for `dea()`, `dea_sbm()` and `dea_add()`. In 1.1.0 it was
+  beta = 0 alone, which also marked DMUs on a vertical or horizontal face of
+  the frontier as efficient; that judgement is kept as `weak_efficient`, and
+  `slack = FALSE` restores the 1.1.0 fit. `slacks()` and `fitted()` now work
+  on a directional fit, and `lambda` is the second stage's, as in `dea()`.
+  `efficient` agrees with `Benchmarking::dea.direct(SLACK = TRUE)`, and with
+  `dea()` for `direction = "in"` and `"out"` (#8, D1).
 * A logical (`TRUE`/`FALSE`) column in `x`, `y`, `xref`, `yref` or a price
   matrix is now refused, as factor and character columns already were; the
   message points to `dea_categorical()` or `as.numeric()`. `dea_reg()`'s

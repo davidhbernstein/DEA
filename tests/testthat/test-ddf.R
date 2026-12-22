@@ -308,3 +308,49 @@ test_that("dea_ddf() checks that x and y have the same rows", {
   y <- matrix(runif(10, 1, 5), 10)
   expect_error(dea_ddf(x[1:9, ], y, direction = "in"), "different numbers")
 })
+
+test_that("efficient is Pareto-Koopmans: a flat face has beta = 0 and slack", {
+  # One input, one output, vrs. C = (3, 2) sits on the horizontal face to the
+  # right of B = (2, 2): no move along g = (x, y) is possible, so beta = 0,
+  # but B produces as much with one unit less input.
+  x <- c(A = 1, B = 2, C = 3)
+  y <- c(A = 1, B = 2, C = 2)
+  f <- suppressWarnings(dea_ddf(x, y, rts = "vrs", direction = "both"))
+  expect_equal(unname(f$beta), c(0, 0, 0))
+  expect_equal(unname(f$slack_x[, 1]), c(0, 0, 1), tolerance = 1e-9)
+  expect_equal(unname(f$slack_y[, 1]), c(0, 0, 0), tolerance = 1e-9)
+  expect_identical(unname(f$efficient), c(TRUE, TRUE, FALSE))
+  expect_identical(unname(f$weak_efficient), c(TRUE, TRUE, TRUE))
+  # The projection is B's point, and B is C's peer.
+  expect_equal(unname(fitted(f)["C", ]), c(2, 2), tolerance = 1e-9)
+  expect_equal(unname(f$lambda["C", ]), c(0, 1, 0), tolerance = 1e-9)
+  # slack = FALSE is the 1.1.0 fit.
+  g <- suppressWarnings(
+    dea_ddf(x, y, rts = "vrs", direction = "both", slack = FALSE)
+  )
+  expect_null(g$slack_x)
+  expect_identical(unname(g$efficient), c(TRUE, TRUE, TRUE))
+  expect_identical(g$beta, f$beta)
+})
+
+test_that("the one-sided directions flag the same DMUs as dea()", {
+  # g = (x, 0) and g = (0, y) project to the radial point, and both stages
+  # maximise the same slacks from there, so `efficient` must agree with dea()
+  # in that orientation, on data with ties and a duplicate.
+  set.seed(7)
+  X <- matrix(sample(1:6, 60, TRUE), 30)
+  Y <- matrix(sample(1:6, 30, TRUE), 30)
+  X[2, ] <- X[1, ]
+  Y[2, ] <- Y[1, ]
+  flat <- 0
+  for (rts in c("crs", "vrs", "nirs", "ndrs")) {
+    for (ori in c("in", "out")) {
+      f <- suppressWarnings(dea_ddf(X, Y, rts = rts, direction = ori))
+      r <- suppressWarnings(dea(X, Y, rts = rts, orientation = ori))
+      expect_identical(unname(f$efficient), unname(r$efficient))
+      flat <- flat + sum(f$weak_efficient & !f$efficient)
+    }
+  }
+  # The check bites: some DMUs have beta = 0 and slack left.
+  expect_gt(flat, 0)
+})

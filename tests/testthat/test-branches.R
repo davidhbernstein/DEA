@@ -69,10 +69,20 @@ test_that(paste0(
   "methods.R: fitted() projects ddf, sbm, additive and output-oriented ",
   "fits"
 ), {
+  # Along g, then the slack left there (1.2.0); without slacks, along g only.
   di <- dea_ddf(X, Y)
   fd <- fitted(di)
-  expect_equal(fd[, 1:2], X - di$eff * di$g[, 1:2], ignore_attr = TRUE)
-  expect_equal(fd[, 3], Y[, 1] + di$eff * di$g[, 3], ignore_attr = TRUE)
+  expect_equal(fd[, 1:2], X - di$eff * di$g[, 1:2] - di$slack_x,
+    ignore_attr = TRUE
+  )
+  expect_equal(fd[, 3], Y[, 1] + di$eff * di$g[, 3] + di$slack_y[, 1],
+    ignore_attr = TRUE
+  )
+  expect_true(any(di$slack_x != 0) || any(di$slack_y != 0))
+  dn <- dea_ddf(X, Y, slack = FALSE)
+  fn <- fitted(dn)
+  expect_equal(fn[, 1:2], X - dn$eff * dn$g[, 1:2], ignore_attr = TRUE)
+  expect_equal(fn[, 3], Y[, 1] + dn$eff * dn$g[, 3], ignore_attr = TRUE)
   for (f in list(dea_sbm(X, Y), dea_add(X, Y))) {
     p <- fitted(f)
     expect_equal(p[, 1:2], X - f$slack_x, ignore_attr = TRUE)
