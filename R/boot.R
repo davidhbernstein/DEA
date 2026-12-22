@@ -236,6 +236,14 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
     row.names = NULL, stringsAsFactors = FALSE
   )
 
+  # A DMU outside every pseudo-technology has NA for every statistic, and one
+  # outside most of them has statistics from a handful of replications. Both
+  # used to pass silently: print() mentioned only that some scores were
+  # missing. Under variable returns they are the DMUs at the edge of the data
+  # (2026-12-22: about 3% of DMUs input-oriented and 8% output-oriented on
+  # dea_sim() data, n = 30 and 100, heterogeneous scheme).
+  .dea_boot_warn_missing(rowSums(is.na(boot)), B, object$dmu, rts, ori)
+
   structure(list(
     table = tab, boot = boot, B = B, alpha = alpha, bw = h,
     bw_rule = if (method == "heterogeneous" && !is.numeric(bw)) {
@@ -253,6 +261,40 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
     fit = object, total_time = proc.time()[["elapsed"]] - t0,
     call = match.call()
   ), class = "dea_boot")
+}
+
+# Says which DMUs have no bootstrap score, or scores from fewer than half of
+# the replications, and why that happens.
+.dea_boot_warn_missing <- function(n_missing, B, dmu, rts, ori) {
+  none <- n_missing >= B
+  few <- n_missing >= B / 2 & !none
+  if (!any(none) && !any(few)) {
+    return(invisible(NULL))
+  }
+  edge <- if (ori == "in") {
+    "outputs above every pseudo-DMU's"
+  } else {
+    "inputs below every pseudo-DMU's"
+  }
+  warning(
+    if (any(none)) {
+      paste0(
+        sum(none), " of ", length(n_missing), " DMU(s) lay outside every ",
+        "one of the B = ", B, " pseudo-technologies and have no bootstrap ",
+        "score, so their bias, se, bias_corrected and interval are NA. First: ",
+        paste(utils::head(dmu[none], 5), collapse = ", "), ". "
+      )
+    },
+    if (any(few)) {
+      paste0(
+        sum(few), " more DMU(s) have scores from fewer than half of the ",
+        "replications, so their intervals rest on few draws. "
+      )
+    },
+    "Under rts = \"", rts, "\" a DMU with ", edge, " has no score in a ",
+    "replication; see $n_missing and ?dea_boot.",
+    call. = FALSE
+  )
 }
 
 # Bandwidth for the reflected sample. "silverman" is the robust normal
