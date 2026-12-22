@@ -1,73 +1,73 @@
-## ---------------------------------------------------------------------------
-## dea_nd() -- non-discretionary inputs and outputs (Banker and Morey 1986a).
-##
-## THE PROBLEM.  Some of a DMU's inputs are not its to choose.  A school cannot
-## vary the number of pupils it is sent, a hospital cannot choose its catchment,
-## a branch cannot move its town.  The ordinary radial program contracts EVERY
-## input by the same theta, so it reports a unit as inefficient for failing to
-## do something it has no power to do, and the shortfall it reports is partly a
-## description of the environment.
-##
-## THE CHANGE IS SMALL AND IT IS IN ONE PLACE.  theta multiplies only the
-## discretionary input rows; the fixed rows stay at the DMU's own level:
-##
-##   sum_j lambda_j x_ij <= theta x_io      i discretionary
-##   sum_j lambda_j x_ij <=       x_io      i fixed
-##   sum_j lambda_j y_rj >=       y_ro
-##
-## So a fixed input still CONSTRAINS who may be a peer -- a unit with twice the
-## pupils is not a fair comparison -- while no credit is given for cutting it.
-## In the program that is two edits together, a zero in the theta column and the
-## DMU's own level moved into the right-hand side; doing only the first would
-## quietly impose sum(lambda_j x_ij) <= 0.  See .lp_radial_at().
-##
-## THE TWO STAGES MEAN DIFFERENT THINGS, which is the part worth reading twice.
-## Stage one scales only the oriented side, so only `nd_x` changes an
-## input-oriented score and only `nd_y` an output-oriented one.  Stage two
-## maximises a sum of slacks, and THERE both masks apply in both orientations:
-## a slack the DMU cannot act on should earn it no credit whichever way the
-## program is oriented.  That is Banker and Morey's own rule -- the
-## non-discretionary slacks are dropped from the objective and kept in the
-## constraints -- and it is why `nd_y` is not ignored under an input
-## orientation even though it leaves theta alone.
-##
-## FIXING AN INPUT MAKES THE MEASURED INEFFICIENCY LARGER, NOT SMALLER, AND
-## EVERY INTUITION SAYS OTHERWISE.  One expects that no longer asking a DMU to
-## cut something it cannot control should make it look better.  It does the
-## reverse: theta_nd <= theta_ordinary, always.  Measured over 8704 DMU-fits
-## across four technologies and random dimensions, the largest excess of
-## theta_nd over theta_ordinary was 1.2e-12 -- solver noise -- and the mean
-## theta on the school example below falls from 0.901 to 0.789.  Output
-## oriented the mirror holds: phi_nd >= phi_ordinary everywhere.
-##
-## The reason is a one-line argument about the feasible set.  For theta < 1 the
-## fixed row sum(lambda_j x_ij) <= x_io is LOOSER than <= theta x_io, so the
-## non-discretionary program's feasible set CONTAINS the ordinary one and its
-## minimum can only fall.  Economically: theta in the ordinary model is a single
-## proportional contraction of every input at once, so a peer must use
-## proportionally less of everything, pupils included -- a demanding
-## requirement.  Here a peer need only use no more pupils, and the whole
-## contraction lands on the teachers.
-##
-## So the two thetas are not the same quantity measured more or less fairly.
-## They answer different questions -- "could all inputs have been smaller
-## together?" against "with these pupils, could the teachers have been fewer?"
-## -- and a table comparing them as if one were a corrected version of the
-## other is comparing two estimands.
-##
-## THE SYMMETRY WITH OUTPUTS LOOKS EXACT AND IS NOT.  Chapter 21 of Charnes,
-## Cooper, Lewin and Seiford (1994) flags this as a recurring interpretational
-## error, so it is documented here rather than papered over.  "Non-discretionary
-## input" has a clean meaning: a quantity the DMU is handed.  "Non-discretionary
-## output" is usually used for something quite different -- an output the DMU
-## influences only INDIRECTLY, through its inputs, such as sales through
-## advertising.  That is not fixed; it is controlled at one remove, and the
-## formulation does not model it.  Marking it `nd_y` tells the program the DMU
-## should get no credit for producing more of it, which for sales is plainly
-## wrong.  Use `nd_y` only for an output that is genuinely exogenous -- a
-## statutory quota, a count of mandated cases -- and if the right description is
-## "controlled indirectly", neither this nor any other DEA model here says so.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_nd() -- non-discretionary inputs and outputs (Banker and Morey 1986a).
+#
+# THE PROBLEM.  Some of a DMU's inputs are not its to choose.  A school cannot
+# vary the number of pupils it is sent, a hospital cannot choose its catchment,
+# a branch cannot move its town.  The ordinary radial program contracts EVERY
+# input by the same theta, so it reports a unit as inefficient for failing to
+# do something it has no power to do, and the shortfall it reports is partly a
+# description of the environment.
+#
+# THE CHANGE IS SMALL AND IT IS IN ONE PLACE.  theta multiplies only the
+# discretionary input rows; the fixed rows stay at the DMU's own level:
+#
+#   sum_j lambda_j x_ij <= theta x_io      i discretionary
+#   sum_j lambda_j x_ij <=       x_io      i fixed
+#   sum_j lambda_j y_rj >=       y_ro
+#
+# So a fixed input still CONSTRAINS who may be a peer -- a unit with twice the
+# pupils is not a fair comparison -- while no credit is given for cutting it.
+# In the program that is two edits together, a zero in the theta column and the
+# DMU's own level moved into the right-hand side; doing only the first would
+# quietly impose sum(lambda_j x_ij) <= 0.  See .lp_radial_at().
+#
+# THE TWO STAGES MEAN DIFFERENT THINGS, which is the part worth reading twice.
+# Stage one scales only the oriented side, so only `nd_x` changes an
+# input-oriented score and only `nd_y` an output-oriented one.  Stage two
+# maximises a sum of slacks, and THERE both masks apply in both orientations:
+# a slack the DMU cannot act on should earn it no credit whichever way the
+# program is oriented.  That is Banker and Morey's own rule -- the
+# non-discretionary slacks are dropped from the objective and kept in the
+# constraints -- and it is why `nd_y` is not ignored under an input
+# orientation even though it leaves theta alone.
+#
+# FIXING AN INPUT MAKES THE MEASURED INEFFICIENCY LARGER, NOT SMALLER, AND
+# EVERY INTUITION SAYS OTHERWISE.  One expects that no longer asking a DMU to
+# cut something it cannot control should make it look better.  It does the
+# reverse: theta_nd <= theta_ordinary, always.  Measured over 8704 DMU-fits
+# across four technologies and random dimensions, the largest excess of
+# theta_nd over theta_ordinary was 1.2e-12 -- solver noise -- and the mean
+# theta on the school example below falls from 0.901 to 0.789.  Output
+# oriented the mirror holds: phi_nd >= phi_ordinary everywhere.
+#
+# The reason is a one-line argument about the feasible set.  For theta < 1 the
+# fixed row sum(lambda_j x_ij) <= x_io is LOOSER than <= theta x_io, so the
+# non-discretionary program's feasible set CONTAINS the ordinary one and its
+# minimum can only fall.  Economically: theta in the ordinary model is a single
+# proportional contraction of every input at once, so a peer must use
+# proportionally less of everything, pupils included -- a demanding
+# requirement.  Here a peer need only use no more pupils, and the whole
+# contraction lands on the teachers.
+#
+# So the two thetas are not the same quantity measured more or less fairly.
+# They answer different questions -- "could all inputs have been smaller
+# together?" against "with these pupils, could the teachers have been fewer?"
+# -- and a table comparing them as if one were a corrected version of the
+# other is comparing two estimands.
+#
+# THE SYMMETRY WITH OUTPUTS LOOKS EXACT AND IS NOT.  Chapter 21 of Charnes,
+# Cooper, Lewin and Seiford (1994) flags this as a recurring interpretational
+# error, so it is documented here rather than papered over.  "Non-discretionary
+# input" has a clean meaning: a quantity the DMU is handed.  "Non-discretionary
+# output" is usually used for something quite different -- an output the DMU
+# influences only INDIRECTLY, through its inputs, such as sales through
+# advertising.  That is not fixed; it is controlled at one remove, and the
+# formulation does not model it.  Marking it `nd_y` tells the program the DMU
+# should get no credit for producing more of it, which for sales is plainly
+# wrong.  Use `nd_y` only for an output that is genuinely exogenous -- a
+# statutory quota, a count of mandated cases -- and if the right description is
+# "controlled indirectly", neither this nor any other DEA model here says so.
+# ---------------------------------------------------------------------------
 
 dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
                    rts = c("vrs", "crs", "nirs", "ndrs"),
@@ -85,8 +85,8 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   X <- d$X; Y <- d$Y; XR <- d$XR; YR <- d$YR
   n <- nrow(X); nr <- nrow(XR); p <- ncol(X); q <- ncol(Y)
 
-  ## Named, so that the mask printed back is readable against the data rather
-  ## than a bare run of TRUE/FALSE the reader has to count.
+  # Named, so that the mask printed back is readable against the data rather
+  # than a bare run of TRUE/FALSE the reader has to count.
   ndx <- stats::setNames(.nd_resolve(nd_x, colnames(X), p, "nd_x"), colnames(X))
   ndy <- stats::setNames(.nd_resolve(nd_y, colnames(Y), q, "nd_y"), colnames(Y))
 
@@ -104,10 +104,10 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
          "orientation = \"in\", or dea_add(), which has no orientation.",
          call. = FALSE)
   }
-  ## The same hole one DMU at a time. A DMU whose discretionary inputs are all
-  ## zero has theta multiplying nothing, and the sweep returned theta = 0 for
-  ## it with status 0 and no warning. The output side gave NA with a generic
-  ## "unbounded" warning; refused here too, so both say what is wrong.
+  # The same hole one DMU at a time. A DMU whose discretionary inputs are all
+  # zero has theta multiplying nothing, and the sweep returned theta = 0 for
+  # it with status 0 and no warning. The output side gave NA with a generic
+  # "unbounded" warning; refused here too, so both say what is wrong.
   side <- if (identical(orientation, "in")) X[, !ndx, drop = FALSE] else
     Y[, !ndy, drop = FALSE]
   zero <- which(rowSums(side) <= 0)
@@ -150,7 +150,7 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
 
   sx <- out$sx; sy <- out$sy
   if (!is.null(sx)) {
-    ## Zeroed in the solver's units, before unscaling, as in dea().
+    # Zeroed in the solver's units, before unscaling, as in dea().
     sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
     sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
     sx <- sweep(sx, 2L, sc$sx, "*"); sy <- sweep(sy, 2L, sc$sy, "*")
@@ -164,8 +164,8 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
     super = FALSE,
     lambda = L, sum_lambda = out$sum_lambda,
     slack_x = sx, slack_y = sy,
-    ## Pareto-Koopmans over the DISCRETIONARY coordinates only: a residual slack
-    ## on a fixed variable is not something the DMU failed to do.
+    # Pareto-Koopmans over the DISCRETIONARY coordinates only: a residual slack
+    # on a fixed variable is not something the DMU failed to do.
     efficient = if (is.null(sx)) eff == 1 else
       eff == 1 &
       rowSums(sx[, !ndx, drop = FALSE] != 0) == 0 &
@@ -181,9 +181,9 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   ), class = c("dea_nd", "dea"))
 }
 
-## Accept a logical mask, column positions, or column names, and return a
-## logical of the right length. Names are checked against the matrix's own
-## columns so that a typo is an error rather than a silently empty mask.
+# Accept a logical mask, column positions, or column names, and return a
+# logical of the right length. Names are checked against the matrix's own
+# columns so that a typo is an error rather than a silently empty mask.
 .nd_resolve <- function(nd, nms, k, what) {
   if (is.null(nd)) return(rep(FALSE, k))
   if (is.logical(nd)) {

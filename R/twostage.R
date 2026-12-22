@@ -1,46 +1,46 @@
-## ---------------------------------------------------------------------------
-## dea_reg() -- the two-stage procedure of Simar and Wilson (2007).
-##
-## WHY THIS EXISTS. Regressing DEA scores on covariates is one of the most
-## common things done with DEA and one of the most common things done wrong.
-## The usual route -- OLS, or Tobit because the scores are bounded -- is
-## invalid, and not marginally: the scores share a frontier, so they are
-## correlated by construction in a way that depends on the sample, and
-## conventional standard errors do not describe their sampling distribution.
-## Tobit does not fix it. Censoring is a statement about how a variable is
-## OBSERVED; the mass at 1 here is an estimation artefact of a boundary
-## estimator, not a censored observation of something else.
-##
-## Simar and Wilson's answer is a TRUNCATED regression -- the efficient DMUs
-## are dropped rather than censored, because delta = 1 carries no information
-## about z once it is known the frontier was hit -- plus a bootstrap for the
-## standard errors.
-##
-## THE SCALE IS SHEPHARD'S, NOT FARRELL'S. The regression is in
-## delta >= 1, with delta = 1/theta input-oriented and delta = phi output-
-## oriented, truncated from the left at 1. So a POSITIVE coefficient means the
-## covariate makes a DMU LESS efficient. That sign is the opposite of what a
-## reader expects from a regression on theta, it is what the paper reports,
-## and print() says so on every fit rather than leaving it to be rediscovered.
-##
-## ALGORITHM #1 is the single bootstrap: fit the truncated regression on the
-## inefficient DMUs, then draw parametrically from the fitted model and refit,
-## L2 times, to get the sampling distribution of beta. It treats delta_hat as
-## if it were delta.
-##
-## ALGORITHM #2 adds the step that makes the first one honest: delta_hat is a
-## BIASED estimate of delta, biased toward 1, so a regression on delta_hat
-## regresses on something systematically shifted. The inner loop builds
-## pseudo-samples whose true distances are known, re-estimates against them,
-## and bias-corrects delta_hat before the regression is run at all. It costs
-## L1 DEA sweeps on top of the L2 regressions and is the procedure the paper
-## recommends.
-##
-## WHAT IS NOT BOOTSTRAPPED. The covariates. z is taken as fixed, exactly as
-## in the paper; the resampling is of the error term and, in #2, of the
-## frontier. A package that also resampled rows would be answering a different
-## question.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_reg() -- the two-stage procedure of Simar and Wilson (2007).
+#
+# WHY THIS EXISTS. Regressing DEA scores on covariates is one of the most
+# common things done with DEA and one of the most common things done wrong.
+# The usual route -- OLS, or Tobit because the scores are bounded -- is
+# invalid, and not marginally: the scores share a frontier, so they are
+# correlated by construction in a way that depends on the sample, and
+# conventional standard errors do not describe their sampling distribution.
+# Tobit does not fix it. Censoring is a statement about how a variable is
+# OBSERVED; the mass at 1 here is an estimation artefact of a boundary
+# estimator, not a censored observation of something else.
+#
+# Simar and Wilson's answer is a TRUNCATED regression -- the efficient DMUs
+# are dropped rather than censored, because delta = 1 carries no information
+# about z once it is known the frontier was hit -- plus a bootstrap for the
+# standard errors.
+#
+# THE SCALE IS SHEPHARD'S, NOT FARRELL'S. The regression is in
+# delta >= 1, with delta = 1/theta input-oriented and delta = phi output-
+# oriented, truncated from the left at 1. So a POSITIVE coefficient means the
+# covariate makes a DMU LESS efficient. That sign is the opposite of what a
+# reader expects from a regression on theta, it is what the paper reports,
+# and print() says so on every fit rather than leaving it to be rediscovered.
+#
+# ALGORITHM #1 is the single bootstrap: fit the truncated regression on the
+# inefficient DMUs, then draw parametrically from the fitted model and refit,
+# L2 times, to get the sampling distribution of beta. It treats delta_hat as
+# if it were delta.
+#
+# ALGORITHM #2 adds the step that makes the first one honest: delta_hat is a
+# BIASED estimate of delta, biased toward 1, so a regression on delta_hat
+# regresses on something systematically shifted. The inner loop builds
+# pseudo-samples whose true distances are known, re-estimates against them,
+# and bias-corrects delta_hat before the regression is run at all. It costs
+# L1 DEA sweeps on top of the L2 regressions and is the procedure the paper
+# recommends.
+#
+# WHAT IS NOT BOOTSTRAPPED. The covariates. z is taken as fixed, exactly as
+# in the paper; the resampling is of the error term and, in #2, of the
+# frontier. A package that also resampled rows would be answering a different
+# question.
+# ---------------------------------------------------------------------------
 
 dea_reg <- function(object, z, data = NULL,
                     algorithm = c("sw2", "sw1"),
@@ -59,10 +59,10 @@ dea_reg <- function(object, z, data = NULL,
     stop("A super-efficiency score is not an estimator of a distance to the ",
          "true frontier, so there is nothing here for this procedure to ",
          "regress or to bias-correct.", call. = FALSE)
-  ## As in dea_boot() and dea_subsample(): the procedure's pseudo-technology
-  ## is built from the evaluated sample, so a score measured against some
-  ## other reference set would be bias-corrected against the wrong frontier.
-  ## This was once accepted without a word and returned estimates.
+  # As in dea_boot() and dea_subsample(): the procedure's pseudo-technology
+  # is built from the evaluated sample, so a score measured against some
+  # other reference set would be bias-corrected against the wrong frontier.
+  # This was once accepted without a word and returned estimates.
   if (!isTRUE(object$self_ref))
     stop("The Simar-Wilson procedure resamples the technology, so it needs a ",
          "fit whose reference set IS the sample. This fit was scored against ",
@@ -73,9 +73,9 @@ dea_reg <- function(object, z, data = NULL,
          "not implemented here.", call. = FALSE)
   if (!is.numeric(alpha) || length(alpha) != 1L || alpha <= 0 || alpha >= 1)
     stop("`alpha` must be in (0, 1).", call. = FALSE)
-  ## Checked here because a zero once reached the procedure: L2 = 0 reported
-  ## that every replication "failed to converge" when there were none, and
-  ## L1 = 0 failed inside the bias correction with no hint of the cause.
+  # Checked here because a zero once reached the procedure: L2 = 0 reported
+  # that every replication "failed to converge" when there were none, and
+  # L1 = 0 failed inside the bias correction with no hint of the cause.
   for (a in c("L1", "L2")) {
     v <- get(a)
     if (!is.numeric(v) || length(v) != 1L || !is.finite(v) || v < 2)
@@ -83,9 +83,9 @@ dea_reg <- function(object, z, data = NULL,
            call. = FALSE)
   }
   L1 <- as.integer(L1); L2 <- as.integer(L2)
-  ## The caller's random-number stream is put back afterwards, as in
-  ## dea_boot() and dea_subsample(): seed = fixes this call's draws without
-  ## also resetting the session's.
+  # The caller's random-number stream is put back afterwards, as in
+  # dea_boot() and dea_subsample(): seed = fixes this call's draws without
+  # also resetting the session's.
   if (!is.null(seed)) {
     old <- .rng_snapshot(); on.exit(.rng_restore(old), add = TRUE)
     set.seed(seed)
@@ -99,10 +99,10 @@ dea_reg <- function(object, z, data = NULL,
          "a score vector with holes in it would silently drop them; resolve ",
          "them first.", call. = FALSE)
 
-  ## The truncated regression uses the INEFFICIENT DMUs only. An efficient one
-  ## contributes delta_hat = 1 exactly, which says the frontier was hit and
-  ## nothing about z -- keeping it as an observation at the truncation point is
-  ## what makes the Tobit version wrong.
+  # The truncated regression uses the INEFFICIENT DMUs only. An efficient one
+  # contributes delta_hat = 1 exactly, which says the frontier was hit and
+  # nothing about z -- keeping it as an observation at the truncation point is
+  # what makes the Tobit version wrong.
   ineff <- delta > 1 + .DEA_CONSTANTS$TOL_EFF
   if (sum(ineff) < ncol(Z) + 2L)
     stop("Only ", sum(ineff), " DMU(s) are inefficient, against ", ncol(Z),
@@ -115,10 +115,10 @@ dea_reg <- function(object, z, data = NULL,
   bc <- NULL
   if (identical(algorithm, "sw2")) {
     bc <- .reg_bias_correct(object, Z, delta, fit1, L1, progress)
-    ## The corrected scores can land below 1, which the truncated regression
-    ## has no room for: delta is a distance to a frontier and 1 is its floor.
-    ## Simar and Wilson's step 4 refits on the corrected scores that are still
-    ## above it.
+    # The corrected scores can land below 1, which the truncated regression
+    # has no room for: delta is a distance to a frontier and 1 is its floor.
+    # Simar and Wilson's step 4 refits on the corrected scores that are still
+    # above it.
     delta_use <- bc$delta_bc
     ineff <- delta_use > 1 + .DEA_CONSTANTS$TOL_EFF
     if (sum(ineff) < ncol(Z) + 2L)
@@ -167,9 +167,9 @@ dea_reg <- function(object, z, data = NULL,
   ), class = "dea_reg")
 }
 
-## Shephard's distance, which is what the regression is in. Both orientations
-## map onto delta >= 1; see the header on why the sign of a coefficient then
-## reads backwards from the usual expectation.
+# Shephard's distance, which is what the regression is in. Both orientations
+# map onto delta >= 1; see the header on why the sign of a coefficient then
+# reads backwards from the usual expectation.
 .reg_delta <- function(object) {
   e <- as.numeric(object$eff)
   if (identical(object$orientation, "in")) 1 / e else e
@@ -180,36 +180,36 @@ dea_reg <- function(object, z, data = NULL,
   if (nrow(Z) != n)
     stop("`z` has ", nrow(Z), " rows but the fit has ", n, " DMUs.",
          call. = FALSE)
-  ## An intercept is added unless the caller already supplied a constant
-  ## column, because a truncated regression without one is a strong and almost
-  ## always unintended restriction.
-  ## One row has no spread at all: sd() is NA there, and `if (!any(NA))` was
-  ## the raw "missing value where TRUE/FALSE needed" a one-DMU fit stopped on.
+  # An intercept is added unless the caller already supplied a constant
+  # column, because a truncated regression without one is a strong and almost
+  # always unintended restriction.
+  # One row has no spread at all: sd() is NA there, and `if (!any(NA))` was
+  # the raw "missing value where TRUE/FALSE needed" a one-DMU fit stopped on.
   const <- apply(Z, 2L, function(v) length(v) < 2L ||
                    stats::sd(v) < .Machine$double.eps^0.5)
   if (!any(const)) Z <- cbind(`(Intercept)` = 1, Z)
   Z
 }
 
-## ---------------------------------------------------------------------------
-## The truncated-normal regression, by maximum likelihood.
-##
-## y_i = z_i'beta + eps_i, eps_i ~ N(0, sigma^2), observed only where
-## y_i > ll. Written here rather than taken from a package because the two
-## that provide it are DEA packages' dependencies or modelling packages, and
-## this one declares neither -- the same reasoning as the reference values in
-## tests/. It is checked against truncreg::truncreg and npsf::truncreg in
-## tools/make_reference_values.R.
-##
-## Parameterised in log(sigma) so the optimiser is unconstrained, with the
-## analytic gradient supplied: the numerical one is workable but the tail
-## terms lose precision exactly where the truncation bites, which is the whole
-## sample here.
-##
-## The tail is computed in logs. 1 - Phi(a) underflows to zero for a beyond
-## about 8, which on this scale is an ordinary DMU far from the boundary, and
-## the likelihood then returns Inf rather than a number.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The truncated-normal regression, by maximum likelihood.
+#
+# y_i = z_i'beta + eps_i, eps_i ~ N(0, sigma^2), observed only where
+# y_i > ll. Written here rather than taken from a package because the two
+# that provide it are DEA packages' dependencies or modelling packages, and
+# this one declares neither -- the same reasoning as the reference values in
+# tests/. It is checked against truncreg::truncreg and npsf::truncreg in
+# tools/make_reference_values.R.
+#
+# Parameterised in log(sigma) so the optimiser is unconstrained, with the
+# analytic gradient supplied: the numerical one is workable but the tail
+# terms lose precision exactly where the truncation bites, which is the whole
+# sample here.
+#
+# The tail is computed in logs. 1 - Phi(a) underflows to zero for a beyond
+# about 8, which on this scale is an ordinary DMU far from the boundary, and
+# the likelihood then returns Inf rather than a number.
+# ---------------------------------------------------------------------------
 .truncreg <- function(y, Z, ll = 1, start = NULL) {
   k <- ncol(Z)
   nll <- function(par) {
@@ -218,9 +218,9 @@ dea_reg <- function(object, z, data = NULL,
     r <- (y - mu) / s
     a <- (ll - mu) / s
     ltail <- stats::pnorm(a, lower.tail = FALSE, log.p = TRUE)
-    ## The 0.5*log(2*pi) term does not move the optimum and is carried anyway,
-    ## so that $logLik is the log-likelihood other packages report rather than
-    ## that number plus n*0.9189.
+    # The 0.5*log(2*pi) term does not move the optimum and is carried anyway,
+    # so that $logLik is the log-likelihood other packages report rather than
+    # that number plus n*0.9189.
     v <- -par[k + 1L] - 0.5 * r^2 - 0.5 * log(2 * pi) - ltail
     if (any(!is.finite(v))) return(1e10)
     -sum(v)
@@ -242,15 +242,15 @@ dea_reg <- function(object, z, data = NULL,
     start <- c(ols$coefficients, log(max(stats::sd(ols$residuals), 1e-4)))
     start[!is.finite(start)] <- 0
   }
-  ## Not restarted when it runs out of iterations, deliberately. The usual
-  ## cause is not a slow optimiser but a likelihood with no interior maximum:
-  ## when the inefficiencies look exponential rather than truncated normal,
-  ## the fit slides down a ridge -- intercept far below the truncation point,
-  ## sigma growing -- along which the log-likelihood gains about 0.01 in
-  ## total. Restarts (tried) do stop eventually, at intercepts anywhere from
-  ## -80 to -400 depending on when the gain drops under reltol, four times
-  ## slower and no more meaningful. Reporting non-convergence is the honest
-  ## answer; the bootstrap's warning says what it usually means.
+  # Not restarted when it runs out of iterations, deliberately. The usual
+  # cause is not a slow optimiser but a likelihood with no interior maximum:
+  # when the inefficiencies look exponential rather than truncated normal,
+  # the fit slides down a ridge -- intercept far below the truncation point,
+  # sigma growing -- along which the log-likelihood gains about 0.01 in
+  # total. Restarts (tried) do stop eventually, at intercepts anywhere from
+  # -80 to -400 depending on when the gain drops under reltol, four times
+  # slower and no more meaningful. Reporting non-convergence is the honest
+  # answer; the bootstrap's warning says what it usually means.
   o <- stats::optim(start, nll, gr, method = "BFGS",
                     control = list(maxit = 500L, reltol = 1e-12))
   beta <- o$par[seq_len(k)]
@@ -260,10 +260,10 @@ dea_reg <- function(object, z, data = NULL,
        n = length(y))
 }
 
-## Draws from N(mu, sigma^2) conditioned on being above `lo`, by the inverse
-## CDF. Done in log space for the same underflow reason as the likelihood: for
-## a DMU whose fitted value sits far above the truncation point the naive
-## p + (1-p) * u loses every digit of u.
+# Draws from N(mu, sigma^2) conditioned on being above `lo`, by the inverse
+# CDF. Done in log space for the same underflow reason as the likelihood: for
+# a DMU whose fitted value sits far above the truncation point the naive
+# p + (1-p) * u loses every digit of u.
 .rtnorm_left <- function(mu, sigma, lo) {
   a <- (lo - mu) / sigma
   lp <- stats::pnorm(a, lower.tail = FALSE, log.p = TRUE)
@@ -271,9 +271,9 @@ dea_reg <- function(object, z, data = NULL,
   mu + sigma * stats::qnorm(log(u) + lp, lower.tail = FALSE, log.p = TRUE)
 }
 
-## The parametric bootstrap of beta: redraw the errors from the fitted model,
-## keeping z fixed, and refit. This is steps 5-7 of Algorithm #1 and steps
-## 5-7 of #2; they differ only in which fit they start from.
+# The parametric bootstrap of beta: redraw the errors from the fitted model,
+# keeping z fixed, and refit. This is steps 5-7 of Algorithm #1 and steps
+# 5-7 of #2; they differ only in which fit they start from.
 .reg_boot <- function(y, Z, fit, L2, progress) {
   k <- ncol(Z)
   out <- matrix(NA_real_, L2, k + 1L,
@@ -295,8 +295,8 @@ dea_reg <- function(object, z, data = NULL,
     warning(L2 - sum(keep), " of ", L2, " bootstrap replication(s) did not ",
             "converge and are dropped. The interval is from the ", sum(keep),
             " that did.",
-            ## More than a stray failure is a statement about the model, not
-            ## the optimiser: see the comment in .truncreg().
+            # More than a stray failure is a statement about the model, not
+            # the optimiser: see the comment in .truncreg().
             if (sum(!keep) > 0.05 * L2)
               paste0(" That many failures usually means the truncated ",
                      "normal fits these scores poorly (they look closer to ",
@@ -305,17 +305,17 @@ dea_reg <- function(object, z, data = NULL,
   out[keep, , drop = FALSE]
 }
 
-## Algorithm #2, step 3: the inner loop that bias-corrects delta_hat.
-##
-## Each pass draws a delta* from the fitted truncated model, builds a
-## pseudo-sample whose true distance is that delta*, and re-estimates the
-## ORIGINAL points against the pseudo-technology. Scaling a DMU's inputs by a
-## factor scales its input distance by the same factor, which is what makes the
-## construction exact rather than approximate.
-##
-## As in dea_boot(): the pseudo-sample is the TECHNOLOGY and the points
-## EVALUATED against it are the originals. Getting that backwards produces a
-## number for every DMU and measures nothing.
+# Algorithm #2, step 3: the inner loop that bias-corrects delta_hat.
+#
+# Each pass draws a delta* from the fitted truncated model, builds a
+# pseudo-sample whose true distance is that delta*, and re-estimates the
+# ORIGINAL points against the pseudo-technology. Scaling a DMU's inputs by a
+# factor scales its input distance by the same factor, which is what makes the
+# construction exact rather than approximate.
+#
+# As in dea_boot(): the pseudo-sample is the TECHNOLOGY and the points
+# EVALUATED against it are the originals. Getting that backwards produces a
+# number for every DMU and measures nothing.
 .reg_bias_correct <- function(object, Z, delta, fit, L1, progress) {
   n <- object$n
   X <- object$x; Y <- object$y
@@ -357,8 +357,8 @@ print.dea_reg <- function(x, ...) {
   cat("--- Two-stage efficiency regression (Simar and Wilson 2007, ",
       if (x$algorithm == "sw2") "Algorithm #2" else "Algorithm #1", ") ---\n",
       sep = "")
-  ## Under Algorithm #2 the refit is on the bias-corrected scores, which lift
-  ## DMUs that scored exactly 1, so "inefficient" would misdescribe the count.
+  # Under Algorithm #2 the refit is on the bias-corrected scores, which lift
+  # DMUs that scored exactly 1, so "inefficient" would misdescribe the count.
   cat("DMUs: ", x$n,
       if (x$algorithm == "sw2") "   used (above 1 after bias correction): "
       else "   used (inefficient): ", x$n_used,
@@ -393,10 +393,10 @@ summary.dea_reg <- function(object, ...) {
 nobs.dea_reg <- function(object, ...) object$n_used
 coef.dea_reg <- function(object, ...) object$coefficients
 
-## The covariates' coefficients with their intervals. The intercept and sigma
-## are left out: they are on other scales and are not what the regression is
-## run for. The zero line carries the sign convention -- on Shephard's
-## distance a coefficient to the RIGHT of it means LESS efficiency.
+# The covariates' coefficients with their intervals. The intercept and sigma
+# are left out: they are on other scales and are not what the regression is
+# run for. The zero line carries the sign convention -- on Shephard's
+# distance a coefficient to the RIGHT of it means LESS efficiency.
 plot.dea_reg <- function(x, ...) {
   tb <- x$table[!x$table$term %in% c("(Intercept)", "sigma"), , drop = FALSE]
   tb <- tb[is.finite(tb$estimate), , drop = FALSE]

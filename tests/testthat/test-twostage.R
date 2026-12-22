@@ -1,11 +1,11 @@
-## ---------------------------------------------------------------------------
-## The two-stage procedure of Simar and Wilson (2007), and the truncated
-## regression it is built on.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The two-stage procedure of Simar and Wilson (2007), and the truncated
+# regression it is built on.
+# ---------------------------------------------------------------------------
 
-## A technology whose TRUE Shephard distances are a known function of z. This
-## is the only check here that can catch a misunderstanding rather than a
-## coding error, which is why it exists in the same spirit as dea_sim().
+# A technology whose TRUE Shephard distances are a known function of z. This
+# is the only check here that can catch a misunderstanding rather than a
+# coding error, which is why it exists in the same spirit as dea_sim().
 sw_dgp <- function(n, beta, sigma = 0.15, p = 2, seed = 1) {
   set.seed(seed)
   X <- matrix(stats::runif(n * p, 1, 10), n, p)
@@ -17,9 +17,9 @@ sw_dgp <- function(n, beta, sigma = 0.15, p = 2, seed = 1) {
 }
 
 test_that("the truncated regression matches the reference implementations", {
-  ## .truncreg() is written here because neither truncreg nor npsf is a
-  ## dependency of this package and neither will become one. The pinned values
-  ## are what they computed; see tools/make_reference_values.R.
+  # .truncreg() is written here because neither truncreg nor npsf is a
+  # dependency of this package and neither will become one. The pinned values
+  # are what they computed; see tools/make_reference_values.R.
   ref <- ref_values("truncreg_reference.csv")
   set.seed(7)
   n <- 400
@@ -34,17 +34,17 @@ test_that("the truncated regression matches the reference implementations", {
 })
 
 test_that("the truncated likelihood survives a sample far from the boundary", {
-  ## 1 - Phi(a) underflows to zero past about a = 8, which on this scale is an
-  ## ordinary DMU a long way from the frontier, and a likelihood written in
-  ## levels returns Inf there rather than a number. The tail is computed in
-  ## logs for that reason.
+  # 1 - Phi(a) underflows to zero past about a = 8, which on this scale is an
+  # ordinary DMU a long way from the frontier, and a likelihood written in
+  # levels returns Inf there rather than a number. The tail is computed in
+  # logs for that reason.
   set.seed(3)
   y <- 50 + stats::rnorm(200, 0, 0.5)
   Z <- cbind(1, stats::rnorm(200))
   f <- DEA:::.truncreg(y, Z, ll = 1)
   expect_true(f$converged)
   expect_true(is.finite(f$logLik))
-  ## far from the truncation point it must agree with ordinary least squares
+  # far from the truncation point it must agree with ordinary least squares
   expect_equal(unname(f$beta), unname(stats::lm.fit(Z, y)$coefficients),
                tolerance = 1e-4)
 })
@@ -54,23 +54,23 @@ test_that("truncated draws stay above the truncation point and have the right me
   mu <- rep(0.5, 20000)
   d <- DEA:::.rtnorm_left(mu, 0.4, 1)
   expect_true(all(d > 1))
-  ## E[X | X > lo] = mu + sigma * lambda, the inverse Mills ratio
+  # E[X | X > lo] = mu + sigma * lambda, the inverse Mills ratio
   a <- (1 - 0.5) / 0.4
   want <- 0.5 + 0.4 * stats::dnorm(a) / stats::pnorm(a, lower.tail = FALSE)
   expect_equal(mean(d), want, tolerance = 0.01)
 
-  ## and a draw whose mean is far above the point must not collapse: computing
-  ## p + (1 - p) * u in levels loses every digit of u here.
+  # and a draw whose mean is far above the point must not collapse: computing
+  # p + (1 - p) * u in levels loses every digit of u here.
   far <- DEA:::.rtnorm_left(rep(40, 5000), 1, 1)
   expect_gt(stats::sd(far), 0.9)
   expect_lt(abs(mean(far) - 40), 0.1)
 })
 
 test_that("both algorithms recover a beta the design was given", {
-  ## delta_hat is biased toward 1, so a regression on it inherits that shift --
-  ## and the shift lands on the INTERCEPT, because it is roughly common across
-  ## DMUs. Algorithm #2 exists to remove it. Both halves are asserted: #1 comes
-  ## out below the truth, and #2 comes out nearer than #1.
+  # delta_hat is biased toward 1, so a regression on it inherits that shift --
+  # and the shift lands on the INTERCEPT, because it is roughly common across
+  # DMUs. Algorithm #2 exists to remove it. Both halves are asserted: #1 comes
+  # out below the truth, and #2 comes out nearer than #1.
   d <- sw_dgp(150, c(1.05, 0.5, -0.25), seed = 111)
   fit <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
   expect_lt(mean(fit$eff), mean(d$delta))      # the bias is real and signed
@@ -85,27 +85,27 @@ test_that("both algorithms recover a beta the design was given", {
   expect_lt(abs(r2$coefficients[[1]] - truth[1]),
             abs(r1$coefficients[[1]] - truth[1]))
 
-  ## The slopes are not where the bias goes, and both algorithms should find
-  ## them. Judged against the fit's OWN bootstrap standard error rather than
-  ## a tolerance picked to make one seed pass: at n = 150 a slope estimate has
-  ## a real sampling spread, and a fixed tolerance either hides that or turns
-  ## an ordinary draw into a failure.
+  # The slopes are not where the bias goes, and both algorithms should find
+  # them. Judged against the fit's OWN bootstrap standard error rather than
+  # a tolerance picked to make one seed pass: at n = 150 a slope estimate has
+  # a real sampling spread, and a fixed tolerance either hides that or turns
+  # an ordinary draw into a failure.
   for (r in list(r1, r2)) for (j in 2:3) {
     expect_lt(abs(r$coefficients[[j]] - truth[j]), 3 * r$table$se[j])
   }
 })
 
 test_that("the bias correction moves the scores the way the estimator is wrong", {
-  ## delta_hat under-states the distance to the true frontier, so a correction
-  ## that worked must move it UP -- for every DMU, since the DEA bias is
-  ## one-signed.
+  # delta_hat under-states the distance to the true frontier, so a correction
+  # that worked must move it UP -- for every DMU, since the DEA bias is
+  # one-signed.
   d <- sw_dgp(120, c(1.05, 0.5, -0.25), seed = 12)
   fit <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
   r <- dea_reg(fit, d$z, algorithm = "sw2", L1 = 40, L2 = 100, seed = 2,
                progress = FALSE)
   expect_true(all(r$delta_bc >= r$delta - 1e-8))
   expect_gt(mean(r$delta_bc - r$delta), 0)
-  ## and toward the truth on average
+  # and toward the truth on average
   expect_lt(abs(mean(r$delta_bc) - mean(d$delta)),
             abs(mean(r$delta) - mean(d$delta)))
   expect_null(dea_reg(fit, d$z, algorithm = "sw1", L2 = 50, seed = 2,
@@ -113,9 +113,9 @@ test_that("the bias correction moves the scores the way the estimator is wrong",
 })
 
 test_that("the regression is in Shephard's scale, so both orientations agree", {
-  ## delta = 1/theta input-oriented and phi output-oriented, so the same
-  ## technology fitted either way puts the same quantity on the left-hand side.
-  ## Under crs the two are reciprocal exactly, so the coefficients must match.
+  # delta = 1/theta input-oriented and phi output-oriented, so the same
+  # technology fitted either way puts the same quantity on the left-hand side.
+  # Under crs the two are reciprocal exactly, so the coefficients must match.
   d <- sw_dgp(100, c(1.05, 0.5, -0.25), seed = 21)
   a <- dea(d$x, d$y, rts = "crs", orientation = "in", slack = FALSE)
   b <- dea(d$x, d$y, rts = "crs", orientation = "out", slack = FALSE)
@@ -158,7 +158,7 @@ test_that("dea_reg refuses fits it has no procedure for", {
                "free disposal")
   expect_error(dea_reg(dea(d$x, d$y, super = TRUE, slack = FALSE), d$z),
                "super-efficiency")
-  ## An external reference set: the pseudo-technology would be the wrong one.
+  # An external reference set: the pseudo-technology would be the wrong one.
   ext <- dea(d$x, d$y, rts = "crs", slack = FALSE,
              xref = d$x[1:30, , drop = FALSE], yref = d$y[1:30, , drop = FALSE])
   expect_error(dea_reg(ext, d$z), "reference set IS the sample")
@@ -167,7 +167,7 @@ test_that("dea_reg refuses fits it has no procedure for", {
   expect_error(dea_reg(fit, d$z, alpha = 0), "in \\(0, 1\\)")
   expect_error(dea_reg(fit, d$z, L1 = 0), "`L1` must be")
   expect_error(dea_reg(fit, d$z, L2 = 0), "`L2` must be")
-  ## a sample with too few inefficient DMUs cannot support the regression
+  # a sample with too few inefficient DMUs cannot support the regression
   eff_only <- dea(d$x, d$x, rts = "crs", slack = FALSE)
   expect_error(dea_reg(eff_only, d$z), "inefficient")
 })
@@ -187,9 +187,9 @@ test_that("print, summary and the accessors work", {
 })
 
 test_that("a fit with no interior maximum warns, and says why", {
-  ## Exponential inefficiencies: the truncated-normal likelihood slides down a
-  ## ridge instead of converging, which once passed without a warning at fit
-  ## time and dropped a quarter of the bootstrap replications as "failures".
+  # Exponential inefficiencies: the truncated-normal likelihood slides down a
+  # ridge instead of converging, which once passed without a warning at fit
+  # time and dropped a quarter of the bootstrap replications as "failures".
   set.seed(1); n <- 80
   X <- matrix(runif(2 * n, 1, 10), n, 2)
   z <- cbind(z1 = runif(n), z2 = rnorm(n))
@@ -199,15 +199,15 @@ test_that("a fit with no interior maximum warns, and says why", {
   ww <- testthat::capture_warnings(
     r <- dea_reg(fit, z, algorithm = "sw1", L2 = 60, seed = 1,
                  progress = FALSE))
-  ## Whether the point fit itself stops by the iteration limit or by reltol
-  ## somewhere on the flat ridge is a floating-point accident: it does not
-  ## converge on Linux and does on Windows. What must hold everywhere is that
-  ## a non-converged fit says so, and that the bootstrap, where a quarter of
-  ## the replications fail, says what that means.
+  # Whether the point fit itself stops by the iteration limit or by reltol
+  # somewhere on the flat ridge is a floating-point accident: it does not
+  # converge on Linux and does on Windows. What must hold everywhere is that
+  # a non-converged fit says so, and that the bootstrap, where a quarter of
+  # the replications fail, says what that means.
   expect_identical(any(grepl("did not converge, so the estimates", ww)),
                    !r$converged[["stage2"]])
   expect_true(any(grepl("closer to exponential", ww)))
-  ## The design the model assumes converges, without a word.
+  # The design the model assumes converges, without a word.
   d <- sw_dgp(80, c(1.05, 0.5, -0.25), seed = 51)
   fit2 <- dea(d$x, d$y, rts = "vrs", orientation = "out", slack = FALSE)
   expect_no_warning(r2 <- dea_reg(fit2, d$z, algorithm = "sw1", L2 = 60,
@@ -215,8 +215,8 @@ test_that("a fit with no interior maximum warns, and says why", {
   expect_true(all(r2$converged))
 })
 
-## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
-## "Reliability".
+# Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+# "Reliability".
 
 test_that("dea_reg(seed =) leaves the caller's random stream alone", {
   s <- dea_sim(60, p = 2, q = 1, seed = 4)

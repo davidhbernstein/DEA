@@ -1,36 +1,36 @@
-## ---------------------------------------------------------------------------
-## Efficiency when prices are known: cost, revenue and profit.
-##
-## Every other estimator in this package measures distance to the frontier
-## without asking what anything is worth.  That is the right default -- prices
-## are usually unavailable and often unreliable -- but when they ARE known they
-## answer a question technical efficiency cannot: a DMU can sit exactly on the
-## frontier and still be using the wrong INPUT MIX for the prices it faces.
-##
-## The decomposition is the point:
-##
-##   cost efficiency  =  technical efficiency  x  allocative efficiency
-##
-## the first factor asking "could this DMU produce the same output with less of
-## everything", the second "could it produce it more cheaply by substituting".
-## Both are in (0, 1] and a DMU is cost efficient only if it is both.
-##
-## THE PROGRAMS REDUCE.  The textbook cost program carries the optimal input
-## vector as a free variable,
-##
-##   min w'x   s.t.  X'lambda <= x,  Y'lambda >= y_o,  (rts),  lambda >= 0
-##
-## but with w >= 0 the objective pushes x down onto X'lambda at every optimum,
-## so x can be substituted out and the program solved in lambda alone:
-##
-##   min (w'X')lambda   s.t.  Y'lambda >= y_o,  (rts)
-##
-## which is p rows and p columns smaller, and -- the part that matters for the
-## sweep -- leaves a constraint matrix that does not depend on the DMU at all.
-## Only the objective (through w_o) and the right-hand side (through y_o) move,
-## so the build-once-mutate design of the rest of the package applies unchanged.
-## The optimal input vector is recovered afterwards as x* = X'lambda*.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Efficiency when prices are known: cost, revenue and profit.
+#
+# Every other estimator in this package measures distance to the frontier
+# without asking what anything is worth.  That is the right default -- prices
+# are usually unavailable and often unreliable -- but when they ARE known they
+# answer a question technical efficiency cannot: a DMU can sit exactly on the
+# frontier and still be using the wrong INPUT MIX for the prices it faces.
+#
+# The decomposition is the point:
+#
+#   cost efficiency  =  technical efficiency  x  allocative efficiency
+#
+# the first factor asking "could this DMU produce the same output with less of
+# everything", the second "could it produce it more cheaply by substituting".
+# Both are in (0, 1] and a DMU is cost efficient only if it is both.
+#
+# THE PROGRAMS REDUCE.  The textbook cost program carries the optimal input
+# vector as a free variable,
+#
+#   min w'x   s.t.  X'lambda <= x,  Y'lambda >= y_o,  (rts),  lambda >= 0
+#
+# but with w >= 0 the objective pushes x down onto X'lambda at every optimum,
+# so x can be substituted out and the program solved in lambda alone:
+#
+#   min (w'X')lambda   s.t.  Y'lambda >= y_o,  (rts)
+#
+# which is p rows and p columns smaller, and -- the part that matters for the
+# sweep -- leaves a constraint matrix that does not depend on the DMU at all.
+# Only the objective (through w_o) and the right-hand side (through y_o) move,
+# so the build-once-mutate design of the rest of the package applies unchanged.
+# The optimal input vector is recovered afterwards as x* = X'lambda*.
+# ---------------------------------------------------------------------------
 
 dea_cost <- function(x, y, w, data = NULL,
                      rts = c("vrs", "crs", "nirs", "ndrs"),
@@ -52,35 +52,35 @@ dea_revenue <- function(x, y, r, data = NULL,
                  xref, yref, dataref, match.call())
 }
 
-## ---------------------------------------------------------------------------
-## Profit is not a ratio, and pretending otherwise is the usual mistake.
-##
-## Cost and revenue efficiency are ratios because both numerator and
-## denominator are non-negative.  Observed profit is not: it is routinely zero
-## and sometimes negative, so Pi_o / Pi* is undefined, unbounded, or negative
-## exactly where the question is most interesting.  The measure used here is
-## therefore the NERLOVIAN one -- the profit gap, normalized by the value of a
-## direction --
-##
-##   Nerlovian inefficiency  =  (Pi* - Pi_o) / (w'g_x + r'g_y)
-##
-## which is 0 for a profit-maximizing DMU, larger for a worse one, and in the
-## same units as the directional distance function.  That is not a coincidence:
-## the Chambers-Chung-Fare (1996) duality splits it exactly,
-##
-##   Nerlovian  =  beta (technical)  +  allocative
-##
-## with beta the directional distance in the same direction g, and the
-## remainder the loss from facing these prices with the wrong mix.  Both parts
-## are >= 0 and BIGGER IS WORSE, the reverse of the cost and revenue measures
-## and for the same reason dea_ddf()'s beta runs that way.
-##
-## CONSTANT AND NON-DECREASING RETURNS ARE REFUSED, and this is not a gap in
-## the implementation.  Maximum profit over a cone is unbounded the moment any
-## reference DMU turns a profit at the evaluated DMU's prices -- double it,
-## double the profit -- so Pi* is either 0 or infinite and the measure carries
-## no information. Profit maximization is a variable-returns question.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Profit is not a ratio, and pretending otherwise is the usual mistake.
+#
+# Cost and revenue efficiency are ratios because both numerator and
+# denominator are non-negative.  Observed profit is not: it is routinely zero
+# and sometimes negative, so Pi_o / Pi* is undefined, unbounded, or negative
+# exactly where the question is most interesting.  The measure used here is
+# therefore the NERLOVIAN one -- the profit gap, normalized by the value of a
+# direction --
+#
+#   Nerlovian inefficiency  =  (Pi* - Pi_o) / (w'g_x + r'g_y)
+#
+# which is 0 for a profit-maximizing DMU, larger for a worse one, and in the
+# same units as the directional distance function.  That is not a coincidence:
+# the Chambers-Chung-Fare (1996) duality splits it exactly,
+#
+#   Nerlovian  =  beta (technical)  +  allocative
+#
+# with beta the directional distance in the same direction g, and the
+# remainder the loss from facing these prices with the wrong mix.  Both parts
+# are >= 0 and BIGGER IS WORSE, the reverse of the cost and revenue measures
+# and for the same reason dea_ddf()'s beta runs that way.
+#
+# CONSTANT AND NON-DECREASING RETURNS ARE REFUSED, and this is not a gap in
+# the implementation.  Maximum profit over a cone is unbounded the moment any
+# reference DMU turns a profit at the evaluated DMU's prices -- double it,
+# double the profit -- so Pi* is either 0 or infinite and the measure carries
+# no information. Profit maximization is a variable-returns question.
+# ---------------------------------------------------------------------------
 dea_profit <- function(x, y, w, r, data = NULL,
                        direction = c("both", "in", "out", "unit", "mean", "range"),
                        rts = c("vrs", "nirs"),
@@ -89,8 +89,8 @@ dea_profit <- function(x, y, w, r, data = NULL,
                        xref = NULL, yref = NULL, dataref = NULL, ...) {
   .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea_profit", parent.frame())
   call <- match.call()
-  ## Catch the two refused technologies BEFORE the match, so that asking for
-  ## one gets the reason rather than a list of the two that remain.
+  # Catch the two refused technologies BEFORE the match, so that asking for
+  # one gets the reason rather than a list of the two that remain.
   if (!missing(rts) && length(rts) == 1L) {
     a <- tolower(as.character(rts))
     if (a %in% names(.RTS_ALIAS)) a <- .RTS_ALIAS[[a]]
@@ -114,10 +114,10 @@ dea_profit <- function(x, y, w, r, data = NULL,
   R <- .dea_prices(r, data, n, q, "r", colnames(Y))
   G <- .ddf_direction(direction, X, Y, XR, YR, n, p, q)
 
-  ## max (r'Y' - w'X')lambda subject to the returns-to-scale row alone: the
-  ## input and output constraints are what x and y were substituted out of.
+  # max (r'Y' - w'X')lambda subject to the returns-to-scale row alone: the
+  # input and output constraints are what x and y were substituted out of.
   rr <- .rts_row(rts)
-  ## Built as a function so the program can be REBUILT: see .lp_solve_retry().
+  # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(1L, nr)
     lpSolveAPI::lp.control(lp, sense = "max", epsel = .DEA_CONSTANTS$LP_EPSEL,
@@ -136,9 +136,9 @@ dea_profit <- function(x, y, w, r, data = NULL,
   L <- if (peers) matrix(0, n, nr) else NULL
   for (o in seq_len(n)) {
     aim(lp, o)
-    ## Never infeasible, for ANY reference set: the only row is the
-    ## returns-to-scale one, which some lambda always satisfies. So a status 2
-    ## here is always a solver failure.
+    # Never infeasible, for ANY reference set: the only row is the
+    # returns-to-scale one, which some lambda always satisfies. So a status 2
+    # here is always a solver failure.
     z <- .lp_solve_retry(lp, function() { l <- build(); aim(l, o); l },
                          final = c(0L, 1L))
     st[o] <- z$status
@@ -169,9 +169,9 @@ dea_profit <- function(x, y, w, r, data = NULL,
                                    peers = FALSE, scaling = scaling,
                                    xref = if (d$self) NULL else XR,
                                    yref = if (d$self) NULL else YR))$eff
-  ## Snap: the two programs reach the same frontier point for a technically
-  ## efficient DMU, and a residual of 1e-13 should read as zero allocative
-  ## loss rather than as a tiny real one.
+  # Snap: the two programs reach the same frontier point for a technically
+  # efficient DMU, and a residual of 1e-13 should read as zero allocative
+  # loss rather than as a tiny real one.
   alloc <- nerl - tech
   alloc[is.finite(alloc) & abs(alloc) < .DEA_CONSTANTS$TOL_EFF] <- 0
   nerl[is.finite(nerl) & abs(nerl) < .DEA_CONSTANTS$TOL_EFF] <- 0
@@ -196,12 +196,12 @@ dea_profit <- function(x, y, w, r, data = NULL,
   ), class = "dea_price")
 }
 
-## ---------------------------------------------------------------------------
-## The shared cost/revenue engine.  The two models are mirror images -- minimize
-## the value of the inputs holding output fixed, or maximize the value of the
-## outputs holding input fixed -- so they are one function with the sense, the
-## constrained side and the ratio's orientation flipped.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The shared cost/revenue engine.  The two models are mirror images -- minimize
+# the value of the inputs holding output fixed, or maximize the value of the
+# outputs holding input fixed -- so they are one function with the sense, the
+# constrained side and the ratio's orientation flipped.
+# ---------------------------------------------------------------------------
 .dea_price_fit <- function(model, x, y, w, r, data, rts, peers, scaling,
                            xref, yref, dataref, call) {
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
@@ -214,23 +214,23 @@ dea_profit <- function(x, y, w, r, data = NULL,
   P <- if (cost) .dea_prices(w, data, n, p, "w", colnames(X))
        else       .dea_prices(r, data, n, q, "r", colnames(Y))
 
-  ## Scaling is a genuine no-op here, not merely a harmless one: dividing a
-  ## column by s and multiplying its price by s leaves every cost and every
-  ## revenue numerically identical, so only the conditioning changes.
+  # Scaling is a genuine no-op here, not merely a harmless one: dividing a
+  # column by s and multiplying its price by s leaves every cost and every
+  # revenue numerically identical, so only the conditioning changes.
   sc  <- .dea_scale(XR, YR, scaling)
   XRs <- sc$X; YRs <- sc$Y
   Xs  <- sweep(X, 2L, sc$sx, "/"); Ys <- sweep(Y, 2L, sc$sy, "/")
   Ps  <- if (cost) sweep(P, 2L, sc$sx, "*") else sweep(P, 2L, sc$sy, "*")
 
-  ## The constrained side: outputs must be matched for a cost program, inputs
-  ## must not be exceeded for a revenue one.
-  CM  <- if (cost) YRs else XRs           ## constraint columns
-  ce  <- if (cost) Ys  else Xs            ## and the evaluated levels
+  # The constrained side: outputs must be matched for a cost program, inputs
+  # must not be exceeded for a revenue one.
+  CM  <- if (cost) YRs else XRs           # constraint columns
+  ce  <- if (cost) Ys  else Xs            # and the evaluated levels
   k   <- ncol(CM)
   rr  <- .rts_row(rts)
   nrows <- k + (!is.null(rr))
-  VS  <- if (cost) XRs else YRs           ## the side being valued
-  ## Built as a function so the program can be REBUILT: see .lp_solve_retry().
+  VS  <- if (cost) XRs else YRs           # the side being valued
+  # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(nrows, nr)
     lpSolveAPI::lp.control(lp, sense = if (cost) "min" else "max",
@@ -263,25 +263,25 @@ dea_profit <- function(x, y, w, r, data = NULL,
     opt[o] <- lpSolveAPI::get.objective(z$lp)
     lam <- lpSolveAPI::get.variables(z$lp)
     if (peers) L[o, ] <- lam
-    OPTQ[o, ] <- as.numeric(crossprod(VS, lam))   ## x* (or y*), still scaled
+    OPTQ[o, ] <- as.numeric(crossprod(VS, lam))   # x* (or y*), still scaled
   }
   if (any(!st %in% c(0L, 1L))) {
     .dea_report_unsolved(st, n, d$self, paste0("dea_", model))
   }
 
   obs <- rowSums(P * (if (cost) X else Y))
-  ## Ratios, both oriented so that 1 is best and smaller is worse.
+  # Ratios, both oriented so that 1 is best and smaller is worse.
   eff <- if (cost) opt / obs else obs / opt
   eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
 
-  ## The technical factor is the radial score on the SAME side, so that the
-  ## product decomposition is exact rather than approximate.
+  # The technical factor is the radial score on the SAME side, so that the
+  # product decomposition is exact rather than approximate.
   tech <- suppressWarnings(dea(X, Y, rts = rts,
                                orientation = if (cost) "in" else "out",
                                slack = FALSE, peers = FALSE, scaling = scaling,
                                xref = if (d$self) NULL else XR,
                                yref = if (d$self) NULL else YR))$eff
-  if (!cost) tech <- 1 / tech             ## phi >= 1 onto (0, 1]
+  if (!cost) tech <- 1 / tech             # phi >= 1 onto (0, 1]
   alloc <- eff / tech
   alloc[is.finite(alloc) & abs(alloc - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
 
@@ -306,22 +306,22 @@ dea_profit <- function(x, y, w, r, data = NULL,
   ), class = "dea_price")
 }
 
-## ---------------------------------------------------------------------------
-## Price coercion.  Deliberately NOT .dea_matrix(): a bare numeric vector means
-## something different for prices than it does for data.  Given p inputs, a
-## length-p vector is ONE price list faced by every DMU -- the common case, and
-## a competitive market is the usual assumption -- whereas .dea_matrix() would
-## read it as n observations on a single variable.  Guessing between the two
-## when n happens to equal p is not possible, so that case is refused.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Price coercion.  Deliberately NOT .dea_matrix(): a bare numeric vector means
+# something different for prices than it does for data.  Given p inputs, a
+# length-p vector is ONE price list faced by every DMU -- the common case, and
+# a competitive market is the usual assumption -- whereas .dea_matrix() would
+# read it as n observations on a single variable.  Guessing between the two
+# when n happens to equal p is not possible, so that case is refused.
+# ---------------------------------------------------------------------------
 .dea_prices <- function(arg, data, n, k, what, varnames) {
   if (is.null(arg)) {
     stop("`", what, "` is required: ", if (what == "w") "input" else "output",
          " prices cannot be defaulted.", call. = FALSE)
   }
-  ## Names on a bare vector or matrix say which price is whose, and
-  ## .align_by_name() honours them. Column names from `data` (formula or
-  ## character) name price columns, not variables, and are left alone.
+  # Names on a bare vector or matrix say which price is whose, and
+  # .align_by_name() honours them. Column names from `data` (formula or
+  # character) name price columns, not variables, and are left alone.
   by_name <- !(inherits(arg, "formula") || is.character(arg))
   if (inherits(arg, "formula") || is.character(arg)) {
     M <- .dea_matrix(arg, data, what)

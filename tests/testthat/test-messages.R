@@ -1,5 +1,5 @@
-## B10: error and warning text names the argument at fault and the fix.
-## Each test pins the new wording; the condition itself is unchanged.
+# B10: error and warning text names the argument at fault and the fix.
+# Each test pins the new wording; the condition itself is unchanged.
 
 test_that("dea_ddf() lists every direction shorthand, \"range\" included", {
   d <- dea_sim(20, 2, 1, seed = 1)
@@ -55,7 +55,7 @@ test_that("a Malmquist panel with no overlap says to check `id`", {
                fixed = TRUE)
 })
 
-## B10, R/utils.R (after #26).
+# B10, R/utils.R (after #26).
 
 test_that("no DMUs names the arguments that have no rows", {
   d <- dea_sim(20, 2, 1, seed = 1)
@@ -109,7 +109,7 @@ test_that("dea()'s infeasibility warning describes the radial program", {
   expect_match(w, "whose frontier stops at the reference DMUs", fixed = TRUE)
   expect_false(grepl("dea() has no such restriction", w, fixed = TRUE))
   expect_false(grepl("every input and every output", w, fixed = TRUE))
-  ## The slacks-based measure keeps its own wording, which is right for it.
+  # The slacks-based measure keeps its own wording, which is right for it.
   w2 <- character(0)
   withCallingHandlers(
     dea_sbm(d$x[1:2, ], ye, xref = d$x, yref = d$y),

@@ -1,15 +1,15 @@
-## dea_outlier(): Wilson's (1993) ratio-of-determinants statistic.
+# dea_outlier(): Wilson's (1993) ratio-of-determinants statistic.
 
-## Five DMUs, one input and one output, Z = [x y]:
-##   (1,1) (2,1) (1,2) (2,2) (4,1)
-## Z'Z = [[26, 13], [13, 11]], det = 117.
-## Removing one DMU at a time leaves
-##   DMU 1: [[25,12],[12,10]] -> 106     DMU 2: [[22,11],[11,10]] -> 99
-##   DMU 3: [[25,11],[11, 7]] ->  54     DMU 4: [[22, 9],[ 9, 7]] -> 73
-##   DMU 5: [[10, 9],[ 9,10]] ->  19
-## Removing two: {2,5} leaves (1,1),(1,2),(2,2): [[6,7],[7,9]] -> 5;
-## {3,5} leaves (1,1),(2,1),(2,2): [[9,7],[7,6]] -> 5; {4,5} -> 11;
-## {3,4} leaves (1,1),(2,1),(4,1): [[21,7],[7,3]] -> 14; {1,5} -> 17.
+# Five DMUs, one input and one output, Z = [x y]:
+#   (1,1) (2,1) (1,2) (2,2) (4,1)
+# Z'Z = [[26, 13], [13, 11]], det = 117.
+# Removing one DMU at a time leaves
+#   DMU 1: [[25,12],[12,10]] -> 106     DMU 2: [[22,11],[11,10]] -> 99
+#   DMU 3: [[25,11],[11, 7]] ->  54     DMU 4: [[22, 9],[ 9, 7]] -> 73
+#   DMU 5: [[10, 9],[ 9,10]] ->  19
+# Removing two: {2,5} leaves (1,1),(1,2),(2,2): [[6,7],[7,9]] -> 5;
+# {3,5} leaves (1,1),(2,1),(2,2): [[9,7],[7,6]] -> 5; {4,5} -> 11;
+# {3,4} leaves (1,1),(2,1),(4,1): [[21,7],[7,3]] -> 14; {1,5} -> 17.
 five <- function() list(x = c(1, 2, 1, 2, 4), y = c(1, 1, 2, 2, 1))
 
 test_that("the five-DMU example matches the hand-worked determinants", {
@@ -20,7 +20,7 @@ test_that("the five-DMU example matches the hand-worked determinants", {
   expect_equal(s1$dmus, c("5", "3", "4", "2", "1"))
   expect_equal(unname(o$rmin), c(19, 5) / 117, tolerance = 1e-12)
   s2 <- o$subsets[o$subsets$deleted == 2, ]
-  ## The tie at 5/117 keeps the lexicographic order of the subsets.
+  # The tie at 5/117 keeps the lexicographic order of the subsets.
   expect_equal(s2$dmus[1:5], c("2, 5", "3, 5", "4, 5", "3, 4", "1, 5"))
   expect_equal(s2$ratio[1:5], c(5, 5, 11, 14, 17) / 117, tolerance = 1e-12)
   expect_equal(o$imat, matrix(c(5L, 2L, NA, 5L), 2, 2))
@@ -29,8 +29,8 @@ test_that("the five-DMU example matches the hand-worked determinants", {
 })
 
 test_that("it agrees with Benchmarking::outlier.ap", {
-  ## Values from Benchmarking 0.33, outlier.ap(x, y, NDEL = 3, NLEN = 10), on
-  ## the data below. Benchmarking is not a dependency, so they are typed in.
+  # Values from Benchmarking 0.33, outlier.ap(x, y, NDEL = 3, NLEN = 10), on
+  # the data below. Benchmarking is not a dependency, so they are typed in.
   set.seed(42); n <- 25
   x <- matrix(runif(2 * n, 1, 10), n, 2)
   y <- matrix((x[, 1] * x[, 2])^0.4 * runif(n, .6, 1), n, 1)
@@ -55,7 +55,7 @@ test_that("removing one DMU gives 1 minus its leverage (closed form)", {
   h <- stats::hatvalues(stats::lm(rnorm(40) ~ Z - 1))
   s <- o$subsets
   expect_equal(s$ratio, unname(1 - h[unlist(s$index)]), tolerance = 1e-10)
-  ## The leverages sum to the number of columns.
+  # The leverages sum to the number of columns.
   expect_equal(sum(1 - s$ratio), 4, tolerance = 1e-10)
 })
 
@@ -68,7 +68,7 @@ test_that("the closed forms agree with the general determinant", {
     gen <- apply(cmb, 2L, function(L) det(diag(r) - H[L, L, drop = FALSE]))
     expect_equal(DEA:::.wilson_ratios(H, cmb, r), gen, tolerance = 1e-10)
   }
-  ## And the general path with r = 4 against the definition itself.
+  # And the general path with r = 4 against the definition itself.
   o <- dea_outlier(d$x, d$y, ndel = 4, nlen = 5)
   L <- o$imat[4, ]
   expect_equal(unname(o$rmin[4]),
@@ -90,7 +90,7 @@ test_that("an outlier that is DMU 1 is found (outlier.ap reports NA there)", {
   x[1, 1] <- 10; y[1, 1] <- 1
   o <- dea_outlier(x, y, ndel = 2)
   expect_identical(o$imat[1, 1], 1L)
-  ## The same DMU moved to the end is still found, as row 12.
+  # The same DMU moved to the end is still found, as row 12.
   p <- dea_outlier(x[c(2:12, 1), , drop = FALSE], y[c(2:12, 1), , drop = FALSE],
                    ndel = 1)
   expect_identical(p$imat[1, 1], 12L)
@@ -98,7 +98,7 @@ test_that("an outlier that is DMU 1 is found (outlier.ap reports NA there)", {
 })
 
 test_that("a group that removes a whole dimension gets ratio 0", {
-  ## Without DMUs 4 and 5 the rest are all (1, 1): rank 1, so det 0.
+  # Without DMUs 4 and 5 the rest are all (1, 1): rank 1, so det 0.
   o <- dea_outlier(c(1, 1, 1, 1, 3), c(1, 1, 1, 2, 1), ndel = 2)
   expect_equal(unname(o$rmin[2]), 0)
   expect_identical(o$imat[2, ], c(4L, 5L))
@@ -148,10 +148,10 @@ test_that("print and plot work and return their input", {
 })
 
 test_that("a group that leaves a rank-deficient remainder has ratio exactly 0, and the rest Inf", {
-  ## Integer data with many ties. Removing DMUs 5 and 10 leaves the other
-  ## eight spanning only four of the five columns, so R = 0 in exact
-  ## arithmetic; the determinant itself comes out near 1e-16, which used to
-  ## rank these groups by rounding noise and give log ratios near 33.
+  # Integer data with many ties. Removing DMUs 5 and 10 leaves the other
+  # eight spanning only four of the five columns, so R = 0 in exact
+  # arithmetic; the determinant itself comes out near 1e-16, which used to
+  # rank these groups by rounding noise and give log ratios near 33.
   x <- cbind(c(5, 9, 5, 5, 5, 5, 9, 5, 5, 9), c(5, 5, 9, 5, 5, 9, 9, 5, 5, 5),
              c(9, 9, 9, 1, 9, 5, 5, 9, 5, 1))
   y <- cbind(c(9, 9, 9, 1, 1, 5, 5, 9, 5, 9), c(5, 9, 9, 9, 9, 9, 5, 5, 9, 5))
@@ -162,12 +162,12 @@ test_that("a group that leaves a rank-deficient remainder has ratio exactly 0, a
   w <- dea_outlier(x, y, ndel = 3)
   expect_identical(unname(w$rmin[2:3]), c(0, 0))
   expect_gt(w$rmin[[1]], 0.13)
-  ## Size 2: only {5, 10} is degenerate, so it ties with itself at 0 and
-  ## every other group is infinitely far.
+  # Size 2: only {5, 10} is degenerate, so it ties with itself at 0 and
+  # every other group is infinitely far.
   expect_identical(w$imat[2, 1:2], c(5L, 10L))
   expect_identical(unname(w$ratio[, 2]), c(0, rep(Inf, nrow(w$ratio) - 1L)))
-  ## Size 3: several groups are degenerate; they all tie at 0, in combn()
-  ## order, so the first is {1, 5, 10} on every platform.
+  # Size 3: several groups are degenerate; they all tie at 0, in combn()
+  # order, so the first is {1, 5, 10} on every platform.
   expect_identical(w$imat[3, ], c(1L, 5L, 10L))
   z3 <- w$subsets[w$subsets$deleted == 3, ]
   expect_true(all(z3$log_ratio[z3$ratio == 0] == 0))

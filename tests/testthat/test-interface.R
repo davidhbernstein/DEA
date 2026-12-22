@@ -9,16 +9,16 @@ test_that("x and y can be given four different ways, all equivalent", {
   for (f in list(by_df, by_name, by_form)) {
     expect_equal(unname(f$eff), unname(ref$eff), tolerance = 1e-10)
   }
-  ## A single input as a bare vector.
+  # A single input as a bare vector.
   s1 <- dea_sim(40, p = 1, q = 1, seed = 1)
   expect_equal(unname(dea(s1$x[, 1], s1$y[, 1], rts = "vrs", slack = FALSE)$eff),
                unname(dea(s1$x, s1$y, rts = "vrs", slack = FALSE)$eff))
 })
 
 test_that("a formula refuses missing values rather than dropping the row", {
-  ## model.matrix()'s default na.omit once removed the row silently: an NA in
-  ## both x and y gave a fit with one DMU fewer and no warning, and an NA in x
-  ## alone failed on the row count with no mention of the NA.
+  # model.matrix()'s default na.omit once removed the row silently: an NA in
+  # both x and y gave a fit with one DMU fewer and no warning, and an NA in x
+  # alone failed on the row count with no mention of the NA.
   d <- dea_sim(20, p = 1, q = 1, seed = 1)$data
   both <- d; both$x1[3] <- NA; both$y1[3] <- NA
   expect_error(dea(~ x1, ~ y1, data = both), "missing or non-finite")
@@ -42,7 +42,7 @@ test_that("returns-to-scale names are matched loosely and aliased", {
   e <- function(r) dea(d$x, d$y, rts = r, slack = FALSE)$eff
   expect_equal(e("VRS"), e("vrs"))
   expect_equal(e("Crs"), e("crs"))
-  ## Benchmarking's spellings for the two one-sided technologies.
+  # Benchmarking's spellings for the two one-sided technologies.
   expect_equal(e("drs"), e("nirs"))
   expect_equal(e("irs"), e("ndrs"))
   expect_error(dea(d$x, d$y, rts = "quadratic"), "must be one of")
@@ -64,9 +64,9 @@ test_that("a smaller reference set can only shrink the technology", {
   full <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = FALSE)
   half <- dea(d$x, d$y, rts = "vrs", orientation = "in", slack = FALSE,
               xref = d$x[1:30, , drop = FALSE], yref = d$y[1:30, , drop = FALSE])
-  ## Fewer reference DMUs means a frontier no further out, so input-oriented
-  ## scores can only rise -- and may exceed 1, since the evaluated DMU need not
-  ## be inside the technology it is scored against.
+  # Fewer reference DMUs means a frontier no further out, so input-oriented
+  # scores can only rise -- and may exceed 1, since the evaluated DMU need not
+  # be inside the technology it is scored against.
   ok <- is.finite(half$eff)
   expect_true(all(half$eff[ok] >= full$eff[ok] - 1e-9))
   expect_true(any(half$eff[ok] > 1))
@@ -83,9 +83,9 @@ test_that("mismatched reference sets are refused", {
 })
 
 test_that("every model works when the reference set is a DIFFERENT SIZE", {
-  ## n == nref for ordinary DEA, which hides any place the code indexes the
-  ## reference columns by the count of evaluated DMUs. Scoring 12 points
-  ## against 50 is what exposes it -- and did.
+  # n == nref for ordinary DEA, which hides any place the code indexes the
+  # reference columns by the count of evaluated DMUs. Scoring 12 points
+  # against 50 is what exposes it -- and did.
   ref  <- dea_sim(50, p = 2, q = 1, seed = 31)
   ev   <- dea_sim(12, p = 2, q = 1, seed = 32)
 
@@ -106,13 +106,13 @@ test_that("every model works when the reference set is a DIFFERENT SIZE", {
     expect_equal(f$nref, 50L)
     expect_length(f$eff, 12L)
     expect_equal(dim(f$lambda), c(12L, 50L))
-    ## Peers are drawn from the reference set, never from the evaluated one.
+    # Peers are drawn from the reference set, never from the evaluated one.
     expect_setequal(colnames(f$lambda), as.character(seq_len(nrow(ref$data))))
   }
 })
 
-## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
-## "Reliability".
+# Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+# "Reliability".
 
 test_that("a string in the `data` position is an error everywhere", {
   d <- toy(n = 20, p = 1, q = 1)

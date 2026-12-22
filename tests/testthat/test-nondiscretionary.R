@@ -1,11 +1,11 @@
-## ---------------------------------------------------------------------------
-## Non-discretionary inputs and outputs.
-##
-## The LP change is small and in one place, so what is checked is that the
-## program really has the constraints it claims -- read off the solved lambda
-## rather than off the code -- plus the ordering theorem, which is the thing
-## most likely to be stated backwards.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Non-discretionary inputs and outputs.
+#
+# The LP change is small and in one place, so what is checked is that the
+# program really has the constraints it claims -- read off the solved lambda
+# rather than off the code -- plus the ordering theorem, which is the thing
+# most likely to be stated backwards.
+# ---------------------------------------------------------------------------
 
 nd_fixture <- function(n = 60, seed = 31) {
   set.seed(seed)
@@ -18,25 +18,25 @@ nd_fixture <- function(n = 60, seed = 31) {
 }
 
 test_that("the fixed row is not scaled and the free row is", {
-  ## Read the constraints off the solved program, which is the only way to
-  ## check that the theta column and the right-hand side were BOTH changed --
-  ## editing one without the other would impose sum(lambda x) <= 0.
+  # Read the constraints off the solved program, which is the only way to
+  # check that the theta column and the right-hand side were BOTH changed --
+  # editing one without the other would impose sum(lambda x) <= 0.
   f <- nd_fixture()
   r <- dea_nd(f$x, f$y, nd_x = "pupils")
   peer <- r$lambda %*% f$x
   expect_lt(max(peer[, "pupils"] - f$x[, "pupils"]), 1e-7)        # <= x_io
   expect_lt(max(peer[, "teachers"] - r$eff * f$x[, "teachers"]), 1e-7)  # <= theta x_io
-  ## and the fixed row is NOT satisfied at the tighter, scaled level for all --
-  ## if it were, the mask would be doing nothing.
+  # and the fixed row is NOT satisfied at the tighter, scaled level for all --
+  # if it were, the mask would be doing nothing.
   expect_gt(max(peer[, "pupils"] - r$eff * f$x[, "pupils"]), 1e-3)
-  ## outputs are still met
+  # outputs are still met
   expect_gt(min((r$lambda %*% f$y)[, 1] - f$y[, 1]), -1e-7)
 })
 
 test_that("fixing a variable can only lower theta, never raise it", {
-  ## The ordering theorem, and the thing most likely to be remembered
-  ## backwards: for theta < 1 the fixed row is LOOSER than the scaled one, so
-  ## the feasible set grows and the minimum falls.
+  # The ordering theorem, and the thing most likely to be remembered
+  # backwards: for theta < 1 the fixed row is LOOSER than the scaled one, so
+  # the feasible set grows and the minimum falls.
   for (sd in 1:6) {
     set.seed(sd)
     n <- 50; p <- 3; q <- 2
@@ -47,7 +47,7 @@ test_that("fixing a variable can only lower theta, never raise it", {
       b <- suppressWarnings(dea_nd(X, Y, nd_x = c(FALSE, TRUE, TRUE),
                                    rts = rts, slack = FALSE))
       expect_lt(max(b$eff - a$eff), 1e-8)
-      ## output orientation is the mirror
+      # output orientation is the mirror
       ao <- suppressWarnings(dea(X, Y, rts = rts, orientation = "out", slack = FALSE))
       bo <- suppressWarnings(dea_nd(X, Y, nd_y = c(TRUE, FALSE), rts = rts,
                                     orientation = "out", slack = FALSE))
@@ -70,18 +70,18 @@ test_that("with nothing marked it is exactly dea()", {
 })
 
 test_that("a fixed slack is kept in the constraints and dropped from the objective", {
-  ## Banker and Morey's own rule, and it applies in BOTH orientations because
-  ## the orientation decides which side stage one scales, not which slacks
-  ## count at stage two.
+  # Banker and Morey's own rule, and it applies in BOTH orientations because
+  # the orientation decides which side stage one scales, not which slacks
+  # count at stage two.
   f <- nd_fixture()
   free <- dea(f$x, f$y)
   fix <- dea_nd(f$x, f$y, nd_x = "pupils")
-  ## The program still balances: the slack exists.
+  # The program still balances: the slack exists.
   peer <- fix$lambda %*% f$x
   expect_equal(unname(peer[, "pupils"] + fix$slack_x[, "pupils"]),
                unname(f$x[, "pupils"]), tolerance = 1e-6)
-  ## Pareto-Koopmans is judged over the discretionary coordinates only, so a
-  ## DMU with residual slack on `pupils` alone is still efficient.
+  # Pareto-Koopmans is judged over the discretionary coordinates only, so a
+  # DMU with residual slack on `pupils` alone is still efficient.
   only_fixed <- fix$eff == 1 & fix$slack_x[, "pupils"] > 1e-6 &
     fix$slack_x[, "teachers"] <= 1e-8
   if (any(only_fixed)) expect_true(all(fix$efficient[only_fixed]))
@@ -107,8 +107,8 @@ test_that("the three ways of naming a variable agree, and nd_y is announced", {
   expect_equal(a$eff, b$eff); expect_equal(a$eff, c3$eff)
   expect_equal(a$nd_x, c(teachers = FALSE, pupils = TRUE))
 
-  ## Marking an output non-discretionary is right much less often than marking
-  ## an input, so it says so every time rather than once in the help.
+  # Marking an output non-discretionary is right much less often than marking
+  # an input, so it says so every time rather than once in the help.
   expect_message(dea_nd(f$x, f$y, nd_y = TRUE), "genuinely exogenous")
   expect_output(print(a), "Non-discretionary")
   expect_output(print(a), "pupils")
@@ -118,8 +118,8 @@ test_that("the three ways of naming a variable agree, and nd_y is announced", {
 test_that("it composes with an external reference set", {
   f <- nd_fixture(60)
   g <- nd_fixture(15, seed = 77)
-  ## Scoring against someone else's technology can be infeasible, as for every
-  ## other estimator here, and it is reported rather than hidden.
+  # Scoring against someone else's technology can be infeasible, as for every
+  # other estimator here, and it is reported rather than hidden.
   r <- suppressWarnings(dea_nd(g$x, g$y, nd_x = "pupils", xref = f$x, yref = f$y))
   expect_equal(r$n, 15L)
   expect_equal(r$nref, 60L)

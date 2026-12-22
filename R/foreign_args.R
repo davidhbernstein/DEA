@@ -1,10 +1,10 @@
-## Arguments that other R DEA packages (Benchmarking, rDEA, deaR) use, and what
-## this package calls them. The entry points take `...` only to catch these:
-## R's own "unused argument (RTS = ...)" does not say what to write instead.
-## Modelled on sfa's R/foreign_args.R.
+# Arguments that other R DEA packages (Benchmarking, rDEA, deaR) use, and what
+# this package calls them. The entry points take `...` only to catch these:
+# R's own "unused argument (RTS = ...)" does not say what to write instead.
+# Modelled on sfa's R/foreign_args.R.
 
-## A technology as another package spells it, as this package's `rts`; NA if
-## there is no equivalent. "drs"/"irs" are also accepted by .match_arg_ci().
+# A technology as another package spells it, as this package's `rts`; NA if
+# there is no equivalent. "drs"/"irs" are also accepted by .match_arg_ci().
 .DEA_RTS_SPELLINGS <- c(
   vrs = "vrs", variable = "vrs", bcc = "vrs", v = "vrs",
   crs = "crs", constant = "crs", ccr = "crs", c = "crs",
@@ -34,8 +34,8 @@
     return(sprintf("In DEA write rts = one of %s; see ?%s.", choices, fun))
   }
   if (r %in% allowed) return(sprintf("In DEA write rts = \"%s\".", r))
-  ## A translation that names a technology the function then refuses sends the
-  ## user from one error to another, so say here why it is not offered.
+  # A translation that names a technology the function then refuses sends the
+  # user from one error to another, so say here why it is not offered.
   if (fun == "dea_profit" && r %in% c("crs", "ndrs")) {
     return(sprintf(paste0(
       "dea_profit() does not offer rts = \"%s\": maximum profit over a cone ",
@@ -62,8 +62,8 @@
   sprintf("%s() has no orientation; remove it.", fun)
 }
 
-## Benchmarking's ORIENTATION = "graph" is the hyperbolic graph measure, not a
-## directional distance: point there, under every technology.
+# Benchmarking's ORIENTATION = "graph" is the hyperbolic graph measure, not a
+# directional distance: point there, under every technology.
 .dea_graph_advice <- function(fun) {
   if (identical(fun, "dea_hyperbolic")) {
     return("dea_hyperbolic() is the graph measure already; remove it.")
@@ -79,15 +79,15 @@
   else sprintf("%s() has no such argument; %s", fun, where)
 }
 
-## One advice string per foreign argument. `v` is the argument's value, or NULL
-## when it could not be evaluated; `fun` the entry point; `has` whether that
-## entry point has a given argument.
+# One advice string per foreign argument. `v` is the argument's value, or NULL
+# when it could not be evaluated; `fun` the entry point; `has` whether that
+# entry point has a given argument.
 .DEA_FOREIGN_ARGS <- list(
-  ## R matches argument names case-sensitively, so Benchmarking's and rDEA's
-  ## X = and Y = land in `...` rather than in x and y. Untranslated, they were
-  ## the one part of a Benchmarking-style call left as a bare "unused
-  ## arguments (X = X, Y = Y)": the AI-assistant evaluation's Gemini run wrote
-  ## exactly dea(X = X, Y = Y, RTS = "vrs", ORIENTATION = "out").
+  # R matches argument names case-sensitively, so Benchmarking's and rDEA's
+  # X = and Y = land in `...` rather than in x and y. Untranslated, they were
+  # the one part of a Benchmarking-style call left as a bare "unused
+  # arguments (X = X, Y = Y)": the AI-assistant evaluation's Gemini run wrote
+  # exactly dea(X = X, Y = Y, RTS = "vrs", ORIENTATION = "out").
   X = list(pkg = "Benchmarking or rDEA", f = function(v, fun, has)
     .dea_rename("x", fun, has, "inputs go to x =.")),
   Y = list(pkg = "Benchmarking or rDEA", f = function(v, fun, has)
@@ -126,7 +126,7 @@
     "In DEA pass the reference units themselves: xref = x[idx, ], yref = y[idx, ]."),
   dmu_eval = list(pkg = "deaR", f = function(v, fun, has)
     "In DEA pass only the units to score as x and y, and the full sample as xref =, yref =."),
-  ## Benchmarking::malmquist(X, Y, ID, TIME): the panel's unit and period.
+  # Benchmarking::malmquist(X, Y, ID, TIME): the panel's unit and period.
   ID = list(pkg = "Benchmarking", f = function(v, fun, has)
     .dea_rename("id", fun, has, "a panel's unit identifier goes to dea_malmquist(id = ) or dea_window(id = ).")),
   TIME = list(pkg = "Benchmarking", f = function(v, fun, has)
@@ -147,16 +147,16 @@
     "DEA takes the columns directly: y = ~ y1 + y2 (or column names), with data = .")
 )
 
-## Tuning arguments with no counterpart here.
+# Tuning arguments with no counterpart here.
 .DEA_FOREIGN_NOEQUIV <- list(
   Benchmarking = c("LP", "CONTROL", "LPK", "param", "FAST"),
   deaR = c("L", "U", "weight_slack_i", "weight_slack_o", "vtrans_i", "vtrans_o",
            "compute_target", "returnlp", "silent_ud", "dir_input", "dir_output")
 )
 
-## Called first thing in an entry point as
-##   .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea", parent.frame())
-## Errors if `...` holds anything, translating what it recognises.
+# Called first thing in an entry point as
+#   .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea", parent.frame())
+# Errors if `...` holds anything, translating what it recognises.
 .dea_reject_dots <- function(dots, fun, env, via = NULL) {
   if (!length(dots)) return(invisible(NULL))
   fmls <- names(formals(get(fun, envir = asNamespace("DEA"))))
@@ -177,7 +177,7 @@
     if (!is.null(hit)) {
       v <- tryCatch(eval(dots[[i]], env), error = function(e) NULL)
       a <- hit$f(v, fun, has)
-      ## A bare rename ("In DEA write xref =") carries the user's value over.
+      # A bare rename ("In DEA write xref =") carries the user's value over.
       if (endsWith(a, " =")) a <- paste0(a, " ", paste(deparse(dots[[i]], width.cutoff = 60L)[1L], collapse = ""), ".")
       advice <- c(advice, paste0("`", show(i), "` is ", hit$pkg, " syntax. ", a))
     } else if (length(noeq)) {
@@ -200,10 +200,10 @@
   stop(paste(msg, collapse = "\n"), call. = FALSE)
 }
 
-## For an entry point whose `...` is passed on to `via` (dea()): reject only the
-## arguments another package would use, under the caller's own name, and leave
-## the rest for `via`. Without this, dea_undesirable(RTS = "crs") was reported
-## as an argument dea() does not take.
+# For an entry point whose `...` is passed on to `via` (dea()): reject only the
+# arguments another package would use, under the caller's own name, and leave
+# the rest for `via`. Without this, dea_undesirable(RTS = "crs") was reported
+# as an argument dea() does not take.
 .dea_reject_foreign_dots <- function(dots, fun, env, via = "dea") {
   nms <- names(dots)
   if (!length(dots) || is.null(nms)) return(invisible(NULL))
@@ -212,8 +212,8 @@
   invisible(NULL)
 }
 
-## A value another package uses for `rts` or `orientation`, as a hint for
-## .match_arg_ci()'s error. "" when there is nothing to say.
+# A value another package uses for `rts` or `orientation`, as a hint for
+# .match_arg_ci()'s error. "" when there is nothing to say.
 .dea_value_hint <- function(arg, choices, what) {
   if (!is.character(arg) || length(arg) != 1L) return("")
   if (what == "orientation") {

@@ -1,11 +1,11 @@
-## ---------------------------------------------------------------------------
-## The Simar-Wilson (2002) test of returns to scale.
-##
-## The statistic is deterministic and is pinned against rDEA and npsf; the
-## p-value is not, so what is checked about it is its CONTRACT -- that it is a
-## valid Monte Carlo p-value, that it moves the right way, and that the
-## left-tailed convention holds in both orientations.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The Simar-Wilson (2002) test of returns to scale.
+#
+# The statistic is deterministic and is pinned against rDEA and npsf; the
+# p-value is not, so what is checked about it is its CONTRACT -- that it is a
+# valid Monte Carlo p-value, that it moves the right way, and that the
+# left-tailed convention holds in both orientations.
+# ---------------------------------------------------------------------------
 
 test_that("the observed statistic matches rDEA and npsf", {
   ref <- ref_values("rts_test_reference.csv")
@@ -22,9 +22,9 @@ test_that("the observed statistic matches rDEA and npsf", {
 })
 
 test_that("the statistic is the aggregation of dea_rts()'s own scale efficiency", {
-  ## mean_of_ratios is literally mean(scale_eff), in both orientations, and the
-  ## per-DMU column is the same vector. If these ever drift apart, one of the
-  ## two functions has changed its mind about what scale efficiency is.
+  # mean_of_ratios is literally mean(scale_eff), in both orientations, and the
+  # per-DMU column is the same vector. If these ever drift apart, one of the
+  # two functions has changed its mind about what scale efficiency is.
   d <- toy(40, 2, 1, 5, returns = 0.7)
   for (ori in c("in", "out")) {
     g <- dea_rts(d$x, d$y, orientation = ori)$table
@@ -33,16 +33,16 @@ test_that("the statistic is the aggregation of dea_rts()'s own scale efficiency"
     expect_equal(r$table$scale_eff, g$scale_eff, tolerance = 1e-10)
     expect_equal(r$statistic[["mean_of_ratios"]], mean(g$scale_eff),
                  tolerance = 1e-10)
-    ## And the statistic is on the (0, 1] scale whichever orientation it is.
+    # And the statistic is on the (0, 1] scale whichever orientation it is.
     expect_lte(r$statistic[["ratio_of_means"]], 1 + 1e-10)
     expect_lte(r$statistic[["mean_of_ratios"]], 1 + 1e-10)
   }
 })
 
 test_that("the nirs null sits between the crs null and vrs", {
-  ## crs is a restriction of nirs is a restriction of vrs, so the scores are
-  ## ordered and so are the statistics. This is an identity of the programs and
-  ## does not depend on the data.
+  # crs is a restriction of nirs is a restriction of vrs, so the scores are
+  # ordered and so are the statistics. This is an identity of the programs and
+  # does not depend on the data.
   d <- toy(40, 2, 1, 17, returns = 0.6)
   a <- suppressWarnings(dea_rts_test(method = "bootstrap", d$x, d$y, h0 = "crs",  B = 2, seed = 1, progress = FALSE))
   b <- suppressWarnings(dea_rts_test(method = "bootstrap", d$x, d$y, h0 = "nirs", B = 2, seed = 1, progress = FALSE))
@@ -56,7 +56,7 @@ test_that("the p-value is a valid Monte Carlo p-value", {
   d <- toy(30, 2, 1, 3, returns = 0.8)
   r <- suppressWarnings(dea_rts_test(method = "bootstrap", d$x, d$y, orientation = "out", B = 39,
                                      seed = 4, progress = FALSE))
-  ## (count + 1)/(B + 1): never 0, never above 1, and at least 1/(B+1).
+  # (count + 1)/(B + 1): never 0, never above 1, and at least 1/(B+1).
   expect_true(all(r$p_value >= 1 / (r$B + 1) - 1e-12))
   expect_true(all(r$p_value <= 1))
   expect_true(all(r$table$p_value >= 1 / (r$B + 1) - 1e-12))
@@ -64,7 +64,7 @@ test_that("the p-value is a valid Monte Carlo p-value", {
   expect_equal(dim(r$boot_ratio), c(30L, 39L))
   expect_equal(unname(r$reject), unname(r$p_value < r$alpha))
   expect_equal(nobs(r), 30L)
-  ## The p-value really is the lower-tail fraction of the recorded draws.
+  # The p-value really is the lower-tail fraction of the recorded draws.
   expect_equal(r$p_value[["ratio_of_means"]],
                (sum(r$boot[, 1] <= r$statistic[["ratio_of_means"]]) + 1) / (r$B + 1))
 })
@@ -81,9 +81,9 @@ test_that("the seed makes it reproducible and does not disturb the stream", {
 })
 
 test_that("a true cone is not rejected output-oriented, and a DRS design is", {
-  ## The only check here that can catch a MISUNDERSTANDING rather than a coding
-  ## error: dea_sim(returns = 1) is a cone, so H0 is exactly true, and
-  ## returns = 0.5 is as far from one as this generator goes.
+  # The only check here that can catch a MISUNDERSTANDING rather than a coding
+  # error: dea_sim(returns = 1) is a cone, so H0 is exactly true, and
+  # returns = 0.5 is as far from one as this generator goes.
   cone <- dea_sim(80, p = 2, q = 1, returns = 1.0, seed = 11)
   drs  <- dea_sim(80, p = 2, q = 1, returns = 0.5, seed = 11)
   a <- suppressWarnings(dea_rts_test(method = "bootstrap", cone$x, cone$y, orientation = "out",
@@ -92,16 +92,16 @@ test_that("a true cone is not rejected output-oriented, and a DRS design is", {
                                      B = 199, seed = 2, progress = FALSE))
   expect_gt(a$p_value[["mean_of_ratios"]], 0.05)
   expect_lt(b$p_value[["mean_of_ratios"]], 0.05)
-  ## And the statistic itself is nearer 1 under the cone than under the DRS
-  ## technology, which is the direction the whole test rests on.
+  # And the statistic itself is nearer 1 under the cone than under the DRS
+  # technology, which is the direction the whole test rests on.
   expect_gt(a$statistic[["mean_of_ratios"]], b$statistic[["mean_of_ratios"]])
 })
 
 test_that("the support gate fires where the vrs program provably cannot follow", {
-  ## Input-oriented on a cone: a third to a half of the sample has a crs
-  ## projection below the smallest observed input, so the statistic is partly a
-  ## constant and the test is invalid. The warning is the only notice a caller
-  ## gets, so it is asserted rather than assumed.
+  # Input-oriented on a cone: a third to a half of the sample has a crs
+  # projection below the smallest observed input, so the statistic is partly a
+  # constant and the test is invalid. The warning is the only notice a caller
+  # gets, so it is asserted rather than assumed.
   cone <- dea_sim(60, p = 2, q = 1, returns = 1.0, seed = 11)
   w <- character()
   r <- withCallingHandlers(
@@ -111,15 +111,15 @@ test_that("the support gate fires where the vrs program provably cannot follow",
       w <<- c(w, conditionMessage(cond)); invokeRestart("muffleWarning")
     })
   expect_true(any(grepl("provably cannot reach", w)))
-  expect_true(any(grepl("resolution", w)))         ## the small-B notice
+  expect_true(any(grepl("resolution", w)))         # the small-B notice
   expect_true(mean(!r$reachable) > 0.25)
 
-  ## The flag is exact, not a rule of thumb: reproduce it from the definition.
+  # The flag is exact, not a rule of thumb: reproduce it from the definition.
   X <- as.matrix(cone$x)
   expect_equal(r$reachable,
                !apply(sweep(X * r$eff_h0, 2L, apply(X, 2L, min), "<"), 1L, any))
 
-  ## Output-oriented on the same data, hardly anything is flagged.
+  # Output-oriented on the same data, hardly anything is flagged.
   o <- suppressWarnings(dea_rts_test(method = "bootstrap", cone$x, cone$y, orientation = "out",
                                      B = 19, seed = 1, progress = FALSE))
   expect_lt(mean(!o$reachable), 0.25)
@@ -136,8 +136,8 @@ test_that("arguments are validated and technology aliases are honoured", {
   expect_warning(dea_rts_test(method = "bootstrap", d$x, d$y, orientation = "out", B = 5,
                               seed = 1, progress = FALSE), "resolution")
 
-  ## "drs" is Benchmarking's spelling of sum(lambda) <= 1 and must select the
-  ## same technology that "nirs" does, not raise an error.
+  # "drs" is Benchmarking's spelling of sum(lambda) <= 1 and must select the
+  # same technology that "nirs" does, not raise an error.
   a <- suppressWarnings(dea_rts_test(method = "bootstrap", d$x, d$y, h0 = "nirs", B = 2, seed = 1, progress = FALSE))
   b <- suppressWarnings(dea_rts_test(method = "bootstrap", d$x, d$y, h0 = "DRS",  B = 2, seed = 1, progress = FALSE))
   expect_equal(a$statistic, b$statistic)
@@ -156,8 +156,8 @@ test_that("the simultaneous level is Sidak and the print methods run", {
 })
 
 test_that("scaling the columns leaves the test alone", {
-  ## Radial efficiency is units invariant, so the statistic must be too --
-  ## including when the caller turns the internal rescaling off.
+  # Radial efficiency is units invariant, so the statistic must be too --
+  # including when the caller turns the internal rescaling off.
   d <- toy(30, 2, 1, 12, returns = 0.75)
   a <- suppressWarnings(dea_rts_test(method = "bootstrap", d$x, d$y, orientation = "out", B = 9,
                                      seed = 3, progress = FALSE, scaling = TRUE))
@@ -170,9 +170,9 @@ test_that("scaling the columns leaves the test alone", {
   expect_equal(a$statistic, c3$statistic, tolerance = 1e-9)
 })
 
-## ---------------------------------------------------------------------------
-## method = "subsample": the m out of n test of Simar and Wilson (2011).
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# method = "subsample": the m out of n test of Simar and Wilson (2011).
+# ---------------------------------------------------------------------------
 
 test_that("subsampling leaves the observed statistic alone and is a valid test", {
   d <- toy(40, 2, 1, 21, returns = 0.8)
@@ -182,28 +182,28 @@ test_that("subsampling leaves the observed statistic alone and is a valid test",
   b <- suppressWarnings(dea_rts_test(d$x, d$y, orientation = "out", B = 39,
                                      method = "subsample", m = 15, seed = 2,
                                      progress = FALSE))
-  ## Only the null distribution changes; the statistic and the table's scores
-  ## are the same functional of the same data.
+  # Only the null distribution changes; the statistic and the table's scores
+  # are the same functional of the same data.
   expect_equal(a$statistic, b$statistic)
   expect_equal(a$table$scale_eff, b$table$scale_eff)
   expect_identical(b$method, "subsample")
   expect_identical(b$m, 15L)
 
-  ## kappa is the VRS rate whatever h0 is: the statistic is a contrast, and a
-  ## contrast converges no faster than its slower term.
+  # kappa is the VRS rate whatever h0 is: the statistic is a contrast, and a
+  # contrast converges no faster than its slower term.
   expect_equal(b$kappa, 2 / (2 + 1 + 1))
-  ## tau is n^kappa (1 - S), with no recentring.
+  # tau is n^kappa (1 - S), with no recentring.
   expect_equal(b$tau, 40^b$kappa * (1 - b$statistic))
   expect_equal(b$boot_tau, 15^b$kappa * (1 - b$boot))
 
-  ## UPPER tail of tau -- large tau is small S -- with the observed value
-  ## counted as a draw.
+  # UPPER tail of tau -- large tau is small S -- with the observed value
+  # counted as a draw.
   expect_equal(b$p_value[["mean_of_ratios"]],
                (sum(b$boot_tau[, 2] >= b$tau[["mean_of_ratios"]]) + 1) / (b$B + 1))
   expect_true(all(b$p_value >= 1 / (b$B + 1) - 1e-12 & b$p_value <= 1))
   expect_equal(unname(b$reject), unname(b$p_value < b$alpha))
 
-  ## No per-DMU tests, and they say so rather than inventing a number.
+  # No per-DMU tests, and they say so rather than inventing a number.
   expect_true(all(is.na(b$table$p_value)))
   expect_true(all(is.na(b$table$scale_efficient)))
   expect_output(print(b), "m out of n subsampling")
@@ -212,8 +212,8 @@ test_that("subsampling leaves the observed statistic alone and is a valid test",
 })
 
 test_that("subsample statistics are the statistic of the subsample itself", {
-  ## A draw must be the same functional of a smaller sample -- the subsample is
-  ## both the evaluated and the reference set. Rebuild one draw by hand.
+  # A draw must be the same functional of a smaller sample -- the subsample is
+  # both the evaluated and the reference set. Rebuild one draw by hand.
   d <- toy(30, 2, 1, 22, returns = 0.7)
   b <- suppressWarnings(dea_rts_test(d$x, d$y, orientation = "out", B = 3,
                                      method = "subsample", m = 12, seed = 5,
@@ -233,15 +233,15 @@ test_that("the subsample size is chosen by minimum volatility of the critical va
                                      seed = 3, progress = FALSE))
   expect_true(b$m %in% b$m_grid)
   expect_equal(rownames(b$critical_path), as.character(b$m_grid))
-  ## Only full-window candidates are eligible, so the chosen m is never one of
-  ## the `window` grid points at either end.
+  # Only full-window candidates are eligible, so the chosen m is never one of
+  # the `window` grid points at either end.
   k <- length(b$m_grid); w <- 3L
   expect_true(match(b$m, b$m_grid) > w && match(b$m, b$m_grid) <= k - w)
   i <- (w + 1L):(k - w)
   expect_equal(b$m, b$m_grid[i[which.min(b$volatility[i])]])
   expect_output(print(b), "minimum volatility")
 
-  ## Reproducible, including the selection step.
+  # Reproducible, including the selection step.
   b2 <- suppressWarnings(dea_rts_test(d$x, d$y, orientation = "out", B = 39,
                                       method = "subsample", B_select = 20,
                                       seed = 3, progress = FALSE))
@@ -262,9 +262,9 @@ test_that("subsampling arguments are validated", {
 })
 
 test_that("subsampling rejects a far-from-cone technology and not a cone", {
-  ## The external check: dea_sim() makes H0 exactly true at returns = 1. One
-  ## dataset each way, so this is a smoke test of direction, not of size --
-  ## horserace/rts_subsample_experiment.R measures size and power.
+  # The external check: dea_sim() makes H0 exactly true at returns = 1. One
+  # dataset each way, so this is a smoke test of direction, not of size --
+  # horserace/rts_subsample_experiment.R measures size and power.
   cone <- dea_sim(100, p = 2, q = 1, returns = 1.0, seed = 3)
   drs  <- dea_sim(100, p = 2, q = 1, returns = 0.5, seed = 3)
   f <- function(d) suppressWarnings(dea_rts_test(d$x, d$y, orientation = "out",
@@ -276,14 +276,14 @@ test_that("subsampling rejects a far-from-cone technology and not a cone", {
 })
 
 test_that("subsampling is the default, and a tiny sample says what to do", {
-  ## The default changed in 1.0.3, from the bootstrap: in more dimensions the
-  ## bootstrap's mean of ratios rejects a true null up to 25% of the time.
+  # The default changed in 1.0.3, from the bootstrap: in more dimensions the
+  # bootstrap's mean of ratios rejects a true null up to 25% of the time.
   expect_identical(eval(formals(dea_rts_test)$method)[1], "subsample")
   d <- toy(30, 2, 1, 25, returns = 0.8)
   a <- suppressWarnings(dea_rts_test(d$x, d$y, orientation = "out", B = 39,
                                      m = 12, seed = 1, progress = FALSE))
   expect_identical(a$method, "subsample")
-  ## Below n = 8 subsampling cannot choose m; the error names both ways out.
+  # Below n = 8 subsampling cannot choose m; the error names both ways out.
   e <- toy(7, 1, 1, 26)
   expect_error(suppressWarnings(dea_rts_test(e$x, e$y, orientation = "out", B = 39,
                                              progress = FALSE)),
@@ -294,10 +294,10 @@ test_that("subsampling is the default, and a tiny sample says what to do", {
 })
 
 test_that("an input-oriented bootstrap draw that folds below zero is redrawn, not clamped", {
-  ## DMU 7's restricted score is about 0.025, so smoothed draws above 2 --
-  ## which fold to theta <= 0 -- are common at this bandwidth. Clamped to
-  ## 1e-12, each put a pseudo-DMU at 1e12 times its inputs, and its crs/vrs
-  ## ratio came out 0 or Inf.
+  # DMU 7's restricted score is about 0.025, so smoothed draws above 2 --
+  # which fold to theta <= 0 -- are common at this bandwidth. Clamped to
+  # 1e-12, each put a pseudo-DMU at 1e12 times its inputs, and its crs/vrs
+  # ratio came out 0 or Inf.
   x <- c(1, 2, 3, 4, 5, 6, 40, 2.5, 3.5)
   y <- c(1, 2, 2.5, 3, 3.2, 3.3, 1, 2.2, 2.9)
   r <- suppressWarnings(dea_rts_test(x, y, orientation = "in",

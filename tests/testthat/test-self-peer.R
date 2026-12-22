@@ -1,6 +1,6 @@
-## B1: a DMU whose own column carries all but a rounding error of the weight,
-## and whose score sits a rounding error from 1, is its own vertex. The case
-## below came back phi = 1 + 1.2e-8 and was marked inefficient.
+# B1: a DMU whose own column carries all but a rounding error of the weight,
+# and whose score sits a rounding error from 1, is its own vertex. The case
+# below came back phi = 1 + 1.2e-8 and was marked inefficient.
 
 test_that("a DMU that is its own peer scores exactly 1 and is efficient", {
   d <- dea_sim(150, 3, 2, returns = 0.7, seed = 23)
@@ -13,9 +13,9 @@ test_that("a DMU that is its own peer scores exactly 1 and is efficient", {
 })
 
 test_that("the self-peer's weights are snapped with its score", {
-  ## The vertex is lambda = e_o: DMU 4 is its own only peer, DMU 17 (which
-  ## carried 2.3e-8 of its weight, above peers()' 1e-8 threshold) no longer
-  ## counts it as a referrer, and the slacks at that vertex are zero.
+  # The vertex is lambda = e_o: DMU 4 is its own only peer, DMU 17 (which
+  # carried 2.3e-8 of its weight, above peers()' 1e-8 threshold) no longer
+  # counts it as a referrer, and the slacks at that vertex are zero.
   d <- dea_sim(150, 3, 2, returns = 0.7, seed = 23)
   for (rts in c("vrs", "ndrs")) {
     f <- dea(d$x, d$y, rts = rts, orientation = "out")
@@ -33,8 +33,8 @@ test_that("the self-peer's weights are snapped with its score", {
 })
 
 test_that("near-one scores that put no weight on the DMU itself are left alone", {
-  ## Both programs agree these are a hair off 1; the self-peer rule must not
-  ## touch them, which is why TOL_EFF was not simply widened.
+  # Both programs agree these are a hair off 1; the self-peer rule must not
+  # touch them, which is why TOL_EFF was not simply widened.
   d <- dea_sim(40, 3, 2, returns = 0.7, seed = 49)
   f <- dea(d$x, d$y, rts = "vrs", orientation = "in")
   expect_lt(f$eff[21], 1 - 1e-7)

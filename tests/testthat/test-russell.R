@@ -1,9 +1,9 @@
-## The oriented Russell measure (Fare and Lovell 1978) is the oriented SBM:
-##   input:  (1/p) sum_i theta_i  with theta_i = 1 - s_i^-/x_io  = rho_I
-##   output: (1/q) sum_r phi_r    with phi_r   = 1 + s_r^+/y_ro  = 1 / rho_O
-## ?dea_sbm states this. Pinned to npsf::tenonradial (0.8.x), which agrees with
-## deaR::model_nonradial (mean_eff) to 1e-14 on these data. Neither package is
-## a dependency, so the values are typed in.
+# The oriented Russell measure (Fare and Lovell 1978) is the oriented SBM:
+#   input:  (1/p) sum_i theta_i  with theta_i = 1 - s_i^-/x_io  = rho_I
+#   output: (1/q) sum_r phi_r    with phi_r   = 1 + s_r^+/y_ro  = 1 / rho_O
+# ?dea_sbm states this. Pinned to npsf::tenonradial (0.8.x), which agrees with
+# deaR::model_nonradial (mean_eff) to 1e-14 on these data. Neither package is
+# a dependency, so the values are typed in.
 
 russell_data <- function() {
   x <- cbind(x1 = c(7.59, 6.45, 3.12, 4.29, 6.44, 2.2, 5.73, 8.89, 4.02, 6.65, 2.05, 7.53),
@@ -46,14 +46,14 @@ test_that("1 / output-oriented SBM is the output Russell measure", {
 })
 
 test_that("the Russell factors from the slacks average to the score", {
-  ## theta_i = 1 - s_i / x_io is a feasible input-Russell point whose mean is
-  ## the SBM score; it is one optimum, and the factors need not be unique.
+  # theta_i = 1 - s_i / x_io is a feasible input-Russell point whose mean is
+  # the SBM score; it is one optimum, and the factors need not be unique.
   d <- russell_data()
   s <- suppressWarnings(dea_sbm(d$x, d$y, rts = "vrs", orientation = "in"))
   theta <- 1 - as.matrix(slacks(s)[, c("sx_x1", "sx_x2")]) / d$x
   expect_equal(unname(rowMeans(theta)), unname(s$eff), tolerance = 1e-9)
   expect_true(all(theta > 0 & theta <= 1 + 1e-12))
-  ## The projected point is in the technology: lambda reproduces it.
+  # The projected point is in the technology: lambda reproduces it.
   proj <- s$lambda %*% d$x
   expect_true(all(proj <= theta * d$x + 1e-7))
 })

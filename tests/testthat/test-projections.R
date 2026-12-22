@@ -1,5 +1,5 @@
-## fitted(), slacks() and multipliers() on the less common fits, and reference
-## sets whose columns are named in another order.
+# fitted(), slacks() and multipliers() on the less common fits, and reference
+# sets whose columns are named in another order.
 
 pf_data <- function(n = 30, seed = 4) {
   set.seed(seed)
@@ -27,7 +27,7 @@ test_that("partly matching xref names are refused; unrelated names are positiona
   xr <- d$x; colnames(xr) <- c("a", "z")
   expect_error(dea(d$x, d$y, xref = xr, yref = d$y), "one to one")
   xr <- d$x; colnames(xr) <- c("p1", "p2")
-  ## Read by position, as in 1.1.0, and since 2026-12-21 with a warning.
+  # Read by position, as in 1.1.0, and since 2026-12-21 with a warning.
   expect_warning(e <- dea(d$x, d$y, xref = xr, yref = d$y)$eff,
                  "match none of the inputs", fixed = TRUE)
   expect_equal(e, dea(d$x, d$y)$eff, tolerance = 1e-9, ignore_attr = TRUE)
@@ -41,8 +41,8 @@ test_that("fitted() on a dea_nd() fit leaves fixed inputs unscaled and lands on 
   pr <- fitted(f)
   expect_true(all(pr >= -1e-9))
   expect_equal(unname(pr[, "a"]), unname(d$x[, "a"] - f$slack_x[, "a"]))
-  ## Scored against the original technology with the same mark, the
-  ## projection is efficient.
+  # Scored against the original technology with the same mark, the
+  # projection is efficient.
   g <- dea_nd(pr[, 1:2], pr[, 3:4], xref = d$x, yref = d$y, nd_x = "a")
   expect_true(all(abs(g$eff - 1) < 1e-6))
 })
@@ -54,7 +54,7 @@ test_that("fitted() on a dea_weak() fit is the point along the direction", {
   expect_identical(colnames(pr), c("a", "b", "c", "d", "bad"))
   G <- w$direction
   expect_equal(unname(pr[, "bad"]), unname(d$bad[, 1] - w$eff * G[, 5]))
-  ## Appended to the data, a projection is on the frontier.
+  # Appended to the data, a projection is on the frontier.
   o <- which.max(w$eff)
   wa <- suppressWarnings(dea_weak(rbind(d$x, pr[o, 1:2]), rbind(d$y, pr[o, 3:4]),
                                   bad = rbind(d$bad, pr[o, 5])))

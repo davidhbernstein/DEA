@@ -1,56 +1,56 @@
-## ---------------------------------------------------------------------------
-## dea_sbm() -- the slacks-based measure of Tone (2001).
-##
-## The radial score answers "by what common factor can every input be cut?".
-## That factor stops at the first binding input, so a DMU sitting on a vertical
-## face of the frontier scores 1 while still wasting an input outright.  The
-## SBM answers "what fraction of each input is being wasted?", averaged over
-## inputs, and is therefore equal to 1 only for a Pareto-Koopmans efficient
-## DMU.  It is also units invariant and monotone in every slack, which the
-## radial score plus a slack report is not.
-##
-##   rho = [1 - (1/p) sum_i s_i^- / x_io] / [1 + (1/q) sum_r s_r^+ / y_ro]
-##
-## THE FRACTIONAL PROGRAM.  The non-oriented measure is a ratio of two linear
-## forms, which is not an LP.  Tone linearizes it by the Charnes-Cooper change
-## of variable: introduce t > 0, set Lambda = t*lambda, S = t*s, and force the
-## denominator to 1 with a normalization row.  The resulting LP is exact -- not
-## an approximation -- and the original quantities come back as lambda =
-## Lambda/t, s = S/t.  t > 0 is not imposed: with t = 0 every Lambda and S is
-## driven to 0 by the balance rows and the normalization row then reads 0 = 1,
-## so the LP itself rules it out.
-##
-## The two ORIENTED measures need no such trick.  Dropping one side of the
-## ratio leaves a linear objective, so input- and output-oriented SBM are
-## ordinary LPs over the same constraint set as the radial model's stage two.
-##
-## Variable layout, non-oriented:  t (1), Lambda (n), S^- (p), S^+ (q)
-## Variable layout, oriented:      lambda (n), s^- (p), s^+ (q)
-##
-## ---------------------------------------------------------------------------
-## THE ADDITIVE PROGRAM NEEDS THE POINT TO BE INSIDE THE TECHNOLOGY.
-##
-## This never bites in ordinary use, and always bites with an external
-## reference set, so it is worth stating precisely.  The balance rows are
-## EQUALITIES with non-negative slacks,
-##     X'lambda + s^- = x_o    and    Y'lambda - s^+ = y_o,
-## which together say that some convex combination of reference DMUs weakly
-## dominates the evaluated point in every input AND every output.  For a DMU
-## scored against its own sample that is free -- it dominates itself.  For a
-## point scored against someone else's frontier it can simply be false, and
-## then the program is INFEASIBLE and the honest answer is NA.
-##
-## The radial model has no such problem: its output program maximizes phi
-## subject to Y'lambda >= phi y_o, and phi is free to fall below 1, so a point
-## outside the technology gets a meaningful score under 1 rather than nothing.
-##
-## Measured on the convergence harness's design -- 200 interior evaluation
-## points against a 200-DMU reference sample, 2 inputs and 2 outputs -- 17 of
-## the 200 came back infeasible, every one of them with ZERO dominating
-## reference DMUs and a radial phi below 1.  The infeasibility was correct in
-## every case.  dea_sbm() warns and reports NA rather than substituting a
-## number, and the warning names this cause.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_sbm() -- the slacks-based measure of Tone (2001).
+#
+# The radial score answers "by what common factor can every input be cut?".
+# That factor stops at the first binding input, so a DMU sitting on a vertical
+# face of the frontier scores 1 while still wasting an input outright.  The
+# SBM answers "what fraction of each input is being wasted?", averaged over
+# inputs, and is therefore equal to 1 only for a Pareto-Koopmans efficient
+# DMU.  It is also units invariant and monotone in every slack, which the
+# radial score plus a slack report is not.
+#
+#   rho = [1 - (1/p) sum_i s_i^- / x_io] / [1 + (1/q) sum_r s_r^+ / y_ro]
+#
+# THE FRACTIONAL PROGRAM.  The non-oriented measure is a ratio of two linear
+# forms, which is not an LP.  Tone linearizes it by the Charnes-Cooper change
+# of variable: introduce t > 0, set Lambda = t*lambda, S = t*s, and force the
+# denominator to 1 with a normalization row.  The resulting LP is exact -- not
+# an approximation -- and the original quantities come back as lambda =
+# Lambda/t, s = S/t.  t > 0 is not imposed: with t = 0 every Lambda and S is
+# driven to 0 by the balance rows and the normalization row then reads 0 = 1,
+# so the LP itself rules it out.
+#
+# The two ORIENTED measures need no such trick.  Dropping one side of the
+# ratio leaves a linear objective, so input- and output-oriented SBM are
+# ordinary LPs over the same constraint set as the radial model's stage two.
+#
+# Variable layout, non-oriented:  t (1), Lambda (n), S^- (p), S^+ (q)
+# Variable layout, oriented:      lambda (n), s^- (p), s^+ (q)
+#
+# ---------------------------------------------------------------------------
+# THE ADDITIVE PROGRAM NEEDS THE POINT TO BE INSIDE THE TECHNOLOGY.
+#
+# This never bites in ordinary use, and always bites with an external
+# reference set, so it is worth stating precisely.  The balance rows are
+# EQUALITIES with non-negative slacks,
+#     X'lambda + s^- = x_o    and    Y'lambda - s^+ = y_o,
+# which together say that some convex combination of reference DMUs weakly
+# dominates the evaluated point in every input AND every output.  For a DMU
+# scored against its own sample that is free -- it dominates itself.  For a
+# point scored against someone else's frontier it can simply be false, and
+# then the program is INFEASIBLE and the honest answer is NA.
+#
+# The radial model has no such problem: its output program maximizes phi
+# subject to Y'lambda >= phi y_o, and phi is free to fall below 1, so a point
+# outside the technology gets a meaningful score under 1 rather than nothing.
+#
+# Measured on the convergence harness's design -- 200 interior evaluation
+# points against a 200-DMU reference sample, 2 inputs and 2 outputs -- 17 of
+# the 200 came back infeasible, every one of them with ZERO dominating
+# reference DMUs and a radial phi below 1.  The infeasibility was correct in
+# every case.  dea_sbm() warns and reports NA rather than substituting a
+# number, and the warning names this cause.
+# ---------------------------------------------------------------------------
 
 dea_sbm <- function(x, y, data = NULL,
                     rts = c("vrs", "crs", "nirs", "ndrs"),
@@ -84,28 +84,28 @@ dea_sbm <- function(x, y, data = NULL,
   eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
   names(eff) <- dmu
 
-  ## Infeasibility here has one overwhelmingly likely cause, and saying so is
-  ## more use than reporting a solver code.
+  # Infeasibility here has one overwhelmingly likely cause, and saying so is
+  # more use than reporting a solver code.
   .dea_report_unsolved(res$status, n, d$self, "The slacks-based measure")
 
-  ## Non-oriented, rho = 1 if and only if every slack is zero. An ORIENTED
-  ## measure sees only its own side's slacks, and leaves the other side's at
-  ## whatever the solver returned, so a DMU can score 1 while dominated:
-  ## input-oriented, (x, y) = (2, 1) scored 1 next to (2, 2) and was marked
-  ## efficient. For an oriented fit the DMUs scoring 1 are therefore checked
-  ## against the non-oriented measure, which is 1 exactly when no slack is
-  ## left on either side.
+  # Non-oriented, rho = 1 if and only if every slack is zero. An ORIENTED
+  # measure sees only its own side's slacks, and leaves the other side's at
+  # whatever the solver returned, so a DMU can score 1 while dominated:
+  # input-oriented, (x, y) = (2, 1) scored 1 next to (2, 2) and was marked
+  # efficient. For an oriented fit the DMUs scoring 1 are therefore checked
+  # against the non-oriented measure, which is 1 exactly when no slack is
+  # left on either side.
   efficient <- eff == 1
   if (orientation != "none" && any(efficient, na.rm = TRUE)) {
-    ## Over every DMU, not only those scoring 1, so that the solver sees the
-    ## same evaluated set -- and so the same self-referenced or external
-    ## treatment of an infeasible program -- as the oriented solve did.
+    # Over every DMU, not only those scoring 1, so that the solver sees the
+    # same evaluated set -- and so the same self-referenced or external
+    # treatment of an infeasible program -- as the oriented solve did.
     chk <- .sbm_nonoriented(Xs, Ys, XRs, YRs, rts, FALSE, n, nr, p, q)$eff
     efficient <- efficient & is.finite(chk) &
       abs(chk - 1) < .DEA_CONSTANTS$TOL_EFF
   }
 
-  ## Zeroed in the solver's units, before unscaling, as in dea().
+  # Zeroed in the solver's units, before unscaling, as in dea().
   sx <- res$sx; sy <- res$sy
   sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
   sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
@@ -129,18 +129,18 @@ dea_sbm <- function(x, y, data = NULL,
   ), class = "dea")
 }
 
-## --- non-oriented: the Charnes-Cooper linearization -------------------------
+# --- non-oriented: the Charnes-Cooper linearization -------------------------
 .sbm_nonoriented <- function(X, Y, XR, YR, rts, peers, n, nr, p, q) {
   rr <- .rts_row(rts)
-  ## row 1        normalization      t + (1/q) sum S^+_r / y_ro = 1
-  ## rows 2..p+1  input balance      sum_j Lambda_j x_ij + S^-_i - t x_io = 0
-  ## rows ..+q    output balance     sum_j Lambda_j y_rj - S^+_r - t y_ro = 0
-  ## last row     returns to scale   sum_j Lambda_j - t {=,<=,>=} 0
+  # row 1        normalization      t + (1/q) sum S^+_r / y_ro = 1
+  # rows 2..p+1  input balance      sum_j Lambda_j x_ij + S^-_i - t x_io = 0
+  # rows ..+q    output balance     sum_j Lambda_j y_rj - S^+_r - t y_ro = 0
+  # last row     returns to scale   sum_j Lambda_j - t {=,<=,>=} 0
   nrows <- 1L + p + q + (!is.null(rr))
   ncols <- 1L + nr + p + q
   ri <- 1L + seq_len(p); ro <- 1L + p + seq_len(q); rr_i <- nrows
 
-  ## Built as a function so the program can be REBUILT: see .lp_solve_retry().
+  # Built as a function so the program can be REBUILT: see .lp_solve_retry().
   build <- function() {
     lp <- lpSolveAPI::make.lp(nrows, ncols)
     lpSolveAPI::lp.control(lp, sense = "min", epsel = .DEA_CONSTANTS$LP_EPSEL,
@@ -163,19 +163,19 @@ dea_sbm <- function(x, y, data = NULL,
   }
   lp <- build()
 
-  ## Point a program at DMU o. Separate from the loop so a rebuilt program is
-  ## aimed identically rather than approximately.
+  # Point a program at DMU o. Separate from the loop so a rebuilt program is
+  # aimed identically rather than approximately.
   aim <- function(lp, o) {
     xo <- pmax(X[o, ], .DEA_CONSTANTS$MIN_POS)
     yo <- pmax(Y[o, ], .DEA_CONSTANTS$MIN_POS)
-    ## The t column carries the DMU's own levels, and the objective row.
+    # The t column carries the DMU's own levels, and the objective row.
     lpSolveAPI::set.column(lp, 1L,
       c(1, 1, -xo, -yo, if (is.null(rr)) NULL else -1),
       c(0L, 1L, ri, ro, if (is.null(rr)) NULL else rr_i))
-    ## S^- appears only in the objective (-1/(p x_io)) and its own balance row.
+    # S^- appears only in the objective (-1/(p x_io)) and its own balance row.
     for (i in seq_len(p))
       lpSolveAPI::set.column(lp, 1L + nr + i, c(-1/(p * xo[i]), 1), c(0L, ri[i]))
-    ## S^+ appears in the normalization row (1/(q y_ro)) and its balance row.
+    # S^+ appears in the normalization row (1/(q y_ro)) and its balance row.
     for (r in seq_len(q))
       lpSolveAPI::set.column(lp, 1L + nr + p + r, c(1/(q * yo[r]), -1), c(1L, ro[r]))
   }
@@ -201,21 +201,21 @@ dea_sbm <- function(x, y, data = NULL,
   list(eff = eff, lambda = L, sx = sx, sy = sy, status = st)
 }
 
-## --- oriented: already linear ----------------------------------------------
-## Input:  rho_I = 1 - z,        z = max (1/p) sum s^-_i / x_io
-## Output: rho_O = 1 / (1 + z),  z = max (1/q) sum s^+_r / y_ro
-## Both over  X'lambda + s^- = x_o,  Y'lambda - s^+ = y_o,  returns to scale.
-##
-## BOTH PROGRAMS MAXIMIZE.  rho is decreasing in the slack it scores, so the
-## measure is minimized by making that slack as large as the technology allows.
-## Minimizing the output slack instead -- the natural-looking mirror of the
-## input program's "min rho_I" -- is degenerate: lambda_o = 1 sets every slack
-## to zero, so the program returns rho_O = 1 for every DMU in the sample and
-## nothing errors. The un-scored slack on the other side stays in the model as
-## a free non-negative variable, which is what makes the oriented measure
-## one-sided: rho_I sees only input waste and rho_O only forgone output.
+# --- oriented: already linear ----------------------------------------------
+# Input:  rho_I = 1 - z,        z = max (1/p) sum s^-_i / x_io
+# Output: rho_O = 1 / (1 + z),  z = max (1/q) sum s^+_r / y_ro
+# Both over  X'lambda + s^- = x_o,  Y'lambda - s^+ = y_o,  returns to scale.
+#
+# BOTH PROGRAMS MAXIMIZE.  rho is decreasing in the slack it scores, so the
+# measure is minimized by making that slack as large as the technology allows.
+# Minimizing the output slack instead -- the natural-looking mirror of the
+# input program's "min rho_I" -- is degenerate: lambda_o = 1 sets every slack
+# to zero, so the program returns rho_O = 1 for every DMU in the sample and
+# nothing errors. The un-scored slack on the other side stays in the model as
+# a free non-negative variable, which is what makes the oriented measure
+# one-sided: rho_I sees only input waste and rho_O only forgone output.
 .sbm_oriented <- function(X, Y, XR, YR, rts, orientation, peers, n, nr, p, q) {
-  S <- .lp_slack_build(XR, YR, rts)        ## same constraint set as stage two
+  S <- .lp_slack_build(XR, YR, rts)        # same constraint set as stage two
   lp <- S$lp
 
   eff <- numeric(n); st <- integer(n)
@@ -223,17 +223,17 @@ dea_sbm <- function(x, y, data = NULL,
   L  <- if (peers) matrix(0, n, nr) else NULL
   fin <- .lp_final(X, Y, XR, YR)
 
-  ## Point a program at DMU o. Separate from the loop so that a REBUILT program
-  ## is aimed identically -- see .lp_solve_retry(). This is the sweep the
-  ## rebuild was first observed to need outside the radial path: seeds 2 and 3
-  ## at n = 900 and n = 1600 each produce one DMU with lpSolve status 5.
+  # Point a program at DMU o. Separate from the loop so that a REBUILT program
+  # is aimed identically -- see .lp_solve_retry(). This is the sweep the
+  # rebuild was first observed to need outside the radial path: seeds 2 and 3
+  # at n = 900 and n = 1600 each produce one DMU with lpSolve status 5.
   aim <- function(lp, o) {
     xo <- pmax(X[o, ], .DEA_CONSTANTS$MIN_POS)
     yo <- pmax(Y[o, ], .DEA_CONSTANTS$MIN_POS)
-    ## nr, not n: the objective spans the REFERENCE columns plus the slacks.
-    ## The two are equal for ordinary DEA, which is why this indexing error
-    ## survived every self-referenced test and only surfaced the first time a
-    ## point was scored against a differently sized reference set.
+    # nr, not n: the objective spans the REFERENCE columns plus the slacks.
+    # The two are equal for ordinary DEA, which is why this indexing error
+    # survived every self-referenced test and only surfaced the first time a
+    # point was scored against a differently sized reference set.
     obj <- numeric(nr + p + q)
     if (orientation == "in") obj[nr + seq_len(p)]     <- 1/(p * xo)
     else                     obj[nr + p + seq_len(q)] <- 1/(q * yo)

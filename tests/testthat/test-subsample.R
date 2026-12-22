@@ -1,10 +1,10 @@
-## ---------------------------------------------------------------------------
-## Subsampling intervals, the m out of n bootstrap.
-##
-## No reference implementation on CRAN, so the checks are the construction's own
-## identities -- what the statistic is, which exponent it uses, that the draw is
-## without replacement -- plus the two places the m-selection rule can go wrong.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Subsampling intervals, the m out of n bootstrap.
+#
+# No reference implementation on CRAN, so the checks are the construction's own
+# identities -- what the statistic is, which exponent it uses, that the draw is
+# without replacement -- plus the two places the m-selection rule can go wrong.
+# ---------------------------------------------------------------------------
 
 sub_fixture <- function(n = 80, seed = 5, rts = "vrs", ori = "out") {
   s <- dea_sim(n, p = 2, q = 1, returns = 0.9, seed = seed)
@@ -15,13 +15,13 @@ test_that("the interval inverts the scaled statistic with the right exponent", {
   f <- sub_fixture()
   r <- suppressWarnings(dea_subsample(f$fit, m = 20, B = 60, seed = 1,
                                       progress = FALSE))
-  ## kappa is the estimator's rate, which dea_rate() already knows.
+  # kappa is the estimator's rate, which dea_rate() already knows.
   expect_equal(r$kappa, -dea_rate(2, 1, "vrs", what = "estimator"))
   expect_equal(r$kappa, 2 / (2 + 1 + 1))
-  ## Rebuild the endpoints from the recorded draws: the interval must be
-  ## eff - n^-kappa * quantile(T*), not a quantile of the scores themselves.
-  ## Scoring against a subsample can be infeasible, so some draws are NA and
-  ## the quantiles are over the valid ones -- which is why n_valid is reported.
+  # Rebuild the endpoints from the recorded draws: the interval must be
+  # eff - n^-kappa * quantile(T*), not a quantile of the scores themselves.
+  # Scoring against a subsample can be infeasible, so some draws are NA and
+  # the quantiles are over the valid ones -- which is why n_valid is reported.
   Tst <- 20^r$kappa * (r$boot - r$table$eff)
   qf <- function(pr) apply(Tst, 1L, stats::quantile, probs = pr, na.rm = TRUE,
                            names = FALSE)
@@ -37,10 +37,10 @@ test_that("the interval inverts the scaled statistic with the right exponent", {
 })
 
 test_that("the subsample is drawn without replacement and used as the reference", {
-  ## Without replacement is the whole point -- with replacement is the n out of
-  ## n bootstrap this exists to replace. A subsample of size m spans a smaller
-  ## technology, so output-oriented every replicated score is no larger than the
-  ## full-sample one, and input-oriented no smaller.
+  # Without replacement is the whole point -- with replacement is the n out of
+  # n bootstrap this exists to replace. A subsample of size m spans a smaller
+  # technology, so output-oriented every replicated score is no larger than the
+  # full-sample one, and input-oriented no smaller.
   f <- sub_fixture(60, ori = "out")
   r <- suppressWarnings(dea_subsample(f$fit, m = 15, B = 40, seed = 2,
                                       progress = FALSE))
@@ -49,16 +49,16 @@ test_that("the subsample is drawn without replacement and used as the reference"
   ri <- suppressWarnings(dea_subsample(fi$fit, m = 15, B = 40, seed = 2,
                                        progress = FALSE))
   expect_gt(min(ri$boot - ri$table$eff, na.rm = TRUE), -1e-8)
-  ## A draw WITH replacement would put duplicate reference rows in and could not
-  ## produce a hull smaller than m distinct points; the inequality above is what
-  ## distinguishes them in aggregate, and the dimensions pin the rest.
+  # A draw WITH replacement would put duplicate reference rows in and could not
+  # produce a hull smaller than m distinct points; the inequality above is what
+  # distinguishes them in aggregate, and the dimensions pin the rest.
   expect_equal(dim(r$boot), c(60L, 40L))
 })
 
 test_that("the volatility rule ignores grid points without a full window", {
-  ## A clipped window averages over fewer neighbours, so its standard deviation
-  ## is smaller for no reason to do with stability. Before this was fixed the
-  ## rule picked the first grid point.
+  # A clipped window averages over fewer neighbours, so its standard deviation
+  # is smaller for no reason to do with stability. Before this was fixed the
+  # rule picked the first grid point.
   f <- sub_fixture(100)
   r <- suppressWarnings(dea_subsample(f$fit, B = 60, B_select = 40,
                                       window = 3L, seed = 3, progress = FALSE))
@@ -66,7 +66,7 @@ test_that("the volatility rule ignores grid points without a full window", {
   expect_true(r$m %in% r$eligible)
   expect_false(r$m %in% r$m_grid[1:3])
   expect_false(r$m %in% utils::tail(r$m_grid, 3))
-  ## and the chosen m is the least volatile among those eligible
+  # and the chosen m is the least volatile among those eligible
   idx <- match(r$eligible, r$m_grid)
   expect_equal(r$m, r$m_grid[idx[which.min(r$volatility[idx])]])
   expect_equal(r$window_used, 3L)
@@ -74,8 +74,8 @@ test_that("the volatility rule ignores grid points without a full window", {
 
 test_that("a grid too short for the window narrows it and says so", {
   f <- sub_fixture(60)
-  ## Two warnings fire here -- the narrowed window and the small-B shortfall --
-  ## so they are collected rather than matched one at a time.
+  # Two warnings fire here -- the narrowed window and the small-B shortfall --
+  # so they are collected rather than matched one at a time.
   w <- character()
   r <- withCallingHandlers(
     dea_subsample(f$fit, m_grid = c(8, 12, 16, 20), window = 3L,
@@ -89,8 +89,8 @@ test_that("a grid too short for the window narrows it and says so", {
 })
 
 test_that("it accepts free disposal, which dea_boot refuses", {
-  ## dea_boot() stops on fdh and points at the subsampling scheme of Jeong and
-  ## Simar; this is that scheme, and the rate it uses is the fdh one.
+  # dea_boot() stops on fdh and points at the subsampling scheme of Jeong and
+  # Simar; this is that scheme, and the rate it uses is the fdh one.
   s <- dea_sim(60, p = 2, q = 1, returns = 0.9, seed = 11)
   ff <- dea(s$x, s$y, rts = "fdh", orientation = "out", slack = FALSE)
   expect_error(dea_boot(ff, B = 10), "Jeong and Simar")
@@ -98,9 +98,9 @@ test_that("it accepts free disposal, which dea_boot refuses", {
                                       progress = FALSE))
   expect_equal(r$kappa, -dea_rate(2, 1, "fdh", what = "estimator"))
   expect_equal(r$kappa, 1 / 3)
-  ## Not every interval need exist -- a point outside the subsample's hull has
-  ## no score, and under free disposal that is commoner still, since a peer has
-  ## to dominate rather than merely be combined with others.
+  # Not every interval need exist -- a point outside the subsample's hull has
+  # no score, and under free disposal that is commoner still, since a peer has
+  # to dominate rather than merely be combined with others.
   expect_true(any(is.finite(r$table$ci_lower)))
   expect_true(all(r$table$n_valid <= 200L))
 })
@@ -118,9 +118,9 @@ test_that("a supplied m skips the selection entirely", {
 
 test_that("the seed reproduces and leaves the stream alone", {
   f <- sub_fixture(50)
-  ## Compared on the replicated SCORES, not the endpoints: at a small B many
-  ## endpoints are NA for want of usable draws, and two all-NA columns compare
-  ## equal whatever the seed was.
+  # Compared on the replicated SCORES, not the endpoints: at a small B many
+  # endpoints are NA for want of usable draws, and two all-NA columns compare
+  # equal whatever the seed was.
   a <- suppressWarnings(dea_subsample(f$fit, m = 12, B = 30, seed = 7, progress = FALSE))
   b <- suppressWarnings(dea_subsample(f$fit, m = 12, B = 30, seed = 7, progress = FALSE))
   expect_equal(a$boot, b$boot)
@@ -163,8 +163,8 @@ test_that("the methods run", {
                           "ci_upper", "n_valid"))
 })
 
-## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
-## "Reliability".
+# Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+# "Reliability".
 
 test_that("dea_subsample() on an FDH fit subsamples FDH", {
   s <- dea_sim(60, p = 2, q = 1, returns = 0.9, seed = 11)

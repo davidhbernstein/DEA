@@ -1,11 +1,11 @@
-## Cross-package pins for the estimators the original reference set left out
-## (#8, B6): cross-efficiency, non-discretionary variables and undesirable
-## outputs against deaR 1.5.4, and the cone-ratio model against
-## Benchmarking 0.33. tools/make_reference_values.R records what each package
-## means by its output and refuses to write a file where the two disagree or
-## where the design cannot tell a right implementation from a wrong one.
-## Categorical variables, window analysis and the partial frontiers have no
-## installable counterpart; the script says so.
+# Cross-package pins for the estimators the original reference set left out
+# (#8, B6): cross-efficiency, non-discretionary variables and undesirable
+# outputs against deaR 1.5.4, and the cone-ratio model against
+# Benchmarking 0.33. tools/make_reference_values.R records what each package
+# means by its output and refuses to write a file where the two disagree or
+# where the design cannot tell a right implementation from a wrong one.
+# Categorical variables, window analysis and the partial frontiers have no
+# installable counterpart; the script says so.
 
 test_that("cross-efficiency matches deaR's Doyle-Green M3 program", {
   d <- toy(30, 2, 2, 11)
@@ -18,8 +18,8 @@ test_that("cross-efficiency matches deaR's Doyle-Green M3 program", {
     expect_equal(unname(f$cross_matrix), want, tolerance = 1e-7, info = sec)
     expect_equal(unname(f$eff), colMeans(want), tolerance = 1e-7, info = sec)
   }
-  ## The two secondary goals give different answers here, so the pins are not
-  ## one answer recorded twice.
+  # The two secondary goals give different answers here, so the pins are not
+  # one answer recorded twice.
   b <- ref$appraisal[ref$secondary == "benevolent"]
   a <- ref$appraisal[ref$secondary == "aggressive"]
   expect_gt(max(abs(b - a)), 0.1)

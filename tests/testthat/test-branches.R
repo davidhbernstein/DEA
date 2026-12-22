@@ -1,13 +1,13 @@
-## Issue 8, B9: tests for the branches that covr found no test reaching. Each
-## block names the file whose branch it covers. Purely defensive errors (LP
-## fallback ladders, switch() defaults, guards a public call cannot reach) are
-## left uncovered on purpose; the PR lists them.
+# Issue 8, B9: tests for the branches that covr found no test reaching. Each
+# block names the file whose branch it covers. Purely defensive errors (LP
+# fallback ladders, switch() defaults, guards a public call cannot reach) are
+# left uncovered on purpose; the PR lists them.
 
 s <- dea_sim(30, 2, 1, seed = 1)
 X <- s$x; Y <- s$y
 
 test_that("utils.R: malformed x and y are refused with the reason", {
-  ## A zero-column matrix used to stop with R's own message about dimnames.
+  # A zero-column matrix used to stop with R's own message about dimnames.
   expect_error(dea(X, Y[, 0, drop = FALSE]), "`y` has no columns", fixed = TRUE)
   expect_error(dea(X[, 0, drop = FALSE], Y), "`x` has no columns", fixed = TRUE)
   expect_error(dea(as.data.frame(X)[, character(0)], Y), "`x` has no columns",
@@ -58,7 +58,7 @@ test_that("methods.R: fitted() projects ddf, sbm, additive and output-oriented f
     expect_equal(p[, 1:2], X - f$slack_x, ignore_attr = TRUE)
     expect_equal(p[, 3], Y[, 1] + f$slack_y[, 1], ignore_attr = TRUE)
   }
-  ## Output orientation scales only the discretionary output.
+  # Output orientation scales only the discretionary output.
   y2 <- cbind(Y, z = Y[, 1] * 2)
   nd <- suppressMessages(dea_nd(X, y2, nd_y = c(FALSE, TRUE), orientation = "out"))
   p <- fitted(nd)
@@ -81,7 +81,7 @@ test_that("methods.R: peers(), multipliers() and price/cross natural values", {
 })
 
 test_that("methods.R: print() and summary() report what a fit has", {
-  ## DMU 2 scores 1 radially but has an input slack.
+  # DMU 2 scores 1 radially but has an input slack.
   w <- suppressWarnings(dea(rbind(c(1, 1), c(2, 1), c(1, 2)), matrix(1, 3, 1), rts = "crs"))
   expect_true(any(grepl("score 1 radially, but", capture.output(print(w)))))
   out <- capture.output(print(dea(X, Y, rts = "vrs", orientation = "out")))
@@ -94,9 +94,9 @@ test_that("methods.R: print() and summary() report what a fit has", {
                         capture.output(print(dea_cross(X, Y, self = FALSE))))))
   pr <- dea_profit(X, Y, w = c(1, 1), r = 3)
   expect_true(any(grepl("observed", capture.output(summary(pr)))))
-  ## A ddf summary draws its density down to 0, not 1.
+  # A ddf summary draws its density down to 0, not 1.
   expect_true(length(capture.output(summary(dea_ddf(X, Y)))) > 5)
-  ## With fewer than two finite scores there is no density to draw.
+  # With fewer than two finite scores there is no density to draw.
   expect_identical(.dea_density(c(1, NA), 1)$bw, NA_real_)
 })
 
@@ -112,7 +112,7 @@ test_that("ddf.R and weakdisp.R: a malformed direction is refused", {
                "`direction` must be \"goods_bads\"", fixed = TRUE)
   expect_error(dea_weak(X, Y, bad = b, direction = c(1, 1, Inf, 1)),
                "`direction` contains non-finite values", fixed = TRUE)
-  ## A matrix direction is the same model as the same vector in every row.
+  # A matrix direction is the same model as the same vector in every row.
   g <- c(0, 0, 1, 1)
   expect_equal(dea_weak(X, Y, bad = b, direction = matrix(g, 30, 4, byrow = TRUE))$eff,
                dea_weak(X, Y, bad = b, direction = g)$eff)
@@ -147,7 +147,7 @@ test_that("undesirable.R: one translation constant per bad output", {
   B <- cbind(b1 = Y[, 1] * 0.3, b2 = Y[, 1] * 0.2 + 0.1)
   f <- dea_undesirable(X, Y, bad = B, method = "translate", rts = "vrs", trans = c(5, 6))
   expect_equal(unname(f$bad_trans), c(5, 6))
-  ## Under vrs the score does not depend on the constants (Seiford and Zhu).
+  # Under vrs the score does not depend on the constants (Seiford and Zhu).
   g <- dea_undesirable(X, Y, bad = B, method = "translate", rts = "vrs", trans = 9)
   expect_equal(f$eff, g$eff, tolerance = 1e-9)
 })
@@ -184,7 +184,7 @@ test_that("panel.R and malmquist.R: unbalanced panels and pairs with no overlap"
   }), "No period pair had a DMU observed")
   expect_identical(length(w), 2L)
   expect_match(w[1], "No DMU is observed in both 1 and 2", fixed = TRUE)
-  ## One pair with no overlap is skipped with a warning; the other is kept.
+  # One pair with no overlap is skipped with a warning; the other is kept.
   pg <- dea_panel(X, Y, id = c(1:10, 1:10, 11:20), period = rep(1:3, each = 10))
   m <- expect_warning(dea_malmquist(pg), "No DMU is observed in both 2 and 3")
   expect_true(all(m$table$period_from == 1))
@@ -235,7 +235,7 @@ test_that("sim.R: frontier_par is checked for the CES frontier", {
                "rho, a single finite number", fixed = TRUE)
 })
 
-## ---- methods.R: price and cross methods ---------------------------------
+# ---- methods.R: price and cross methods ---------------------------------
 
 test_that("print.dea_price reports an external reference and unsolved DMUs", {
   s <- dea_sim(30, 2, 1, seed = 1)
@@ -270,7 +270,7 @@ test_that("multipliers(<dea_cross>) carries u0 under VRS", {
                    c("v_x1", "v_x2", "u_y1", "u0"))
 })
 
-## ---- subsample.R / rtstest.R: grid shorter than the window -------------
+# ---- subsample.R / rtstest.R: grid shorter than the window -------------
 
 test_that("a grid shorter than the volatility window narrows the window, with a warning", {
   warnings_of <- function(expr) {

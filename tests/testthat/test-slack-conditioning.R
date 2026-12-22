@@ -1,7 +1,7 @@
-## B2: `efficient` must not depend on the order of the rows, nor on whether
-## dominated DMUs are in the data. Every case below flipped at least one flag
-## in 1.1.0 (the B2 sweep: dea_sim, rows reordered with set.seed(1000 + seed),
-## dominated DMUs deleted and the rest reordered with set.seed(2000 + seed)).
+# B2: `efficient` must not depend on the order of the rows, nor on whether
+# dominated DMUs are in the data. Every case below flipped at least one flag
+# in 1.1.0 (the B2 sweep: dea_sim, rows reordered with set.seed(1000 + seed),
+# dominated DMUs deleted and the rest reordered with set.seed(2000 + seed)).
 
 slack_dominated <- function(X, Y) {
   n <- nrow(X)
@@ -49,10 +49,10 @@ test_that("efficient is unchanged by deleting dominated DMUs", {
 })
 
 test_that("a vertex keeps no slack that its peers cannot produce", {
-  ## 1.1.0 gave DMU 165 a slack of 8.9e-6 (in column-mean units) on its
-  ## first input, from a lambda that put 3.6e-5 on DMUs 146 and 194. Those
-  ## two, renormalised, use 1e-4 MORE of the third input than DMU 165 does,
-  ## so no point of the technology has that slack.
+  # 1.1.0 gave DMU 165 a slack of 8.9e-6 (in column-mean units) on its
+  # first input, from a lambda that put 3.6e-5 on DMUs 146 and 194. Those
+  # two, renormalised, use 1e-4 MORE of the third input than DMU 165 does,
+  # so no point of the technology has that slack.
   d <- dea_sim(200, 3, 2, seed = 3)
   f <- dea(d$x, d$y, rts = "ndrs", orientation = "out")
   expect_equal(unname(f$eff[165]), 1)
@@ -63,9 +63,9 @@ test_that("a vertex keeps no slack that its peers cannot produce", {
 })
 
 test_that("a vertex with a real slack keeps it", {
-  ## DMU 3 is its own vertex under vrs (the only DMU with y = 3), and DMU 4
-  ## makes the same output with less of the second input, so the slack
-  ## program without DMU 3 is feasible and gives that slack.
+  # DMU 3 is its own vertex under vrs (the only DMU with y = 3), and DMU 4
+  # makes the same output with less of the second input, so the slack
+  # program without DMU 3 is feasible and gives that slack.
   x <- cbind(c(1, 2, 3, 3, 5), c(4, 3, 2, 1.5, 1))
   y <- cbind(c(1, 2, 3, 3, 3.5))
   f <- suppressWarnings(dea(x, y, rts = "vrs", orientation = "in"))
@@ -75,10 +75,10 @@ test_that("a vertex with a real slack keeps it", {
 })
 
 test_that("the first DMU of a sweep is scored as accurately as the rest", {
-  ## 1.1.0 scored the DMU in row 1 at phi = 1 + 1.74e-6 here, from a first
-  ## solve that missed sum(lambda) = 1 by 9e-6 while reporting status 0; the
-  ## slack stage was then infeasible and the fit warned (n = 200) or stopped
-  ## with "missing value where TRUE/FALSE needed" (n = 300).
+  # 1.1.0 scored the DMU in row 1 at phi = 1 + 1.74e-6 here, from a first
+  # solve that missed sum(lambda) = 1 by 9e-6 while reporting status 0; the
+  # slack stage was then infeasible and the fit warned (n = 200) or stopped
+  # with "missing value where TRUE/FALSE needed" (n = 300).
   for (n in c(200, 300)) {
     d <- dea_sim(n, 5, 3, seed = 7)
     set.seed(1007); perm <- sample(n)

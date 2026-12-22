@@ -1,12 +1,12 @@
-## ---------------------------------------------------------------------------
-## Methods and extractors for class "dea".
-##
-## dea(), dea_sbm() and dea_ddf() all return the same class, exactly as the
-## models they implement are all distances to the same estimated technology.
-## The `model` field is what the methods below dispatch on internally, so a
-## script that fits one and prints, plots or extracts from it does not need to
-## change when it fits another.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Methods and extractors for class "dea".
+#
+# dea(), dea_sbm() and dea_ddf() all return the same class, exactly as the
+# models they implement are all distances to the same estimated technology.
+# The `model` field is what the methods below dispatch on internally, so a
+# script that fits one and prints, plots or extracts from it does not need to
+# change when it fits another.
+# ---------------------------------------------------------------------------
 
 print.dea <- function(x, ...) {
   cat("--- Data envelopment analysis ---\n")
@@ -14,9 +14,9 @@ print.dea <- function(x, ...) {
   cat("technology:  ", toupper(x$rts), ", ", .dea_orient_label(x), "\n", sep = "")
   cat("DMUs: ", x$n, "   inputs: ", x$p, "   outputs: ", x$q,
       "   (", format(round(x$total_time, 3)), " sec)\n", sep = "")
-  ## Only worth a line when the two sets differ -- but then it is essential,
-  ## because the scores are no longer bounded by 1 and a reader who has not
-  ## noticed the external reference set will think something is broken.
+  # Only worth a line when the two sets differ -- but then it is essential,
+  # because the scores are no longer bounded by 1 and a reader who has not
+  # noticed the external reference set will think something is broken.
   if (!isTRUE(x$self_ref)) {
     cat("scored against an EXTERNAL reference set of ", x$nref, " DMUs; ",
         "scores are not bounded by 1\n", sep = "")
@@ -115,18 +115,18 @@ summary.dea <- function(object, ...) {
 
 nobs.dea <- function(object, ...) object$n
 
-## ---------------------------------------------------------------------------
-## efficiency() -- the scores, optionally on one common scale.
-##
-## Four models report on four scales: theta in (0,1], phi in [1,Inf), rho in
-## (0,1] and beta in [0,Inf).  type = "score" maps all of them onto (0,1] with
-## 1 meaning efficient, which is what a table comparing models needs.
-##
-## It REFUSES to do so for a directional model whose direction is not purely
-## input or purely output.  beta is an additive measure -- units of g -- and
-## there is no ratio it corresponds to; inventing one such as (1-beta)/(1+beta)
-## would produce a number that looks comparable and is not.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# efficiency() -- the scores, optionally on one common scale.
+#
+# Four models report on four scales: theta in (0,1], phi in [1,Inf), rho in
+# (0,1] and beta in [0,Inf).  type = "score" maps all of them onto (0,1] with
+# 1 meaning efficient, which is what a table comparing models needs.
+#
+# It REFUSES to do so for a directional model whose direction is not purely
+# input or purely output.  beta is an additive measure -- units of g -- and
+# there is no ratio it corresponds to; inventing one such as (1-beta)/(1+beta)
+# would produce a number that looks comparable and is not.
+# ---------------------------------------------------------------------------
 efficiency <- function(object, ...) UseMethod("efficiency")
 
 efficiency.dea <- function(object, type = c("natural", "score"), ...) {
@@ -165,31 +165,31 @@ efficiency.dea <- function(object, type = c("natural", "score"), ...) {
     object$eff)
 }
 
-## Peers and their weights, as a tidy long table: one row per (DMU, peer) pair
-## with a non-negligible lambda.
+# Peers and their weights, as a tidy long table: one row per (DMU, peer) pair
+# with a non-negligible lambda.
 peers <- function(object, ...) UseMethod("peers")
 
-## The default is .DEA_CONSTANTS$TOL_LAMBDA written out: a promise referring
-## to an internal object cannot be documented without a codoc mismatch, and a
-## user reading args(peers.dea) should see the number.
+# The default is .DEA_CONSTANTS$TOL_LAMBDA written out: a promise referring
+# to an internal object cannot be documented without a codoc mismatch, and a
+# user reading args(peers.dea) should see the number.
 peers.dea <- function(object, threshold = 1e-8, count = FALSE, ...) {
   if (isTRUE(count)) return(.dea_peer_counts(object, threshold))
   .dea_peer_table(object$lambda, object$dmu, object$ref, threshold, "dea()")
 }
 
-## Facet participation: for each reference DMU, how many OTHER evaluated DMUs
-## carry weight on it. Chapter 3 section 5 and chapter 21 section 5 recommend
-## tabulating it, because it says which units are actually doing the
-## enveloping.
-##
-## THE DIAGONAL IS EXCLUDED on a self-referenced, non-super fit, for the reason
-## .dea_self_referencing() gives: an efficient DMU is its own projection, so
-## counting itself would add one to every efficient unit and say nothing.
-## summary() once printed exactly that inflated count beside the isolated-DMU
-## flag, which excluded it -- the two halves of one printout disagreed by one.
-## With an external reference set the reference DMUs are not evaluated, and
-## under super-efficiency each DMU is already out of its own set, so there is
-## no diagonal to drop.
+# Facet participation: for each reference DMU, how many OTHER evaluated DMUs
+# carry weight on it. Chapter 3 section 5 and chapter 21 section 5 recommend
+# tabulating it, because it says which units are actually doing the
+# enveloping.
+#
+# THE DIAGONAL IS EXCLUDED on a self-referenced, non-super fit, for the reason
+# .dea_self_referencing() gives: an efficient DMU is its own projection, so
+# counting itself would add one to every efficient unit and say nothing.
+# summary() once printed exactly that inflated count beside the isolated-DMU
+# flag, which excluded it -- the two halves of one printout disagreed by one.
+# With an external reference set the reference DMUs are not evaluated, and
+# under super-efficiency each DMU is already out of its own set, so there is
+# no diagonal to drop.
 .dea_peer_counts <- function(object, threshold = 1e-8) {
   L <- object$lambda
   if (is.null(L)) {
@@ -228,9 +228,9 @@ slacks.dea <- function(object, ...) {
   out
 }
 
-## The frontier projection: where each DMU would sit if it were efficient.
-## Radial contraction/expansion first, then the remaining slack, so the result
-## is a Pareto-Koopmans point whenever slacks were computed.
+# The frontier projection: where each DMU would sit if it were efficient.
+# Radial contraction/expansion first, then the remaining slack, so the result
+# is a Pareto-Koopmans point whenever slacks were computed.
 fitted.dea <- function(object, ...) {
   X <- object$x; Y <- object$y
   if (identical(object$model, "weak")) return(.dea_fitted_weak(object))
@@ -240,16 +240,16 @@ fitted.dea <- function(object, ...) {
   } else if (identical(object$model, "additive")) {
     px <- X - object$slack_x; py <- Y + object$slack_y
   } else if (identical(object$model, "hyperbolic")) {
-    ## Inputs contracted and outputs expanded by the same factor, then the
-    ## slack left at that point.
-    ## A DMU with delta = 0 produces nothing, and its outputs stay at 0.
+    # Inputs contracted and outputs expanded by the same factor, then the
+    # slack left at that point.
+    # A DMU with delta = 0 produces nothing, and its outputs stay at 0.
     k <- object$eff
     px <- X * k; py <- Y / ifelse(k > 0, k, 1)
     if (!is.null(object$slack_x)) { px <- px - object$slack_x; py <- py + object$slack_y }
   } else if (identical(object$model, "radial")) {
-    ## Only the discretionary side is scaled. A dea_nd() fit holds its fixed
-    ## variables at their observed levels -- their slack is measured from
-    ## there -- and contracting them as well drove projected inputs negative.
+    # Only the discretionary side is scaled. A dea_nd() fit holds its fixed
+    # variables at their observed levels -- their slack is measured from
+    # there -- and contracting them as well drove projected inputs negative.
     kx <- if (is.null(object$nd_x)) rep(TRUE, ncol(X)) else !object$nd_x
     ky <- if (is.null(object$nd_y)) rep(TRUE, ncol(Y)) else !object$nd_y
     px <- X; py <- Y
@@ -264,8 +264,8 @@ fitted.dea <- function(object, ...) {
   }
   out <- cbind(px, py)
   colnames(out) <- c(colnames(X), colnames(Y))
-  ## Seiford-Zhu: the fit's outputs include trans - bad. Report the bad
-  ## itself, which is what the caller supplied and the slack is a cut in.
+  # Seiford-Zhu: the fit's outputs include trans - bad. Report the bad
+  # itself, which is what the caller supplied and the slack is a cut in.
   if (inherits(object, "dea_undesirable") &&
       identical(object$bad_method, "translate")) {
     j <- ncol(X) + ncol(Y) - object$nbad + seq_len(object$nbad)
@@ -276,7 +276,7 @@ fitted.dea <- function(object, ...) {
   out
 }
 
-## The weak-disposability projection: along the direction, bads included.
+# The weak-disposability projection: along the direction, bads included.
 .dea_fitted_weak <- function(object) {
   G <- object$direction; p <- object$p; q <- object$q; nb <- object$nbad
   b <- object$eff
@@ -289,18 +289,18 @@ fitted.dea <- function(object, ...) {
   out
 }
 
-## ---------------------------------------------------------------------------
-## plot.dea()
-##
-## With one input and one output, draw the estimated frontier.  It is traced by
-## EVALUATING the fitted technology on a grid of input levels rather than by
-## joining up the efficient DMUs, which means the same code draws it correctly
-## for every returns-to-scale assumption, including FDH's staircase, and puts
-## the horizontal and vertical faces where they actually are.
-##
-## Otherwise, plot the distribution of scores -- with more than two dimensions
-## there is nothing honest to draw of the frontier itself.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# plot.dea()
+#
+# With one input and one output, draw the estimated frontier.  It is traced by
+# EVALUATING the fitted technology on a grid of input levels rather than by
+# joining up the efficient DMUs, which means the same code draws it correctly
+# for every returns-to-scale assumption, including FDH's staircase, and puts
+# the horizontal and vertical faces where they actually are.
+#
+# Otherwise, plot the distribution of scores -- with more than two dimensions
+# there is nothing honest to draw of the frontier itself.
+# ---------------------------------------------------------------------------
 plot.dea <- function(x, ngrid = 400, ...) {
   if (x$p == 1L && x$q == 1L) return(.dea_plot_frontier(x, ngrid, ...))
   .dea_plot_scores(x, ...)
@@ -308,9 +308,9 @@ plot.dea <- function(x, ngrid = 400, ...) {
 
 .dea_plot_frontier <- function(x, ngrid, ...) {
   X <- x$x; Y <- x$y
-  ## The frontier is the REFERENCE technology's. Built from the evaluated
-  ## DMUs, as it used to be, it drew the wrong frontier for any fit with an
-  ## external `xref`/`yref`.
+  # The frontier is the REFERENCE technology's. Built from the evaluated
+  # DMUs, as it used to be, it drew the wrong frontier for any fit with an
+  # external `xref`/`yref`.
   XR <- if (is.null(x$xref)) X else x$xref
   YR <- if (is.null(x$yref)) Y else x$yref
   sc <- .dea_scale(XR, YR, x$scaling)
@@ -319,16 +319,16 @@ plot.dea <- function(x, ngrid = 400, ...) {
   Yg <- matrix(1 / sc$sy[1],  nrow = ngrid, ncol = 1L)
   rts <- if (identical(x$rts, "fdh")) "fdh" else x$rts
   if (identical(rts, "fdh")) {
-    ## Free disposal: the frontier at any x is the largest output among DMUs
-    ## with no more input, which is a step function.
+    # Free disposal: the frontier at any x is the largest output among DMUs
+    # with no more input, which is a step function.
     yg <- vapply(xg, function(v) { ok <- XR[, 1L] <= v + 1e-12
                                    if (any(ok)) max(YR[ok, 1L]) else NA_real_ }, numeric(1))
   } else {
     B <- .lp_radial_build(sc$X, sc$Y, rts, "out")
     yg <- vapply(seq_len(ngrid), function(i) .lp_radial_at(B, Xg, Yg, i)$eff, numeric(1))
-    ## phi is a pure scale factor and the grid point sits at y = 1 in the
-    ## caller's units, so phi IS the frontier level. It used to be multiplied
-    ## by the column mean as well, which drew the line mean(y) times too high.
+    # phi is a pure scale factor and the grid point sits at y = 1 in the
+    # caller's units, so phi IS the frontier level. It used to be multiplied
+    # by the column mean as well, which drew the line mean(y) times too high.
   }
   graphics::plot(X[, 1L], Y[, 1L], xlab = colnames(X)[1L], ylab = colnames(Y)[1L],
                  xlim = range(X, XR), ylim = range(Y, YR, yg[is.finite(yg)]),
@@ -347,8 +347,8 @@ plot.dea <- function(x, ngrid = 400, ...) {
   dens <- .dea_density(e, bound)
   if (!length(e)) stop("No DMU has a finite score to plot.", call. = FALSE)
   if (length(unique(e)) < 2L) {
-    ## One DMU, or every score tied: a histogram would draw a bar of invented
-    ## width. Show the scores as what they are, points on the axis.
+    # One DMU, or every score tied: a histogram would draw a bar of invented
+    # width. Show the scores as what they are, points on the axis.
     graphics::stripchart(e, method = "stack", pch = 16, col = "grey35",
                          xlim = range(e, bound) + c(-0.05, 0.05),
                          xlab = .dea_measure_label(x),
@@ -356,8 +356,8 @@ plot.dea <- function(x, ngrid = 400, ...) {
     graphics::abline(v = bound, lwd = 2, col = "steelblue")
     return(invisible(structure(e, density = .dea_density(e, bound))))
   }
-  ## Freedman-Diaconis needs a spread: with most scores tied at the frontier
-  ## the interquartile range is zero and so is its bin width.
+  # Freedman-Diaconis needs a spread: with most scores tied at the frontier
+  # the interquartile range is zero and so is its bin width.
   brk <- if (stats::IQR(e) > 0) "FD" else "Sturges"
   h <- graphics::hist(e, breaks = brk, plot = FALSE)
   graphics::hist(e, breaks = brk, freq = FALSE, col = "grey85",
@@ -366,13 +366,13 @@ plot.dea <- function(x, ngrid = 400, ...) {
                  main = paste0(.dea_model_label(x), ", ", toupper(x$rts)), ...)
   graphics::abline(v = bound, lwd = 2, col = "steelblue")
   if (!is.null(dens$x)) graphics::lines(dens$x, dens$y, lwd = 2)
-  ## The scores, as 1.0.0 returned them, so code that used the value keeps
-  ## working; the density rides along as an attribute.
+  # The scores, as 1.0.0 returned them, so code that used the value keeps
+  # working; the density rides along as an attribute.
   invisible(structure(e, density = dens))
 }
 
-## Where the frontier sits on each model's scale: 0 for the two inefficiency
-## measures, 1 for every efficiency score.
+# Where the frontier sits on each model's scale: 0 for the two inefficiency
+# measures, 1 for every efficiency score.
 .dea_score_bound <- function(x) {
   if (identical(x$model, "ddf")) return(0)
   if (identical(x$model, "additive") && identical(x$measure, "unweighted"))
@@ -380,21 +380,21 @@ plot.dea <- function(x, ngrid = 400, ...) {
   1
 }
 
-## Kernel density of DEA scores, reflected at the frontier.
-##
-## A plain density() of DEA scores is wrong in a way a reader will not notice:
-## the scores have a hard boundary at the frontier and usually an atom on it, so
-## the kernel leaks probability past the boundary -- a density for theta > 1 --
-## and is biased down exactly where the mass is. Reflection fixes it: smooth the
-## 2n points {e, 2 * bound - e}, which are symmetric about the boundary, and
-## keep twice the density on the feasible side. It is the same construction,
-## and the same Silverman bandwidth, that dea_boot() smooths with, so the curve
-## drawn here is the density that procedure resamples from
-## (Benchmarking::eff.dens does the same).
-##
-## The side is read from the scores rather than assumed, because it depends on
-## the model and orientation. When they lie on both sides -- super-efficiency
-## -- there is no boundary to respect and an ordinary density() is returned.
+# Kernel density of DEA scores, reflected at the frontier.
+#
+# A plain density() of DEA scores is wrong in a way a reader will not notice:
+# the scores have a hard boundary at the frontier and usually an atom on it, so
+# the kernel leaks probability past the boundary -- a density for theta > 1 --
+# and is biased down exactly where the mass is. Reflection fixes it: smooth the
+# 2n points {e, 2 * bound - e}, which are symmetric about the boundary, and
+# keep twice the density on the feasible side. It is the same construction,
+# and the same Silverman bandwidth, that dea_boot() smooths with, so the curve
+# drawn here is the density that procedure resamples from
+# (Benchmarking::eff.dens does the same).
+#
+# The side is read from the scores rather than assumed, because it depends on
+# the model and orientation. When they lie on both sides -- super-efficiency
+# -- there is no boundary to respect and an ordinary density() is returned.
 .dea_density <- function(e, bound, n_grid = 512L) {
   e <- e[is.finite(e)]
   if (length(e) < 2L || stats::sd(e) <= 0)
@@ -413,26 +413,26 @@ plot.dea <- function(x, ngrid = 400, ...) {
   d <- stats::density(refl, bw = bw, from = lim[1L], to = lim[2L], n = n_grid)
   list(x = d$x, y = 2 * d$y, bw = bw, reflected = TRUE, side = side)
 }
-## ---------------------------------------------------------------------------
-## Extractors and methods for the multiplier form, the price models and
-## cross-efficiency.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Extractors and methods for the multiplier form, the price models and
+# cross-efficiency.
+# ---------------------------------------------------------------------------
 
-## multipliers(): the weights v, u and the intercept u0, as one matrix.
-##
-## Kept as an extractor rather than three fields so that the ONE fact a reader
-## most needs about them travels with the object: for an efficient DMU the
-## optimal weights are generally not unique, so what comes back is one vertex
-## of an optimal face and another solver may hand back a different one. The
-## score is unique; the prices that support it are not.
+# multipliers(): the weights v, u and the intercept u0, as one matrix.
+#
+# Kept as an extractor rather than three fields so that the ONE fact a reader
+# most needs about them travels with the object: for an efficient DMU the
+# optimal weights are generally not unique, so what comes back is one vertex
+# of an optimal face and another solver may hand back a different one. The
+# score is unique; the prices that support it are not.
 multipliers <- function(object, ...) UseMethod("multipliers")
 
 multipliers.dea <- function(object, ...) {
   if (is.null(object$v)) {
-    ## Only dea() (and dea_cone() and dea_undesirable(), which pass `...` on
-    ## to it) takes multipliers = TRUE. Telling the caller of dea_sbm() or
-    ## dea_nd() to set an argument their function does not have sent them to
-    ## an "unused argument" error.
+    # Only dea() (and dea_cone() and dea_undesirable(), which pass `...` on
+    # to it) takes multipliers = TRUE. Telling the caller of dea_sbm() or
+    # dea_nd() to set an argument their function does not have sent them to
+    # an "unused argument" error.
     radial <- identical(object$model, "radial") &&
       !inherits(object, c("dea_nd", "dea_categorical")) &&
       !identical(object$rts, "fdh")
@@ -461,9 +461,9 @@ multipliers.dea_cross <- function(object, ...) {
   out
 }
 
-## ---------------------------------------------------------------------------
-## Price models.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Price models.
+# ---------------------------------------------------------------------------
 
 print.dea_price <- function(x, ...) {
   lab <- switch(x$model,
@@ -498,8 +498,8 @@ print.dea_price <- function(x, ...) {
     print(round(tb, 4))
     cat("\nfully ", x$model, " efficient: ", sum(x$eff == 1, na.rm = TRUE),
         " of ", x$n, sep = "")
-    ## The whole reason for the decomposition, in one line: a DMU can be on the
-    ## frontier and still be buying the wrong mix.
+    # The whole reason for the decomposition, in one line: a DMU can be on the
+    # frontier and still be buying the wrong mix.
     onfront <- sum(x$technical >= 1 - .DEA_CONSTANTS$TOL_EFF, na.rm = TRUE)
     if (onfront > sum(x$eff == 1, na.rm = TRUE)) {
       cat("  (", onfront, " are technically efficient, of which ",
@@ -552,10 +552,10 @@ efficiency.dea_price <- function(object,
 
 nobs.dea_price <- function(object, ...) object$n
 
-## The cost- or revenue-optimal quantities: the input mix a DMU would buy, or
-## the output mix it would sell, at its own prices.  Not defined for the profit
-## model, whose optimum is a point in both spaces at once and is read off the
-## peers instead.
+# The cost- or revenue-optimal quantities: the input mix a DMU would buy, or
+# the output mix it would sell, at its own prices.  Not defined for the profit
+# model, whose optimum is a point in both spaces at once and is read off the
+# peers instead.
 fitted.dea_price <- function(object, ...) {
   if (identical(object$model, "profit")) {
     stop("fitted() is not defined for a profit fit: the profit-maximizing ",
@@ -572,9 +572,9 @@ peers.dea_price <- function(object, threshold = 1e-8, ...) {
                   "dea_cost()/dea_revenue()/dea_profit()")
 }
 
-## ---------------------------------------------------------------------------
-## Cross-efficiency.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Cross-efficiency.
+# ---------------------------------------------------------------------------
 
 print.dea_cross <- function(x, ...) {
   cat("--- Cross-efficiency ---\n")
@@ -638,15 +638,15 @@ efficiency.dea_cross <- function(object,
 
 nobs.dea_cross <- function(object, ...) object$n
 
-## ---------------------------------------------------------------------------
-## Shared by every peers() method: one row per (DMU, peer) pair.
-## ---------------------------------------------------------------------------
-## Unit labels for the peer tables. When the data had no row names, the labels
-## are the generated "1", "2", ..., "n", and a caller holding an id column
-## naturally writes dat$id[p$dmu] -- which indexes by NAME and silently gives
-## NA. So positional labels come back as the integers they stand for, which
-## index the same rows either way. Any other names (supplied ids, or a subset
-## whose row names are "3", "7", ...) are returned unchanged.
+# ---------------------------------------------------------------------------
+# Shared by every peers() method: one row per (DMU, peer) pair.
+# ---------------------------------------------------------------------------
+# Unit labels for the peer tables. When the data had no row names, the labels
+# are the generated "1", "2", ..., "n", and a caller holding an id column
+# naturally writes dat$id[p$dmu] -- which indexes by NAME and silently gives
+# NA. So positional labels come back as the integers they stand for, which
+# index the same rows either way. Any other names (supplied ids, or a subset
+# whose row names are "3", "7", ...) are returned unchanged.
 .dea_unit_labels <- function(nm) {
   if (length(nm) && identical(nm, as.character(seq_along(nm)))) seq_along(nm) else nm
 }
@@ -669,42 +669,42 @@ nobs.dea_cross <- function(object, ...) object$n
              row.names = NULL, stringsAsFactors = FALSE)
 }
 
-## ---------------------------------------------------------------------------
-## Which efficient DMUs envelop nobody: the outliers for which the sample
-## contains no comparable group.
-##
-## Chapter 21 section 6 makes the point that a DMU whose reference set is only
-## itself is an outlier for which no comparable group exists: it is on the
-## frontier because there is nothing in the sample to compare it with, and no
-## amount of data about the other units would change its score.
-##
-## THE LITERAL READING OF THAT SENTENCE IS VACUOUS, AND MEASURING IT IS WHAT
-## SHOWED IT. "The DMU's own optimal lambda is e_o" is true of EVERY efficient
-## DMU, under every technology here -- an efficient unit is its own projection.
-## The first version of this function tested exactly that and fired on 27 of
-## charnes1981's 70 DMUs, which is precisely its efficient count: a second name
-## for `efficient`, printed as if it were news.
-##
-## What is not vacuous, and is what the caveat is actually about, is the other
-## direction: an efficient DMU that appears in NO OTHER DMU's reference set.
-## Nothing in the sample is benchmarked against it, so nothing in the sample
-## resembles it. It sits in a corner of the input-output space it occupies
-## alone, it is efficient by default rather than by comparison, and if its data
-## carry a misplaced decimal point there is no neighbour whose score would
-## reveal it. That is the zero tail of the peer counts `summary()` already
-## prints, which is why the roadmap called it one line off `peers()`.
-##
-## The diagonal is therefore excluded before counting. Leaving it in would make
-## every efficient DMU its own referrer and put the count back at one for all
-## of them, which is the vacuous version again, one level down.
-##
-## It is a property of the SELF-REFERENCED, non-super fit and of no other. With
-## an external reference set the DMU is not in the set at all; under
-## super-efficiency it is excluded from its own set by construction. Both
-## return all FALSE rather than an error, because this feeds a print method.
-## An unsolved DMU is never flagged: not knowing whether it is efficient is not
-## the same as knowing it is isolated.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Which efficient DMUs envelop nobody: the outliers for which the sample
+# contains no comparable group.
+#
+# Chapter 21 section 6 makes the point that a DMU whose reference set is only
+# itself is an outlier for which no comparable group exists: it is on the
+# frontier because there is nothing in the sample to compare it with, and no
+# amount of data about the other units would change its score.
+#
+# THE LITERAL READING OF THAT SENTENCE IS VACUOUS, AND MEASURING IT IS WHAT
+# SHOWED IT. "The DMU's own optimal lambda is e_o" is true of EVERY efficient
+# DMU, under every technology here -- an efficient unit is its own projection.
+# The first version of this function tested exactly that and fired on 27 of
+# charnes1981's 70 DMUs, which is precisely its efficient count: a second name
+# for `efficient`, printed as if it were news.
+#
+# What is not vacuous, and is what the caveat is actually about, is the other
+# direction: an efficient DMU that appears in NO OTHER DMU's reference set.
+# Nothing in the sample is benchmarked against it, so nothing in the sample
+# resembles it. It sits in a corner of the input-output space it occupies
+# alone, it is efficient by default rather than by comparison, and if its data
+# carry a misplaced decimal point there is no neighbour whose score would
+# reveal it. That is the zero tail of the peer counts `summary()` already
+# prints, which is why the roadmap called it one line off `peers()`.
+#
+# The diagonal is therefore excluded before counting. Leaving it in would make
+# every efficient DMU its own referrer and put the count back at one for all
+# of them, which is the vacuous version again, one level down.
+#
+# It is a property of the SELF-REFERENCED, non-super fit and of no other. With
+# an external reference set the DMU is not in the set at all; under
+# super-efficiency it is excluded from its own set by construction. Both
+# return all FALSE rather than an error, because this feeds a print method.
+# An unsolved DMU is never flagged: not knowing whether it is efficient is not
+# the same as knowing it is isolated.
+# ---------------------------------------------------------------------------
 .dea_self_referencing <- function(object) {
   L <- object$lambda
   if (is.null(L) || !isTRUE(object$self_ref) || isTRUE(object$super))
@@ -717,38 +717,38 @@ nobs.dea_cross <- function(object, ...) object$n
   !is.na(eff) & eff & colSums(M) == 0L
 }
 
-## ---------------------------------------------------------------------------
-## plot() for the classes that are not "dea".
-##
-## WHY THESE EXIST. Until 1.0.3 `plot.dea` was the only plot method, and what
-## happened to the other five classes was worse than nothing.
-##
-## `dea_price`, `dea_cross` and `dea_sim` all carry components named `x` and
-## `y` -- the input and output matrices. R's plot generic therefore fell
-## through to plot.default(), which FOUND those components and silently drew
-## the raw inputs against the raw outputs: a plausible-looking scatter that
-## says nothing whatever about cross-efficiency, or about a price
-## decomposition. `dea_rts` and `dea_boot` have no such components, so the same
-## fall-through instead failed with "'x' is a list, but does not have
-## components 'x' and 'y'", which is a true statement about plot.default and a
-## baffling one about a returns-to-scale object.
-##
-## Each method below draws the thing the object is actually for, and returns
-## the plotted data invisibly so a caller can redraw it their own way.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# plot() for the classes that are not "dea".
+#
+# WHY THESE EXIST. Until 1.0.3 `plot.dea` was the only plot method, and what
+# happened to the other five classes was worse than nothing.
+#
+# `dea_price`, `dea_cross` and `dea_sim` all carry components named `x` and
+# `y` -- the input and output matrices. R's plot generic therefore fell
+# through to plot.default(), which FOUND those components and silently drew
+# the raw inputs against the raw outputs: a plausible-looking scatter that
+# says nothing whatever about cross-efficiency, or about a price
+# decomposition. `dea_rts` and `dea_boot` have no such components, so the same
+# fall-through instead failed with "'x' is a list, but does not have
+# components 'x' and 'y'", which is a true statement about plot.default and a
+# baffling one about a returns-to-scale object.
+#
+# Each method below draws the thing the object is actually for, and returns
+# the plotted data invisibly so a caller can redraw it their own way.
+# ---------------------------------------------------------------------------
 
-## The standard presentation of bootstrap intervals: one row per DMU, sorted,
-## with the interval as a segment and the bias-corrected point on it. The raw
-## score is drawn too, because the DISTANCE between the two is the bias being
-## corrected and is the thing worth looking at.
+# The standard presentation of bootstrap intervals: one row per DMU, sorted,
+# with the interval as a segment and the bias-corrected point on it. The raw
+# score is drawn too, because the DISTANCE between the two is the bias being
+# corrected and is the thing worth looking at.
 plot.dea_boot <- function(x, sort = TRUE, ...) {
   .dea_plot_intervals(x$table, sort, x$alpha,
                       xlab = if (x$orientation == "in") "efficiency (theta)" else "efficiency (phi)",
                       main = paste0("Simar-Wilson bootstrap, B = ", x$B), ...)
 }
 
-## Shared by plot.dea_boot() and plot.dea_subsample(), whose tables have the
-## same columns: eff, bias_corrected, ci_lower, ci_upper.
+# Shared by plot.dea_boot() and plot.dea_subsample(), whose tables have the
+# same columns: eff, bias_corrected, ci_lower, ci_upper.
 .dea_plot_intervals <- function(tb, sort, alpha, xlab, main, ...) {
   ok <- is.finite(tb$bias_corrected) & is.finite(tb$ci_lower) & is.finite(tb$ci_upper)
   tb <- tb[ok, , drop = FALSE]
@@ -770,12 +770,12 @@ plot.dea_boot <- function(x, sort = TRUE, ...) {
   invisible(tb)
 }
 
-## Scale efficiency against the criterion that CLASSIFIES it. The rule is that
-## sum(lambda) under constant returns is below 1 in the increasing-returns
-## region and above 1 in the decreasing one, so this draws the classification
-## and its evidence in the same picture -- which is the arrangement that would
-## have made the inverted IRS/DRS rule of an early version visible at a glance
-## rather than only through the cross-check that caught it. See ?dea_rts.
+# Scale efficiency against the criterion that CLASSIFIES it. The rule is that
+# sum(lambda) under constant returns is below 1 in the increasing-returns
+# region and above 1 in the decreasing one, so this draws the classification
+# and its evidence in the same picture -- which is the arrangement that would
+# have made the inverted IRS/DRS rule of an early version visible at a glance
+# rather than only through the cross-check that caught it. See ?dea_rts.
 plot.dea_rts <- function(x, ...) {
   tb <- x$table
   ok <- is.finite(tb$scale_eff) & is.finite(tb$sum_lambda_crs)
@@ -798,11 +798,11 @@ plot.dea_rts <- function(x, ...) {
   invisible(tb[, c("dmu", "sum_lambda_crs", "scale_eff", "rts")])
 }
 
-## The spread of appraisals each DMU receives. The mean alone is what `eff`
-## already reports; what the matrix adds is how much that mean depends on whose
-## weights were used, so the segment from the least to the most generous
-## appraisal is the point of the plot. The self-appraisal is marked where there
-## is one, since the gap between it and the mean is the maverick index.
+# The spread of appraisals each DMU receives. The mean alone is what `eff`
+# already reports; what the matrix adds is how much that mean depends on whose
+# weights were used, so the segment from the least to the most generous
+# appraisal is the point of the plot. The self-appraisal is marked where there
+# is one, since the gap between it and the mean is the maverick index.
 plot.dea_cross <- function(x, sort = TRUE, ...) {
   E <- x$cross_matrix
   lo <- apply(E, 2L, function(z) if (all(is.na(z))) NA_real_ else min(z, na.rm = TRUE))
@@ -831,10 +831,10 @@ plot.dea_cross <- function(x, sort = TRUE, ...) {
                        lo = lo[o], hi = hi[o], row.names = NULL))
 }
 
-## The decomposition, not the score. Overall efficiency is the product of the
-## technical and allocative parts, so plotting one against the other puts each
-## DMU at the point whose coordinates multiply to its `eff` -- and the contours
-## of constant overall efficiency are the hyperbolas drawn behind them.
+# The decomposition, not the score. Overall efficiency is the product of the
+# technical and allocative parts, so plotting one against the other puts each
+# DMU at the point whose coordinates multiply to its `eff` -- and the contours
+# of constant overall efficiency are the hyperbolas drawn behind them.
 plot.dea_price <- function(x, ...) {
   ok <- is.finite(x$technical) & is.finite(x$allocative)
   if (!any(ok)) stop("No DMU has a finite decomposition to plot.", call. = FALSE)
@@ -844,9 +844,9 @@ plot.dea_price <- function(x, ...) {
                  main = paste0(toupper(substring(x$model, 1, 1)),
                                substring(x$model, 2), " efficiency decomposition"),
                  xlim = range(c(tec, 1)), ylim = range(c(all_, 1)), ...)
-  ## Contour levels come from the DATA, not from a fixed ladder: overall
-  ## efficiency is often confined to a narrow band near 1, and fixed levels
-  ## then put every contour off the panel or crowd them into a corner.
+  # Contour levels come from the DATA, not from a fixed ladder: overall
+  # efficiency is often confined to a narrow band near 1, and fixed levels
+  # then put every contour off the panel or crowd them into a corner.
   ov <- tec * all_
   ks <- unique(stats::quantile(ov[is.finite(ov)], c(.1, .3, .5, .7, .9),
                                names = FALSE))
@@ -861,10 +861,10 @@ plot.dea_price <- function(x, ...) {
                        overall = x$eff[ok], row.names = NULL))
 }
 
-## The design, with the truth drawn in -- which is the whole reason dea_sim()
-## exists. With one input and one output the frontier is a curve and the
-## sample sits under it; otherwise the informative picture is the distribution
-## of the true efficiency the design generated.
+# The design, with the truth drawn in -- which is the whole reason dea_sim()
+# exists. With one input and one output the frontier is a curve and the
+# sample sits under it; otherwise the informative picture is the distribution
+# of the true efficiency the design generated.
 plot.dea_sim <- function(x, ...) {
   d <- x$design
   if (d$p == 1L && d$q == 1L) {

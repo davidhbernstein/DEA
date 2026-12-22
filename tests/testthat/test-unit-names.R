@@ -1,5 +1,5 @@
-## Every table a fit returns labels units by name, so two units with one name
-## cannot be told apart. The fit itself is unaffected, so this is a warning.
+# Every table a fit returns labels units by name, so two units with one name
+# cannot be told apart. The fit itself is unaffected, so this is a warning.
 
 s <- dea_sim(30, p = 2, q = 1, seed = 2)
 X <- s$x
@@ -22,8 +22,8 @@ test_that("repeated unit names warn once and name the repeats", {
   expect_identical(count_dup(dea_sbm(X, s$y)), 1L)
   expect_identical(count_dup(dea_cross(X, s$y)), 1L)
   expect_identical(count_dup(dea_rts(X, s$y)), 1L)
-  ## dea_cone() reads the data and then refits dea() on transformed copies
-  ## that keep the row names; it warned twice before.
+  # dea_cone() reads the data and then refits dea() on transformed copies
+  # that keep the row names; it warned twice before.
   expect_identical(count_dup(dea_cone(X, s$y, A = diag(2))), 1L)
   expect_identical(count_dup(dea_cone(Xu, s$y, A = diag(2), xref = X,
                                       yref = s$y)), 1L)

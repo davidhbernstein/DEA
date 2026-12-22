@@ -1,12 +1,12 @@
-## ---------------------------------------------------------------------------
-## Weight restrictions, assurance regions and the cone-ratio model.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Weight restrictions, assurance regions and the cone-ratio model.
+# ---------------------------------------------------------------------------
 
 test_that("with no restrictions the restricted score IS the ordinary score", {
-  ## The anchor for everything else here. dea_wr() reads its score off the
-  ## MULTIPLIER program where dea() reads it off the envelopment one, so with
-  ## the restriction set empty the two must agree by strong duality -- and this
-  ## is the last point at which they can be compared at all.
+  # The anchor for everything else here. dea_wr() reads its score off the
+  # MULTIPLIER program where dea() reads it off the envelopment one, so with
+  # the restriction set empty the two must agree by strong duality -- and this
+  # is the last point at which they can be compared at all.
   d <- toy(30, 2, 2, 3)
   for (rr in c("crs", "vrs", "nirs", "ndrs")) for (ori in c("in", "out")) {
     expect_equal(
@@ -17,9 +17,9 @@ test_that("with no restrictions the restricted score IS the ordinary score", {
 })
 
 test_that("assurance regions match Benchmarking, on a design where they bind", {
-  ## Benchmarking's DUAL takes ratios against the first input and the first
-  ## output. Which row is which was pinned by measurement with asymmetric
-  ## bounds; see tools/make_reference_values.R.
+  # Benchmarking's DUAL takes ratios against the first input and the first
+  # output. Which row is which was pinned by measurement with asymmetric
+  # bounds; see tools/make_reference_values.R.
   d <- toy(30, 2, 2, 8)
   DU <- matrix(c(0.3, 0.8, 1.2, 4.0), nrow = 2L, byrow = TRUE)
   rs <- c(wr_ratio("v", 2, 1, lower = DU[1, 1], upper = DU[1, 2]),
@@ -30,17 +30,17 @@ test_that("assurance regions match Benchmarking, on a design where they bind", {
     got <- suppressWarnings(
       dea_wr(d$x, d$y, rs, rts = "crs", orientation = ori)$eff)
     expect_equal(unname(got), want, tolerance = 1e-7, info = ori)
-    ## and it has to bind, or the agreement is with an unrestricted fit
+    # and it has to bind, or the agreement is with an unrestricted fit
     free <- dea(d$x, d$y, rts = "crs", orientation = ori, slack = FALSE)$eff
     expect_gt(max(abs(want - unname(free))), 0.02)
   }
 })
 
 test_that("a restriction can only make a DMU look worse", {
-  ## Restricting the weight set shrinks the feasible region of a max, so the
-  ## input-oriented optimum falls; the output-oriented program is a min, so its
-  ## optimum rises. Either way the DMU loses ground, and a restriction that
-  ## improved a score would mean a row with the wrong sign.
+  # Restricting the weight set shrinks the feasible region of a max, so the
+  # input-oriented optimum falls; the output-oriented program is a min, so its
+  # optimum rises. Either way the DMU loses ground, and a restriction that
+  # improved a score would mean a row with the wrong sign.
   d <- toy(40, 2, 2, 3)
   rs <- c(wr_ratio("v", 2, 1, lower = 0.5, upper = 2),
           wr_ratio("u", 2, 1, lower = 0.5, upper = 2))
@@ -55,10 +55,10 @@ test_that("a restriction can only make a DMU look worse", {
 })
 
 test_that("restrictions are read in the caller's units, whatever the scaling", {
-  ## The solver divides every column by its mean, so a weight it reports
-  ## applies to x_i / sx_i. A restriction written in the caller's units has to
-  ## be divided by the same factors on the way in; getting that wrong would not
-  ## error, it would impose a different restriction.
+  # The solver divides every column by its mean, so a weight it reports
+  # applies to x_i / sx_i. A restriction written in the caller's units has to
+  # be divided by the same factors on the way in; getting that wrong would not
+  # error, it would impose a different restriction.
   d <- toy(40, 2, 2, 3)
   rs <- c(wr_ratio("v", 2, 1, lower = 0.5, upper = 2),
           wr_ratio("u", 2, 1, lower = 0.5, upper = 2))
@@ -66,8 +66,8 @@ test_that("restrictions are read in the caller's units, whatever the scaling", {
   off <- dea_wr(d$x, d$y, rs, rts = "crs", scaling = FALSE)$eff
   expect_equal(unname(on), unname(off), tolerance = 1e-8)
 
-  ## and a change of units carries the restriction with it: scaling input 1 by
-  ## 100 and input 2 by 0.01 multiplies the admissible v[2]/v[1] by 100/0.01.
+  # and a change of units carries the restriction with it: scaling input 1 by
+  # 100 and input 2 by 0.01 multiplies the admissible v[2]/v[1] by 100/0.01.
   x2 <- sweep(d$x, 2L, c(100, 0.01), "*")
   rs2 <- c(wr_ratio("v", 2, 1, lower = 0.5 * 1e4, upper = 2 * 1e4),
            wr_ratio("u", 2, 1, lower = 0.5, upper = 2))
@@ -89,15 +89,15 @@ test_that("a bound and a ratio say what they claim about the weights", {
 })
 
 test_that("the cone-ratio model equals its polar written as inequalities", {
-  ## Two structurally different routes to one estimand: dea_cone() transforms
-  ## the DATA and calls dea(), dea_wr() adds ROWS to the multiplier program.
-  ## They are not wrappers for each other, and agreeing is worth something.
+  # Two structurally different routes to one estimand: dea_cone() transforms
+  # the DATA and calls dea(), dea_wr() adds ROWS to the multiplier program.
+  # They are not wrappers for each other, and agreeing is worth something.
   d <- toy(30, 2, 2, 12)
   expect_equal(unname(dea_cone(d$x, d$y, rts = "crs")$eff),
                unname(dea(d$x, d$y, rts = "crs")$eff))
 
-  ## A cone inside the non-negative orthant, so that the cone model's implicit
-  ## alpha >= 0 and dea_wr()'s implicit v >= 0 describe the same set.
+  # A cone inside the non-negative orthant, so that the cone model's implicit
+  # alpha >= 0 and dea_wr()'s implicit v >= 0 describe the same set.
   A <- rbind(c(1, 0.4), c(0.3, 1))
   B <- rbind(c(1, 0.25), c(0.5, 1))
   co <- dea_cone(d$x, d$y, A, B, rts = "crs", slack = FALSE)$eff
@@ -109,30 +109,30 @@ test_that("the cone-ratio model equals its polar written as inequalities", {
   expect_equal(unname(co),
                unname(dea_wr(d$x, d$y, rs, rts = "crs")$eff),
                tolerance = 1e-7)
-  ## and the cone binds, so the agreement is not two unrestricted fits
+  # and the cone binds, so the agreement is not two unrestricted fits
   expect_gt(max(abs(co - dea(d$x, d$y, rts = "crs", slack = FALSE)$eff)), 0.05)
 })
 
 test_that("contradictory restrictions are infeasible and say which to look at", {
-  ## The one place a DEA program here can be genuinely infeasible on ordinary
-  ## data. v[2] >= 5 v[1] and v[2] <= v[1] force both to zero, and then the
-  ## normalization v'x = 1 cannot hold.
+  # The one place a DEA program here can be genuinely infeasible on ordinary
+  # data. v[2] >= 5 v[1] and v[2] <= v[1] force both to zero, and then the
+  # normalization v'x = 1 cannot hold.
   d <- toy(12, 2, 1, 4)
   rs <- c(wr_ratio("v", 2, 1, lower = 5), wr_ratio("v", 2, 1, upper = 1))
   expect_warning(f <- dea_wr(d$x, d$y, rs, rts = "crs"), "INFEASIBLE")
   expect_true(all(is.na(f$eff)))
   expect_true(all(f$status == 2L))
-  ## the same data unrestricted is fine, which is what makes the message's
-  ## advice -- look at the restrictions, not the data -- true
+  # the same data unrestricted is fine, which is what makes the message's
+  # advice -- look at the restrictions, not the data -- true
   expect_false(anyNA(dea(d$x, d$y, rts = "crs", slack = FALSE)$eff))
 })
 
 test_that("a restricted fit refuses to report peers or slacks", {
-  ## The trap this whole entry point exists to avoid: the dual of a restricted
-  ## multiplier program carries one non-negative residue term per restriction,
-  ## sitting exactly where a slack sits. Reporting it as a slack, or the lambda
-  ## beside it as a peer weight, describes a projection onto a point that is
-  ## not in the technology.
+  # The trap this whole entry point exists to avoid: the dual of a restricted
+  # multiplier program carries one non-negative residue term per restriction,
+  # sitting exactly where a slack sits. Reporting it as a slack, or the lambda
+  # beside it as a peer weight, describes a projection onto a point that is
+  # not in the technology.
   d <- toy(20, 2, 1, 5)
   f <- dea_wr(d$x, d$y, wr_ratio("v", 2, 1, lower = 0.5, upper = 2),
               rts = "crs")
@@ -144,16 +144,16 @@ test_that("a restricted fit refuses to report peers or slacks", {
 })
 
 test_that("a length-2 coefficient vector is two coefficients, not a pair", {
-  ## With two inputs, wr_linear(v = c(1, -2)) means v1 - 2 v2 <= 0. It was
-  ## once read as the (index, coefficient) pair (1, -2), i.e. -2 v1 <= 0,
-  ## which binds nothing; scores moved by 0.51 between the two readings.
+  # With two inputs, wr_linear(v = c(1, -2)) means v1 - 2 v2 <= 0. It was
+  # once read as the (index, coefficient) pair (1, -2), i.e. -2 v1 <= 0,
+  # which binds nothing; scores moved by 0.51 between the two readings.
   set.seed(6)
   X <- matrix(stats::runif(60, 1, 10), 30); Y <- matrix(stats::runif(30, 1, 10), 30)
   dense <- dea_wr(X, Y, wr_linear(v = c(1, -2)))
   nudged <- dea_wr(X, Y, wr_linear(v = c(1 + 1e-9, -2)))
   expect_equal(dense$eff, nudged$eff, tolerance = 1e-6)
   expect_gt(max(abs(dense$eff - dea_wr(X, Y, wr_linear(v = c(-2, 0)))$eff)), 0.1)
-  ## wr_bound() still means what it says with two variables.
+  # wr_bound() still means what it says with two variables.
   b <- dea_wr(X, Y, wr_bound("v", 2, lower = 0.05), rts = "crs")
   expect_true(all(b$v[, 2] >= 0.05 - 1e-8))
 })
@@ -176,28 +176,28 @@ test_that("restriction constructors validate what they are given", {
                "one column per input")
   expect_warning(dea_cone(d$x, d$y, A = matrix(c(1, 1), 1, 2), rts = "crs"),
                  "1-dimensional subspace")
-  ## Issue 21, R7: a negative generator was blamed on `x` or `y`.
+  # Issue 21, R7: a negative generator was blamed on `x` or `y`.
   expect_error(suppressWarnings(dea_cone(d$x, d$y, A = matrix(c(1, -1), 1, 2), rts = "crs")),
                "`A` has a negative entry in generator row\\(s\\) 1,.*admissible input weight")
   expect_error(dea_cone(d$x, d$y, A = rbind(c(1, 0), c(1, -100)), rts = "crs"),
                "generator row\\(s\\) 2,")
   expect_error(dea_cone(d$x, d$y, B = matrix(-1, 1, 1), rts = "crs"),
                "`B` has a negative entry.*admissible output weight")
-  ## Unchanged: a negative entry that leaves the transformed data non-negative
-  ## is still fitted, as before (left for David on the PR).
+  # Unchanged: a negative entry that leaves the transformed data non-negative
+  # is still fitted, as before (left for David on the PR).
   expect_silent(dea_cone(d$x, d$y, A = rbind(c(1, 0), c(1, -0.01)), rts = "crs"))
-  ## The ratio the message suggests is what it says it is.
+  # The ratio the message suggests is what it says it is.
   f <- dea_cone(d$x, d$y, A = rbind(c(1, 0.5), c(1, 2)), rts = "crs",
                 multipliers = TRUE)
-  v <- f$v %*% rbind(c(1, 0.5), c(1, 2))   ## weights on the original inputs
+  v <- f$v %*% rbind(c(1, 0.5), c(1, 2))   # weights on the original inputs
   ok <- v[, 1] > 1e-9
   expect_true(all(v[ok, 2] / v[ok, 1] >= 0.5 - 1e-9 & v[ok, 2] / v[ok, 1] <= 2 + 1e-9))
   expect_equal(length(c(wr_bound("v", 1, lower = 1, upper = 2))$rows), 2L)
   expect_output(print(wr_ratio("v", 2, 1, lower = 1)), "v\\[2\\]/v\\[1\\] >= 1")
 })
 
-## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
-## "Reliability".
+# Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+# "Reliability".
 
 test_that("dea_cone() transforms an external reference set too", {
   set.seed(5)

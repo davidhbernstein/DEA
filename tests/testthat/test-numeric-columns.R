@@ -1,7 +1,7 @@
-## Inputs, outputs, prices and z must be numbers. A data frame with a factor or
-## character column used to go through as.matrix(), which turned every column
-## into text: numbers were cut to 7 significant digits and a factor became its
-## labels. A formula with a factor quietly made 0/1 dummy inputs.
+# Inputs, outputs, prices and z must be numbers. A data frame with a factor or
+# character column used to go through as.matrix(), which turned every column
+# into text: numbers were cut to 7 significant digits and a factor became its
+# labels. A formula with a factor quietly made 0/1 dummy inputs.
 
 df <- data.frame(lab = c(2.123456789, 3, 4, 5, 6, 7),
                  cap = c(1, 2, 3, 2, 1, 4),

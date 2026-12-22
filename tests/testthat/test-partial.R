@@ -1,9 +1,9 @@
-## Order-m and order-alpha partial frontiers.
-##
-## The closed form is the claim worth testing hardest: it replaces the Monte
-## Carlo approximation every other implementation uses, so it is checked
-## against brute force, and its two limits are checked against dea(rts = "fdh")
-## EXACTLY, because they share the ratio code and any difference is a bug.
+# Order-m and order-alpha partial frontiers.
+#
+# The closed form is the claim worth testing hardest: it replaces the Monte
+# Carlo approximation every other implementation uses, so it is checked
+# against brute force, and its two limits are checked against dea(rts = "fdh")
+# EXACTLY, because they share the ratio code and any difference is a bug.
 
 brute_ratios <- function(x, y, i, orientation) {
   if (orientation == "in") {
@@ -38,10 +38,10 @@ test_that("the closed form is the expectation Monte Carlo approximates", {
         z <- sample(r, 10, replace = TRUE)
         if (o == "in") min(z) else max(z)
       })
-      ## Monte Carlo standard error is well under 0.003 here.
+      # Monte Carlo standard error is well under 0.003 here.
       expect_equal(unname(f$eff[i]), mean(draws), tolerance = 0.01)
     }
-    ## m = 1 is the plain mean of the comparable units' ratios.
+    # m = 1 is the plain mean of the comparable units' ratios.
     m1 <- dea_orderm(s$x, s$y, m = 1, orientation = o)
     expect_equal(unname(m1$eff[1:4]),
                  vapply(1:4, function(i) mean(brute_ratios(s$x, s$y, i, o)),
@@ -51,9 +51,9 @@ test_that("the closed form is the expectation Monte Carlo approximates", {
 
 test_that("order-alpha is the conditional quantile by definition", {
   s <- dea_sim(80, p = 2, q = 1, seed = 7)
-  ## Exact rationals: with k ratios, F jumps by 1/k, and a floating-point
-  ## 1 - alpha landing a hair below l/k once made the reference -- not the
-  ## implementation -- pick the wrong rank.
+  # Exact rationals: with k ratios, F jumps by 1/k, and a floating-point
+  # 1 - alpha landing a hair below l/k once made the reference -- not the
+  # implementation -- pick the wrong rank.
   for (o in c("in", "out")) for (al in c(0.5, 0.9, 0.95)) {
     f <- dea_orderalpha(s$x, s$y, alpha = al, orientation = o)
     for (i in 1:5) {
@@ -77,7 +77,7 @@ test_that("scores move monotonically toward the full frontier", {
   ao <- dea_orderm(s$x, s$y, m = 5, orientation = "out")$eff
   bo <- dea_orderm(s$x, s$y, m = 50, orientation = "out")$eff
   expect_true(all(ao <= bo + 1e-12))
-  ## And in alpha.
+  # And in alpha.
   expect_true(all(dea_orderalpha(s$x, s$y, alpha = 0.8)$eff >=
                   dea_orderalpha(s$x, s$y, alpha = 0.99)$eff - 1e-12))
 })
@@ -132,8 +132,8 @@ test_that("arguments are validated and the methods run", {
 })
 
 test_that("efficiency(type = 'score') puts partial frontiers on the input scale", {
-  ## Issue 21, R2: the method ignored `type`, so an output-oriented fit
-  ## returned phi (0.93 to 3.48 here, larger worse) as its "score".
+  # Issue 21, R2: the method ignored `type`, so an output-oriented fit
+  # returned phi (0.93 to 3.48 here, larger worse) as its "score".
   s <- dea_sim(40, 2, 1, seed = 1)
   for (est in c("orderm", "orderalpha")) {
     f_in  <- if (est == "orderm") dea_orderm(s$x, s$y, m = 10) else
@@ -148,7 +148,7 @@ test_that("efficiency(type = 'score') puts partial frontiers on the input scale"
                1 / min(f_out$eff, na.rm = TRUE), label = est)
     expect_error(efficiency(f_out, type = "ratio"), "type")
   }
-  ## Beyond the partial frontier the score passes 1, in either orientation.
+  # Beyond the partial frontier the score passes 1, in either orientation.
   f <- dea_orderm(s$x, s$y, m = 10, orientation = "out")
   expect_true(any(efficiency(f, type = "score") > 1))
   expect_true(any(efficiency(dea_orderm(s$x, s$y, m = 10), type = "score") > 1))

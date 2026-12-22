@@ -1,46 +1,46 @@
-## ---------------------------------------------------------------------------
-## Weight restrictions: assurance regions and the cone-ratio model.
-##
-## An unrestricted DEA score lets every DMU choose the prices that flatter it
-## most, including prices that value an input at zero. Chapter 3 s4 calls
-## fixing that "perhaps the most significant of the proposed extensions to
-## DEA", and the machinery is already here: a restriction is extra ROWS on the
-## multiplier program, which R/lp.R has built since 1.0.0.
-##
-## WHAT CHANGES, AND IT IS NOT SMALL: once restrictions are imposed the
-## envelopment and multiplier forms STOP BEING INTERCHANGEABLE. Strong duality
-## still holds, but the dual of the restricted multiplier program is not the
-## ordinary envelopment program -- it acquires extra terms, one per
-## restriction, which enter the input and output constraints exactly where
-## slacks do:
-##
-##   X'lambda + A_x z <= theta x_o,     Y'lambda - A_y z >= y_o,    z >= 0
-##
-## Those `A z` terms are the RESIDUE. They are not slacks, they are not peers'
-## contributions, and a package that reports them as either is reporting a
-## projection onto a point that is not in the technology. So dea_wr() returns
-## the score and the weights and does NOT return lambda, peers or slacks, and
-## says so rather than returning something plausible. That is the whole reason
-## this is a separate entry point instead of an argument to dea().
-##
-## THE SCORE IS THE MULTIPLIER OPTIMUM. With no restrictions it equals dea()'s
-## to solver precision, and the tests assert that -- it is the one case where
-## the two forms can still be compared, and it is what makes the rest
-## believable.
-##
-## UNITS. The solver works on columns divided by their means, so a weight the
-## solver reports applies to x_i / sx_i and the caller's weight is v_i / sx_i
-## (see .dea_multipliers()). A restriction is written in the CALLER's units, so
-## its coefficients are divided by the same factors on the way in. Getting this
-## wrong would not error: it would quietly impose a different restriction, on
-## data whose scale nobody stated. test-weights.R fixes it by requiring the
-## restricted score to be identical with scaling on and off.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Weight restrictions: assurance regions and the cone-ratio model.
+#
+# An unrestricted DEA score lets every DMU choose the prices that flatter it
+# most, including prices that value an input at zero. Chapter 3 s4 calls
+# fixing that "perhaps the most significant of the proposed extensions to
+# DEA", and the machinery is already here: a restriction is extra ROWS on the
+# multiplier program, which R/lp.R has built since 1.0.0.
+#
+# WHAT CHANGES, AND IT IS NOT SMALL: once restrictions are imposed the
+# envelopment and multiplier forms STOP BEING INTERCHANGEABLE. Strong duality
+# still holds, but the dual of the restricted multiplier program is not the
+# ordinary envelopment program -- it acquires extra terms, one per
+# restriction, which enter the input and output constraints exactly where
+# slacks do:
+#
+#   X'lambda + A_x z <= theta x_o,     Y'lambda - A_y z >= y_o,    z >= 0
+#
+# Those `A z` terms are the RESIDUE. They are not slacks, they are not peers'
+# contributions, and a package that reports them as either is reporting a
+# projection onto a point that is not in the technology. So dea_wr() returns
+# the score and the weights and does NOT return lambda, peers or slacks, and
+# says so rather than returning something plausible. That is the whole reason
+# this is a separate entry point instead of an argument to dea().
+#
+# THE SCORE IS THE MULTIPLIER OPTIMUM. With no restrictions it equals dea()'s
+# to solver precision, and the tests assert that -- it is the one case where
+# the two forms can still be compared, and it is what makes the rest
+# believable.
+#
+# UNITS. The solver works on columns divided by their means, so a weight the
+# solver reports applies to x_i / sx_i and the caller's weight is v_i / sx_i
+# (see .dea_multipliers()). A restriction is written in the CALLER's units, so
+# its coefficients are divided by the same factors on the way in. Getting this
+# wrong would not error: it would quietly impose a different restriction, on
+# data whose scale nobody stated. test-weights.R fixes it by requiring the
+# restricted score to be identical with scaling on and off.
+# ---------------------------------------------------------------------------
 
-## A restriction set is a list of rows, each `a'v + b'u  (type)  rhs`, with the
-## coefficients in the caller's units. The constructors below all produce that
-## shape; they exist so a caller writes what they mean rather than assembling
-## a matrix and hoping the column order is the one the package used.
+# A restriction set is a list of rows, each `a'v + b'u  (type)  rhs`, with the
+# coefficients in the caller's units. The constructors below all produce that
+# shape; they exist so a caller writes what they mean rather than assembling
+# a matrix and hoping the column order is the one the package used.
 .wr_new <- function(v, u, type, rhs, label) {
   structure(list(rows = list(list(v = v, u = u, type = type, rhs = rhs,
                                   label = label))),
@@ -69,10 +69,10 @@ wr_bound <- function(on = c("v", "u"), index, lower = NA, upper = NA) {
   do.call(c, out)
 }
 
-## L <= w[num] / w[den] <= U, written without dividing. A ratio constraint
-## divided out is nonlinear; multiplied through it is a plain row, which is why
-## assurance regions are cheap and why they are stated this way in Thompson et
-## al. (1986).
+# L <= w[num] / w[den] <= U, written without dividing. A ratio constraint
+# divided out is nonlinear; multiplied through it is a plain row, which is why
+# assurance regions are cheap and why they are stated this way in Thompson et
+# al. (1986).
 wr_ratio <- function(on = c("v", "u"), numerator, denominator,
                      lower = NA, upper = NA) {
   on <- .match_arg_ci(on, c("v", "u"), "on")
@@ -91,7 +91,7 @@ wr_ratio <- function(on = c("v", "u"), numerator, denominator,
     .wr_new(v = if (on == "v") coef else NULL,
             u = if (on == "u") coef else NULL, type = "<=", rhs = 0, label = lab)
   out <- list()
-  ## w[num] - U w[den] <= 0  and  L w[den] - w[num] <= 0
+  # w[num] - U w[den] <= 0  and  L w[den] - w[num] <= 0
   if (!is.na(upper))
     out <- c(out, list(side(rbind(c(numerator, 1), c(denominator, -upper)),
                             sprintf("%s[%d]/%s[%d] <= %g", on, numerator, on,
@@ -103,8 +103,8 @@ wr_ratio <- function(on = c("v", "u"), numerator, denominator,
   do.call(c, out)
 }
 
-## The general case of Wong and Beasley (1990): any linear inequality in the
-## weights. `v` and `u` are full-length coefficient vectors (or NULL for none).
+# The general case of Wong and Beasley (1990): any linear inequality in the
+# weights. `v` and `u` are full-length coefficient vectors (or NULL for none).
 wr_linear <- function(v = NULL, u = NULL, type = c("<=", ">=", "="), rhs = 0) {
   type <- match.arg(type)
   if (is.null(v) && is.null(u))
@@ -148,9 +148,9 @@ print.dea_restriction <- function(x, ...) {
   invisible(x)
 }
 
-## Expand the restriction set into a k x (p+q) coefficient matrix, then divide
-## each column by its scale factor so that the rows mean in the SOLVER's
-## coordinates what the caller wrote in theirs.
+# Expand the restriction set into a k x (p+q) coefficient matrix, then divide
+# each column by its scale factor so that the rows mean in the SOLVER's
+# coordinates what the caller wrote in theirs.
 .wr_rows <- function(rs, p, q, sx, sy) {
   if (is.null(rs)) return(NULL)
   if (!inherits(rs, "dea_restriction"))
@@ -188,11 +188,11 @@ print.dea_restriction <- function(x, ...) {
         row[off + i] <<- row[off + i] + z[m, 2L]
       }
     } else {
-      ## A plain vector is always dense coefficients. A length-2 vector was
-      ## once ALSO read as an (index, coefficient) pair whenever its first
-      ## entry was a valid index, so with two inputs wr_linear(v = c(1, -2)),
-      ## meaning v1 - 2 v2 <= 0, became the vacuous -2 v1 <= 0. Sparse terms
-      ## are (index, coefficient) rows of a matrix, and only that.
+      # A plain vector is always dense coefficients. A length-2 vector was
+      # once ALSO read as an (index, coefficient) pair whenever its first
+      # entry was a valid index, so with two inputs wr_linear(v = c(1, -2)),
+      # meaning v1 - 2 v2 <= 0, became the vacuous -2 v1 <= 0. Sparse terms
+      # are (index, coefficient) rows of a matrix, and only that.
       if (length(z) != n)
         stop("A restriction gives ", length(z), " coefficient(s) on ", what,
              " but there are ", n, " (one per ",
@@ -208,9 +208,9 @@ print.dea_restriction <- function(x, ...) {
   row
 }
 
-## ---------------------------------------------------------------------------
-## dea_wr() -- the restricted radial model.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_wr() -- the restricted radial model.
+# ---------------------------------------------------------------------------
 
 dea_wr <- function(x, y, restrictions, data = NULL,
                    rts = c("vrs", "crs", "nirs", "ndrs"),
@@ -237,13 +237,13 @@ dea_wr <- function(x, y, restrictions, data = NULL,
   for (o in seq_len(n)) {
     r <- .lp_mult_at(M, Xs, Ys, o)
     if (!r$status %in% c(0L, 1L)) {
-      ## A fresh object, for the same reason the envelopment sweep needs one:
-      ## inherited basis state, not a statement about the data. An infeasible
-      ## program (2) is a statement about the data and is not retried.
+      # A fresh object, for the same reason the envelopment sweep needs one:
+      # inherited basis state, not a statement about the data. An infeasible
+      # program (2) is a statement about the data and is not retried.
       if (!identical(r$status, 2L)) {
         M2 <- .lp_mult_build(XRs, YRs, rts, orientation, restrict = R)
         r <- .lp_mult_at(M2, Xs, Ys, o)
-        ## Then the fallback settings, as in every other sweep.
+        # Then the fallback settings, as in every other sweep.
         for (opt in .DEA_CONSTANTS$LP_FALLBACK) {
           if (r$status %in% c(0L, 1L, 2L)) break
           M3 <- .lp_mult_build(XRs, YRs, rts, orientation, restrict = R)
@@ -268,11 +268,11 @@ dea_wr <- function(x, y, restrictions, data = NULL,
     eff = eff, model = "radial", rts = rts, orientation = orientation,
     super = FALSE, restricted = TRUE, restrictions = restrictions,
     restriction_labels = R$label,
-    ## Deliberately absent: lambda, peers and slacks. The dual of a restricted
-    ## multiplier program is not the ordinary envelopment program -- it carries
-    ## one extra non-negative term per restriction, in exactly the place a
-    ## slack sits -- so a lambda read off it does not project onto a point of
-    ## the technology and a "slack" read off it is not one. See the header.
+    # Deliberately absent: lambda, peers and slacks. The dual of a restricted
+    # multiplier program is not the ordinary envelopment program -- it carries
+    # one extra non-negative term per restriction, in exactly the place a
+    # slack sits -- so a lambda read off it does not project onto a point of
+    # the technology and a "slack" read off it is not one. See the header.
     lambda = NULL, sum_lambda = NULL, slack_x = NULL, slack_y = NULL,
     v = V, u = U, u0 = u0, multipliers = TRUE, mult_status = st,
     efficient = is.finite(eff) & eff == 1, status = st,
@@ -284,10 +284,10 @@ dea_wr <- function(x, y, restrictions, data = NULL,
   ), class = c("dea_wr", "dea"))
 }
 
-## Restrictions are the one thing here that can make a DEA program genuinely
-## infeasible -- ask for weights no price vector can satisfy and there is no
-## answer, which is information rather than a failure. So the message names the
-## restrictions as the likely cause instead of the generic conditioning advice.
+# Restrictions are the one thing here that can make a DEA program genuinely
+# infeasible -- ask for weights no price vector can satisfy and there is no
+# answer, which is information rather than a failure. So the message names the
+# restrictions as the likely cause instead of the generic conditioning advice.
 .wr_report_unsolved <- function(st, n, k) {
   bad <- !st %in% c(0L, 1L)
   if (!any(bad)) return(invisible(NULL))
@@ -343,23 +343,23 @@ slacks.dea_wr <- function(object, ...) {
        call. = FALSE)
 }
 
-## ---------------------------------------------------------------------------
-## dea_cone() -- the cone-ratio model of Charnes, Cooper, Wei and Huang (1989),
-## which needs no new linear program at all.
-##
-## When the admissible weight sets are polyhedral cones in SUM form,
-## V = {A'alpha : alpha >= 0} and U = {B'gamma : gamma >= 0}, the cone-ratio
-## model is exactly a CCR model on transformed data: Xt = X A', Yt = Y B'
-## (chapter 3 s4). Substituting v = A'alpha into v'x gives alpha'(A x), so the
-## program in alpha on the transformed data IS the program in v on the
-## original -- and alpha >= 0 is what an ordinary DEA program already imposes.
-##
-## So this is a preprocessing step and a call to dea(). What it is NOT is
-## interchangeable with dea_wr(): a cone in sum form becomes a set of
-## INEQUALITIES only through its polar, which is a separate computation and is
-## not generally as small. Both are provided because both appear in the
-## literature and neither is a wrapper for the other.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_cone() -- the cone-ratio model of Charnes, Cooper, Wei and Huang (1989),
+# which needs no new linear program at all.
+#
+# When the admissible weight sets are polyhedral cones in SUM form,
+# V = {A'alpha : alpha >= 0} and U = {B'gamma : gamma >= 0}, the cone-ratio
+# model is exactly a CCR model on transformed data: Xt = X A', Yt = Y B'
+# (chapter 3 s4). Substituting v = A'alpha into v'x gives alpha'(A x), so the
+# program in alpha on the transformed data IS the program in v on the
+# original -- and alpha >= 0 is what an ordinary DEA program already imposes.
+#
+# So this is a preprocessing step and a call to dea(). What it is NOT is
+# interchangeable with dea_wr(): a cone in sum form becomes a set of
+# INEQUALITIES only through its polar, which is a separate computation and is
+# not generally as small. Both are provided because both appear in the
+# literature and neither is a wrapper for the other.
+# ---------------------------------------------------------------------------
 
 dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
                      rts = c("crs", "vrs", "nirs", "ndrs"),
@@ -368,19 +368,19 @@ dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
   call <- match.call()
   .dea_reject_foreign_dots(match.call(expand.dots = FALSE)$..., "dea_cone", parent.frame())
   rts <- .match_arg_ci(rts, c("crs", "vrs", "nirs", "ndrs"), "rts")
-  ## xref/yref are arguments here, not left to `...`: passed through to dea()
-  ## they reached it UNTRANSFORMED, so the evaluated DMUs were in cone units
-  ## and the reference set in the original ones, and the scores were wrong.
+  # xref/yref are arguments here, not left to `...`: passed through to dea()
+  # they reached it UNTRANSFORMED, so the evaluated DMUs were in cone units
+  # and the reference set in the original ones, and the scores were wrong.
   d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_cone")
   A <- .cone_matrix(A, ncol(d$X), "A", "input")
   B <- .cone_matrix(B, ncol(d$Y), "B", "output")
-  ## .dea_data() has checked that the data are non-negative, so negative
-  ## transformed data can only come from a negative generator. dea() used to
-  ## report it as "Negative values in `x` or `y`".
+  # .dea_data() has checked that the data are non-negative, so negative
+  # transformed data can only come from a negative generator. dea() used to
+  # report it as "Negative values in `x` or `y`".
   .cone_sign_check(A, rbind(d$X, d$XR), "A", "input")
   .cone_sign_check(B, rbind(d$Y, d$YR), "B", "output")
-  ## .dea_data() above has already warned about repeated unit names; the
-  ## transformed matrices keep the same row names, so dea() would warn again.
+  # .dea_data() above has already warned about repeated unit names; the
+  # transformed matrices keep the same row names, so dea() would warn again.
   fit <- .dea_quiet_dup_names(if (d$self) {
     dea(d$X %*% t(A), d$Y %*% t(B), rts = rts, orientation = orientation, ...)
   } else {
@@ -415,9 +415,9 @@ dea_cone <- function(x, y, A = NULL, B = NULL, data = NULL,
   if (any(!is.finite(M)))
     stop("`", what, "` contains missing or non-finite values.", call. = FALSE)
   if (nrow(M) < k) {
-    ## Fewer generators than dimensions is a cone with empty interior: every
-    ## weight vector is forced onto a lower-dimensional face, which is legal
-    ## and is almost never what someone meant to type.
+    # Fewer generators than dimensions is a cone with empty interior: every
+    # weight vector is forced onto a lower-dimensional face, which is legal
+    # and is almost never what someone meant to type.
     warning("`", what, "` has ", nrow(M), " generator(s) for ", k, " ", side,
             "(s), so the admissible weights lie in a ", nrow(M),
             "-dimensional subspace. That is a much stronger restriction than ",

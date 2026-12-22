@@ -5,11 +5,11 @@ test_that("the bootstrap corrects a bias in the right direction", {
 
   expect_s3_class(b, "dea_boot")
   expect_equal(dim(b$boot), c(30L, 60L))
-  ## The estimated frontier is inside the true one, so theta_hat is biased
-  ## TOWARD 1 and the bootstrap replications sit above the original scores.
+  # The estimated frontier is inside the true one, so theta_hat is biased
+  # TOWARD 1 and the bootstrap replications sit above the original scores.
   expect_true(mean(b$table$bias) > 0)
   expect_true(all(b$table$bias_corrected <= b$table$eff + 1e-9))
-  ## The interval brackets the corrected estimate by construction.
+  # The interval brackets the corrected estimate by construction.
   expect_true(all(b$table$ci_lower <= b$table$bias_corrected + 1e-8))
   expect_true(all(b$table$ci_upper >= b$table$bias_corrected - 1e-8))
   expect_true(all(b$table$se >= 0))
@@ -24,7 +24,7 @@ test_that("a seed makes the bootstrap reproducible and leaves the RNG alone", {
   after <- runif(1)
   b2 <- dea_boot(fit, B = 20, seed = 42, progress = FALSE)
   expect_equal(b1$table$bias, b2$table$bias)
-  ## The caller's stream is where they left it, not where the bootstrap left it.
+  # The caller's stream is where they left it, not where the bootstrap left it.
   expect_equal(before, after)
 })
 
@@ -42,19 +42,19 @@ test_that("output orientation reflects on the correct side of 1", {
   d <- toy(n = 30, p = 1, q = 1, seed = 7)
   fit <- dea(d$x, d$y, rts = "vrs", orientation = "out")
   b <- dea_boot(fit, B = 40, seed = 2, progress = FALSE)
-  ## phi >= 1, so the bias runs the other way: phi_hat understates phi.
+  # phi >= 1, so the bias runs the other way: phi_hat understates phi.
   expect_true(mean(b$table$bias) < 0)
   expect_true(all(b$table$bias_corrected >= b$table$eff - 1e-9))
-  ## Bootstrap scores may cross 1: the pseudo-technology is a shrunken copy
-  ## of the estimated one, so an original observation need not lie inside it.
-  ## That tail is the interval, not an error -- clamping it would truncate the
-  ## very thing being measured.
+  # Bootstrap scores may cross 1: the pseudo-technology is a shrunken copy
+  # of the estimated one, so an original observation need not lie inside it.
+  # That tail is the interval, not an error -- clamping it would truncate the
+  # very thing being measured.
   expect_true(any(b$boot < 1))
   expect_true(all(is.finite(b$boot)))
 })
 
-## Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
-## "Reliability".
+# Regression tests for bugs fixed before 1.1.0 went to CRAN. See NEWS.md,
+# "Reliability".
 
 test_that("`seed` reproduces a parallel bootstrap", {
   skip_on_os("windows")
@@ -67,11 +67,11 @@ test_that("`seed` reproduces a parallel bootstrap", {
 })
 
 test_that("an input-oriented draw that folds below zero is redrawn, not clamped", {
-  ## DMU 7 scores 0.025, so the reflected set reaches 1.975 and, at this
-  ## bandwidth, smoothed draws above 2 are common. They fold to theta <= 0.
-  ## Clamped to 1e-12, such a draw put a pseudo-DMU at 1e12 times its inputs,
-  ## and the efficient DMUs scored about 1e12 (or NA) against it in that
-  ## replication.
+  # DMU 7 scores 0.025, so the reflected set reaches 1.975 and, at this
+  # bandwidth, smoothed draws above 2 are common. They fold to theta <= 0.
+  # Clamped to 1e-12, such a draw put a pseudo-DMU at 1e12 times its inputs,
+  # and the efficient DMUs scored about 1e12 (or NA) against it in that
+  # replication.
   x <- c(1, 2, 3, 4, 5, 6, 40); y <- c(1, 2, 2.5, 3, 3.2, 3.3, 1)
   fit <- dea(x, y, rts = "vrs", orientation = "in")
   b <- dea_boot(fit, B = 200, bw = 0.3, seed = 1, progress = FALSE)
@@ -81,12 +81,12 @@ test_that("an input-oriented draw that folds below zero is redrawn, not clamped"
 })
 
 test_that("the clamp's reproduction: data seed 200267, bootstrap seed 267, DMU 78", {
-  ## The design of the C1 coverage study (tools/c1_coverage.R, "mix", n = 200)
-  ## where the clamp was found. On 1.1.0, 47 of these 200 replications held NA
-  ## scores and DMU 78 -- the efficient DMU with the largest output -- scored
-  ## 1e12 in one. Its largest score is now about 262: under vrs only its own
-  ## pseudo-copy can score it, so a draw near theta = 0 still gives a large
-  ## score, and that tail belongs to the method.
+  # The design of the C1 coverage study (tools/c1_coverage.R, "mix", n = 200)
+  # where the clamp was found. On 1.1.0, 47 of these 200 replications held NA
+  # scores and DMU 78 -- the efficient DMU with the largest output -- scored
+  # 1e12 in one. Its largest score is now about 262: under vrs only its own
+  # pseudo-copy can score it, so a draw near theta = 0 still gives a large
+  # score, and that tail belongs to the method.
   skip_on_cran()
   set.seed(200267)
   x0 <- matrix(stats::runif(400, 1, 2), 200, 2)

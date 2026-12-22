@@ -23,7 +23,7 @@ test_that("bad data is refused with an actionable message", {
 test_that("a sample too small for its dimensions warns rather than lying", {
   s <- dea_sim(8, p = 2, q = 2, seed = 1)
   expect_warning(dea(s$x, s$y, rts = "vrs"), "efficient by dimension alone")
-  ## And the warning is right: nearly everything comes back efficient.
+  # And the warning is right: nearly everything comes back efficient.
   fit <- suppressWarnings(dea(s$x, s$y, rts = "vrs"))
   expect_gt(mean(fit$eff == 1), 0.5)
 })
@@ -31,20 +31,20 @@ test_that("a sample too small for its dimensions warns rather than lying", {
 test_that("zeros are handled where they are defined and refused where they are not", {
   s <- dea_sim(40, p = 2, q = 1, seed = 2)
   x0 <- s$x; x0[1:3, 1] <- 0
-  ## A radial input-oriented program tolerates a zero input.
+  # A radial input-oriented program tolerates a zero input.
   fit <- dea(x0, s$y, rts = "vrs", orientation = "in")
   expect_true(all(is.finite(fit$eff)))
-  ## The slacks-based measure divides by it and says so.
+  # The slacks-based measure divides by it and says so.
   expect_error(dea_sbm(x0, s$y), "strictly positive")
 })
 
 test_that("degenerate samples do not crash", {
-  ## Every DMU identical: all efficient, no slack, one peer set.
+  # Every DMU identical: all efficient, no slack, one peer set.
   x <- matrix(rep(2, 20), ncol = 1); y <- matrix(rep(3, 20), ncol = 1)
   fit <- suppressWarnings(dea(x, y, rts = "vrs"))
   expect_true(all(fit$eff == 1))
   expect_true(all(fit$efficient))
-  ## A single reference DMU.
+  # A single reference DMU.
   one <- suppressWarnings(dea(x, y, rts = "crs",
                               xref = matrix(1, 1, 1), yref = matrix(1, 1, 1)))
   expect_true(all(is.finite(one$eff)))

@@ -1,50 +1,50 @@
-## ---------------------------------------------------------------------------
-## dea_outlier() -- Wilson's (1993) outlier statistic.
-##
-## WHAT IT MEASURES.  Stack inputs and outputs into Z = [X Y], n x (p+q).  For
-## a set L of r DMUs, the statistic is
-##
-##     R_L = det(Z_(L)' Z_(L)) / det(Z' Z)
-##
-## where Z_(L) drops the rows in L.  det(Z'Z) is the squared volume of the data
-## cloud; R_L is the share of it left once L is removed.  A group of DMUs far
-## from the rest -- in any direction, frontier or not -- takes a large share
-## with it, so its R_L is small.  The matrix is NOT centred, as in Wilson's
-## paper and in Benchmarking::outlier.ap: the cloud is measured from the
-## origin, which is where a DEA technology starts.
-##
-## HOW IT IS COMPUTED.  By the matrix determinant lemma,
-##
-##     det(Z'Z - Z_L' Z_L) = det(Z'Z) det(I_r - Z_L (Z'Z)^{-1} Z_L')
-##
-## so R_L = det(I_r - H_LL), with H = Z (Z'Z)^{-1} Z' the hat matrix.  H is
-## formed once from a QR decomposition, and every subset then costs the
-## determinant of an r x r matrix -- for r <= 3 a closed form, vectorised over
-## all subsets.  Benchmarking::outlier.ap instead forms and factors a
-## (p+q) x (p+q) matrix for every subset.  For r = 1 the statistic is 1 minus
-## the leverage h_ii, which is the closed-form check in the tests.
-##
-## The ratio is unchanged by rescaling any column (the factor cancels), so no
-## scaling is applied.
-##
-## WHAT IT DOES NOT DO.  Wilson's diagnostic is graphical: for each r, plot
-## log(R_L / R_min) for the smallest few R_L, and a subset whose value stands
-## well apart from the rest is a candidate group.  There is no threshold in the
-## paper and none is invented here; the function reports and plots, and never
-## labels a DMU an outlier.
-##
-## A BUG IT DOES NOT SHARE.  outlier.ap records the minimising subset only when
-## a later subset beats the running minimum, so when the very first subset
-## enumerated -- DMUs 1..r -- is the minimum, its `imat` row is NA.  Measured:
-## twelve DMUs with DMU 1 the obvious outlier gives imat[1, ] = NA; the same
-## data with DMU 1 moved to the end gives 12.  Here every subset is ranked.
-##
-## CONNECTION TO summary.dea.  summary() lists efficient DMUs that are in no
-## other DMU's reference set -- efficient for want of anything to compare
-## them with.  That is a statement about the frontier; Wilson's is about the
-## whole data cloud.  A DMU flagged by both is the case most worth checking by
-## hand.  Given a self-referenced dea() fit of the same DMUs, `fit` marks them.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_outlier() -- Wilson's (1993) outlier statistic.
+#
+# WHAT IT MEASURES.  Stack inputs and outputs into Z = [X Y], n x (p+q).  For
+# a set L of r DMUs, the statistic is
+#
+#     R_L = det(Z_(L)' Z_(L)) / det(Z' Z)
+#
+# where Z_(L) drops the rows in L.  det(Z'Z) is the squared volume of the data
+# cloud; R_L is the share of it left once L is removed.  A group of DMUs far
+# from the rest -- in any direction, frontier or not -- takes a large share
+# with it, so its R_L is small.  The matrix is NOT centred, as in Wilson's
+# paper and in Benchmarking::outlier.ap: the cloud is measured from the
+# origin, which is where a DEA technology starts.
+#
+# HOW IT IS COMPUTED.  By the matrix determinant lemma,
+#
+#     det(Z'Z - Z_L' Z_L) = det(Z'Z) det(I_r - Z_L (Z'Z)^{-1} Z_L')
+#
+# so R_L = det(I_r - H_LL), with H = Z (Z'Z)^{-1} Z' the hat matrix.  H is
+# formed once from a QR decomposition, and every subset then costs the
+# determinant of an r x r matrix -- for r <= 3 a closed form, vectorised over
+# all subsets.  Benchmarking::outlier.ap instead forms and factors a
+# (p+q) x (p+q) matrix for every subset.  For r = 1 the statistic is 1 minus
+# the leverage h_ii, which is the closed-form check in the tests.
+#
+# The ratio is unchanged by rescaling any column (the factor cancels), so no
+# scaling is applied.
+#
+# WHAT IT DOES NOT DO.  Wilson's diagnostic is graphical: for each r, plot
+# log(R_L / R_min) for the smallest few R_L, and a subset whose value stands
+# well apart from the rest is a candidate group.  There is no threshold in the
+# paper and none is invented here; the function reports and plots, and never
+# labels a DMU an outlier.
+#
+# A BUG IT DOES NOT SHARE.  outlier.ap records the minimising subset only when
+# a later subset beats the running minimum, so when the very first subset
+# enumerated -- DMUs 1..r -- is the minimum, its `imat` row is NA.  Measured:
+# twelve DMUs with DMU 1 the obvious outlier gives imat[1, ] = NA; the same
+# data with DMU 1 moved to the end gives 12.  Here every subset is ranked.
+#
+# CONNECTION TO summary.dea.  summary() lists efficient DMUs that are in no
+# other DMU's reference set -- efficient for want of anything to compare
+# them with.  That is a statement about the frontier; Wilson's is about the
+# whole data cloud.  A DMU flagged by both is the case most worth checking by
+# hand.  Given a self-referenced dea() fit of the same DMUs, `fit` marks them.
+# ---------------------------------------------------------------------------
 
 dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
                         ...) {
@@ -53,9 +53,9 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   call <- match.call()
   t0 <- proc.time()[["elapsed"]]
 
-  ## .dea_data() warns when there are few DMUs per variable, which is about
-  ## a frontier being efficient by dimension. There is no frontier here, and
-  ## the real limit is checked below, so that warning is muffled.
+  # .dea_data() warns when there are few DMUs per variable, which is about
+  # a frontier being efficient by dimension. There is no frontier here, and
+  # the real limit is checked below, so that warning is muffled.
   d <- withCallingHandlers(
     .dea_data(x, y, data, NULL, NULL, NULL, FALSE, "dea_outlier"),
     warning = function(w) {
@@ -94,9 +94,9 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   Q <- qr.Q(qz)
   H <- tcrossprod(Q)
 
-  ## The vectorised closed forms hold every subset in memory at once; the
-  ## general case loops over them. Both are capped rather than left to run
-  ## for hours or exhaust memory.
+  # The vectorised closed forms hold every subset in memory at once; the
+  # general case loops over them. Both are capped rather than left to run
+  # for hours or exhaust memory.
   cap <- function(r) if (r <= 3L) 1e7 else 1e6
   for (r in seq_len(ndel)) {
     m <- choose(n, r)
@@ -118,14 +118,14 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
   for (r in seq_len(ndel)) {
     cmb <- if (r == 1L) matrix(seq_len(n), 1L) else utils::combn(n, r)
     R <- .wilson_ratios(H, cmb, r)
-    ## R is a determinant of I - H_LL with H a projection, so it lies in
-    ## [0, 1]; rounding can put it a hair outside.
+    # R is a determinant of I - H_LL with H a projection, so it lies in
+    # [0, 1]; rounding can put it a hair outside.
     R <- pmin(pmax(R, 0), 1)
-    ## A group whose removal leaves fewer than k independent rows has R = 0
-    ## exactly, but the determinant comes out as rounding noise (1e-16 or so)
-    ## or a hair below 0, and the noise then ranks these groups and turns
-    ## their log ratios into large finite numbers. Settle them by the rank of
-    ## what is left, which ties and duplicated DMUs make exact.
+    # A group whose removal leaves fewer than k independent rows has R = 0
+    # exactly, but the determinant comes out as rounding noise (1e-16 or so)
+    # or a hair below 0, and the noise then ranks these groups and turns
+    # their log ratios into large finite numbers. Settle them by the rank of
+    # what is left, which ties and duplicated DMUs make exact.
     tiny <- which(R < .WILSON_ZERO)
     if (length(tiny)) {
       dep <- vapply(tiny, function(j)
@@ -133,16 +133,16 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
         logical(1L))
       R[tiny[dep]] <- 0
     }
-    ## Ties are broken by the subsets' lexicographic order (combn()'s), and
-    ## values equal to 10 significant digits count as tied. The determinants
-    ## of two subsets that are equal in exact arithmetic come out an ulp or
-    ## two apart, and which one is smaller depends on the platform: on the R
-    ## 4.0.0 CI cell the five-DMU example's tie at 5/117 put {3, 5} before
-    ## {2, 5}, the reverse of R 4.3, and imat followed it.
+    # Ties are broken by the subsets' lexicographic order (combn()'s), and
+    # values equal to 10 significant digits count as tied. The determinants
+    # of two subsets that are equal in exact arithmetic come out an ulp or
+    # two apart, and which one is smaller depends on the platform: on the R
+    # 4.0.0 CI cell the five-DMU example's tie at 5/117 put {3, 5} before
+    # {2, 5}, the reverse of R 4.3, and imat followed it.
     keep <- order(signif(R, 10), seq_along(R))[seq_len(min(last, length(R)))]
     rmin[r] <- R[keep[1L]]
-    ## With rmin = 0, a group that also leaves a rank-deficient remainder ties
-    ## with it (log ratio 0) and every other group is infinitely far (Inf).
+    # With rmin = 0, a group that also leaves a rank-deficient remainder ties
+    # with it (log ratio 0) and every other group is infinitely far (Inf).
     lr <- if (rmin[r] > 0) log(R[keep] / rmin[r]) else
             ifelse(R[keep] == 0, 0, Inf)
     ratio[seq_along(lr), r] <- lr
@@ -182,14 +182,14 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     class = "dea_outlier")
 }
 
-## Below .WILSON_ZERO a ratio is checked for rank deficiency of what is left,
-## at a QR tolerance far tighter than qr()'s default, so only an exact (or
-## nearly exact) dependence is set to 0.
+# Below .WILSON_ZERO a ratio is checked for rank deficiency of what is left,
+# at a QR tolerance far tighter than qr()'s default, so only an exact (or
+# nearly exact) dependence is set to 0.
 .WILSON_ZERO <- 1e-12
 .WILSON_RANK_TOL <- 1e-10
 
-## det(I_r - H[L, L]) for every column L of `cmb`. Closed forms for r <= 3,
-## the general determinant otherwise.
+# det(I_r - H[L, L]) for every column L of `cmb`. Closed forms for r <= 3,
+# the general determinant otherwise.
 .wilson_ratios <- function(H, cmb, r) {
   if (r == 1L) return(1 - diag(H)[cmb[1L, ]])
   hd <- diag(H)
@@ -232,10 +232,10 @@ print.dea_outlier <- function(x, ...) {
   invisible(x)
 }
 
-## Wilson's log-ratio plot, as in Benchmarking::outlier.ap.plot: for each group
-## size, the log ratios of the 2nd to nlen-th smallest R to the smallest, with
-## a dashed line through the 2nd. A dashed line far above 0 at some group
-## size is what Wilson looks for.
+# Wilson's log-ratio plot, as in Benchmarking::outlier.ap.plot: for each group
+# size, the log ratios of the 2nd to nlen-th smallest R to the smallest, with
+# a dashed line through the 2nd. A dashed line far above 0 at some group
+# size is what Wilson looks for.
 plot.dea_outlier <- function(x, xlab = "Number of DMUs removed",
                              ylab = "log ratio", ...) {
   R <- x$ndel

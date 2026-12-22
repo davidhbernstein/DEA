@@ -1,9 +1,9 @@
-## B3: the domination screen (.dea_screen()) drops reference columns that
-## another column dominates. These tests refit with the screen switched off
-## (every column kept) and require the same answer: every non-numeric output,
-## `efficient`, `status` and the peer sets identical, and every number equal
-## to solver tolerance -- the screen changes the simplex's path, not its
-## optimum, so the last bits can move (see the note at .dea_screen()).
+# B3: the domination screen (.dea_screen()) drops reference columns that
+# another column dominates. These tests refit with the screen switched off
+# (every column kept) and require the same answer: every non-numeric output,
+# `efficient`, `status` and the peer sets identical, and every number equal
+# to solver tolerance -- the screen changes the simplex's path, not its
+# optimum, so the last bits can move (see the note at .dea_screen()).
 
 screen_off <- function(expr) {
   local_mocked_bindings(.dea_screen = function(X, Y) seq_len(nrow(X)))
@@ -40,7 +40,7 @@ test_that(".dea_screen() keeps exactly the undominated rows", {
       (any(X[k, ] < X[j, ]) || any(Y[k, ] > Y[j, ])), logical(1))), logical(1)))
   expect_identical(.dea_screen(X, Y), brute)
   expect_true(length(brute) < n)
-  ## Neither copy of an undominated duplicate dominates the other.
+  # Neither copy of an undominated duplicate dominates the other.
   if (1L %in% brute) expect_true(2L %in% brute)
   expect_identical(.dea_screen(X[1, , drop = FALSE], Y[1, , drop = FALSE]), 1L)
 })
@@ -95,9 +95,9 @@ test_that("estimators built on dea() give the same answer with and without the s
   pn$x1 <- stats::runif(45, 1, 3); pn$x2 <- stats::runif(45, 1, 3)
   pn$y1 <- (pn$x1 * pn$x2)^0.4 * exp(-stats::rexp(45, 3)) * (1 + 0.05 * pn$t)
   pcalls <- list(
-    ## Two mixed-period programs are infeasible under vrs on these data, with
-    ## or without the screen, and dea_malmquist() says so; that warning is not
-    ## what this test is about.
+    # Two mixed-period programs are infeasible under vrs on these data, with
+    # or without the screen, and dea_malmquist() says so; that warning is not
+    # what this test is about.
     malmquist = function() suppressWarnings(
       dea_malmquist(cbind(pn$x1, pn$x2), cbind(pn$y1), id = pn$id,
                     period = pn$t, rts = "vrs")),

@@ -1,22 +1,22 @@
-## ---------------------------------------------------------------------------
-## test-edge-cases.R -- every exported estimator on data at the edge.
-##
-## The rule each case is held to: a correct answer, a warning that names the
-## problem, or a refusal. Never a silent NA, and never a wrong score. Each case
-## carries one of four labels, which say what kind of edge it is:
-##
-##   boundary          legal data the model is defined on, at the edge of it
-##                     (a zero entry, n below 3(p + q), a single DMU)
-##   degenerate        legal data that makes the answer trivial or tied
-##                     (a constant column, an exact duplicate DMU)
-##   out-of-domain     data the model is not defined on (NA, Inf, negative
-##                     values, a DMU with no input or no output at all)
-##   numerical stress  legal data that is hard for the solver (a column whose
-##                     values span six orders of magnitude)
-##
-## Written for issue #8, item B8. The battery found four holes, fixed in the
-## same change and pinned in the last block of this file.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# test-edge-cases.R -- every exported estimator on data at the edge.
+#
+# The rule each case is held to: a correct answer, a warning that names the
+# problem, or a refusal. Never a silent NA, and never a wrong score. Each case
+# carries one of four labels, which say what kind of edge it is:
+#
+#   boundary          legal data the model is defined on, at the edge of it
+#                     (a zero entry, n below 3(p + q), a single DMU)
+#   degenerate        legal data that makes the answer trivial or tied
+#                     (a constant column, an exact duplicate DMU)
+#   out-of-domain     data the model is not defined on (NA, Inf, negative
+#                     values, a DMU with no input or no output at all)
+#   numerical stress  legal data that is hard for the solver (a column whose
+#                     values span six orders of magnitude)
+#
+# Written for issue #8, item B8. The battery found four holes, fixed in the
+# same change and pinned in the last block of this file.
+# ---------------------------------------------------------------------------
 
 edge_data <- function(n = 24, seed = 42) {
   set.seed(seed)
@@ -34,16 +34,16 @@ edge_rows <- function(d, i) {
   d
 }
 
-## Every cross-sectional estimator, with the range its score must fall in.
-## `eff` is theta, phi, rho or beta depending on the model, which is why each
-## entry states its own range rather than sharing one. `domain` says which data
-## the estimator accepts:
-##   "radial"   non-negative data, through .dea_check()
-##   "positive" strictly positive data (it divides by every entry, or logs it)
-##   "any"      data of either sign: a directional model, which states its own
-##              direction and is defined wherever the direction is
-## `frontier` is the score of a DMU on the frontier: 1 unless stated (0 for
-## the directional distances).
+# Every cross-sectional estimator, with the range its score must fall in.
+# `eff` is theta, phi, rho or beta depending on the model, which is why each
+# entry states its own range rather than sharing one. `domain` says which data
+# the estimator accepts:
+#   "radial"   non-negative data, through .dea_check()
+#   "positive" strictly positive data (it divides by every entry, or logs it)
+#   "any"      data of either sign: a directional model, which states its own
+#              direction and is defined wherever the direction is
+# `frontier` is the score of a DMU on the frontier: 1 unless stated (0 for
+# the directional distances).
 EDGE_EST <- list(
   dea_vrs_in  = list(fit = function(d) dea(d$x, d$y),
                      lo = 0, hi = 1, domain = "radial"),
@@ -99,9 +99,9 @@ edge_score <- function(e, f) {
   as.numeric(s)
 }
 
-## Run one fit and keep what it said: the result or the error, every warning,
-## and nothing printed. Messages (dea_nd's note on non-discretionary outputs,
-## for one) are not part of the contract here.
+# Run one fit and keep what it said: the result or the error, every warning,
+# and nothing printed. Messages (dea_nd's note on non-discretionary outputs,
+# for one) are not part of the contract here.
 edge_run <- function(f) {
   ws <- character(0)
   out <- withCallingHandlers(
@@ -114,8 +114,8 @@ edge_run <- function(f) {
   list(out = out, warnings = ws, error = inherits(out, "edge_error"))
 }
 
-## The contract for a fit that did return: every score is a number in the
-## model's range. A missing score is allowed only if a warning was raised.
+# The contract for a fit that did return: every score is a number in the
+# model's range. A missing score is allowed only if a warning was raised.
 expect_scores_ok <- function(r, e, label) {
   expect_false(r$error, label = paste(label, "returned"))
   if (r$error) return(invisible())
@@ -131,9 +131,9 @@ expect_scores_ok <- function(r, e, label) {
               label = paste0(label, " scores lie in [", e$lo, ", ", e$hi, "]"))
 }
 
-## ---------------------------------------------------------------------------
-## Out of domain: missing, infinite and negative data.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Out of domain: missing, infinite and negative data.
+# ---------------------------------------------------------------------------
 
 test_that("NA and Inf are refused by every estimator, naming the problem [out-of-domain]", {
   d0 <- edge_data()
@@ -156,19 +156,19 @@ test_that("negative data is refused, or warned about by the directional models [
     e <- EDGE_EST[[nm]]
     r <- edge_run(function() e$fit(d))
     if (identical(nm, "dea_weak")) {
-      ## Directional, but its technology scales the bads by a common factor,
-      ## which a negative level breaks; it refuses with its own wording.
+      # Directional, but its technology scales the bads by a common factor,
+      # which a negative level breaks; it refuses with its own wording.
       expect_true(r$error, label = nm)
       expect_match(r$out$msg, "Negative values", label = nm)
     } else if (identical(nm, "dea_add")) {
-      ## The additive model under vrs (its default) is translation invariant
-      ## in every variable (Ali and Seiford 1990), so a negative input is
-      ## shifted for the solve and the scores are those of the shifted data.
+      # The additive model under vrs (its default) is translation invariant
+      # in every variable (Ali and Seiford 1990), so a negative input is
+      # shifted for the solve and the scores are those of the shifted data.
       expect_scores_ok(r, e, nm)
     } else if (identical(e$domain, "any")) {
-      ## The translation property makes a directional model defined on data
-      ## of either sign; the default direction (the DMU's own levels) then
-      ## points the wrong way along that axis, and that is what it says.
+      # The translation property makes a directional model defined on data
+      # of either sign; the default direction (the DMU's own levels) then
+      # points the wrong way along that axis, and that is what it says.
       expect_scores_ok(r, e, nm)
       expect_true(any(grepl("negative entries", r$warnings)), label = nm)
     } else {
@@ -178,9 +178,9 @@ test_that("negative data is refused, or warned about by the directional models [
   }
 })
 
-## ---------------------------------------------------------------------------
-## Out of domain: a DMU with no input, or no output, at all.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Out of domain: a DMU with no input, or no output, at all.
+# ---------------------------------------------------------------------------
 
 test_that("a DMU that uses no input at all is refused [out-of-domain]", {
   d <- edge_data(); d$x[1, ] <- 0
@@ -188,8 +188,8 @@ test_that("a DMU that uses no input at all is refused [out-of-domain]", {
     e <- EDGE_EST[[nm]]
     r <- edge_run(function() e$fit(d))
     if (identical(e$domain, "any")) {
-      ## Defined on any data: a free-lunch DMU is a legitimate point of a
-      ## directional technology and the program is bounded under vrs.
+      # Defined on any data: a free-lunch DMU is a legitimate point of a
+      # directional technology and the program is bounded under vrs.
       expect_scores_ok(r, e, nm)
     } else if (identical(e$domain, "positive")) {
       expect_true(r$error, label = nm)
@@ -207,8 +207,8 @@ test_that("a DMU that produces no output at all is refused [out-of-domain]", {
     e <- EDGE_EST[[nm]]
     r <- edge_run(function() e$fit(d))
     if (identical(e$domain, "any") || identical(nm, "dea_undesirable")) {
-      ## dea_undesirable() translates the bad output into a good one, so the
-      ## DMU it scores does produce something.
+      # dea_undesirable() translates the bad output into a good one, so the
+      # DMU it scores does produce something.
       expect_scores_ok(r, e, nm)
     } else if (identical(e$domain, "positive")) {
       expect_true(r$error, label = nm)
@@ -220,9 +220,9 @@ test_that("a DMU that produces no output at all is refused [out-of-domain]", {
   }
 })
 
-## ---------------------------------------------------------------------------
-## Boundary: a single zero entry.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Boundary: a single zero entry.
+# ---------------------------------------------------------------------------
 
 test_that("a zero in one input or one output gives a valid score, or a refusal where the model divides by it [boundary]", {
   for (side in c("x", "y")) {
@@ -242,9 +242,9 @@ test_that("a zero in one input or one output gives a valid score, or a refusal w
   }
 })
 
-## ---------------------------------------------------------------------------
-## Degenerate: a constant column and an exact duplicate.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Degenerate: a constant column and an exact duplicate.
+# ---------------------------------------------------------------------------
 
 test_that("a constant input gives valid scores, and the degenerate answer where it is one [degenerate]", {
   d <- edge_data(); d$x[, 2] <- 2
@@ -252,10 +252,10 @@ test_that("a constant input gives valid scores, and the degenerate answer where 
     e <- EDGE_EST[[nm]]
     expect_scores_ok(edge_run(function() e$fit(d)), e, paste(nm, "constant x2"))
   }
-  ## Under vrs every convex combination uses exactly 2 of x2, so theta * 2 >= 2
-  ## and theta = 1 for every DMU: radial input efficiency cannot contract an
-  ## input that nobody can do with less of. That is the right answer, not a
-  ## solver accident.
+  # Under vrs every convex combination uses exactly 2 of x2, so theta * 2 >= 2
+  # and theta = 1 for every DMU: radial input efficiency cannot contract an
+  # input that nobody can do with less of. That is the right answer, not a
+  # solver accident.
   f <- suppressWarnings(dea(d$x, d$y))
   expect_identical(unname(f$eff), rep(1, nrow(d$x)))
 })
@@ -275,9 +275,9 @@ test_that("an exact duplicate DMU gets exactly its twin's score [degenerate]", {
   }
 })
 
-## ---------------------------------------------------------------------------
-## Boundary: few DMUs, and one.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Boundary: few DMUs, and one.
+# ---------------------------------------------------------------------------
 
 test_that("n < 3(p + q) gives valid scores and a warning that says so [boundary]", {
   d <- edge_rows(edge_data(), 1:8)
@@ -285,8 +285,8 @@ test_that("n < 3(p + q) gives valid scores and a warning that says so [boundary]
     e <- EDGE_EST[[nm]]
     r <- edge_run(function() e$fit(d))
     expect_scores_ok(r, e, paste(nm, "at n = 8"))
-    ## dea_profit() is the one estimator without the rule-of-thumb warning.
-    ## Its scores are still correct ones; see "Left for David" in the PR.
+    # dea_profit() is the one estimator without the rule-of-thumb warning.
+    # Its scores are still correct ones; see "Left for David" in the PR.
     if (!identical(nm, "dea_profit")) {
       expect_true(any(grepl("n < 3\\(", r$warnings)),
                   label = paste(nm, "warns about n < 3(p + q)"))
@@ -309,22 +309,22 @@ test_that("a single DMU is efficient, or the fit says why it cannot be done [bou
     } else {
       expect_scores_ok(r, e, label)
       if (r$error) next
-      ## Alone, a DMU is its own frontier: 1 on a ratio scale, 0 on a
-      ## distance scale (beta), and 1 for order-m, whose m draws are all it.
+      # Alone, a DMU is its own frontier: 1 on a ratio scale, 0 on a
+      # distance scale (beta), and 1 for order-m, whose m draws are all it.
       s <- edge_score(e, r$out)
       expect_equal(s, e$frontier %||% 1, tolerance = 1e-8, label = label)
     }
   }
-  ## Super-efficiency removes the only DMU from its own reference set, so the
-  ## program is infeasible: NA, with status 2 and the reason in print().
+  # Super-efficiency removes the only DMU from its own reference set, so the
+  # program is infeasible: NA, with status 2 and the reason in print().
   f <- suppressWarnings(dea(d$x, d$y, super = TRUE))
   expect_true(is.na(f$eff)); expect_identical(f$status, 2L)
   expect_output(print(f), "NOT SOLVED")
 })
 
-## ---------------------------------------------------------------------------
-## Numerical stress: a column spanning six orders of magnitude.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Numerical stress: a column spanning six orders of magnitude.
+# ---------------------------------------------------------------------------
 
 test_that("a column spread of 1e6 gives valid scores everywhere [numerical stress]", {
   d <- edge_data()
@@ -341,8 +341,8 @@ test_that("under a 1e6 spread the radial scores are the right ones, not just pla
   for (cfg in list(c("vrs", "in"), c("crs", "out"))) {
     f <- dea(d$x, d$y, rts = cfg[1], orientation = cfg[2], slack = FALSE)
     th <- unname(f$eff)
-    ## The peers reproduce the radial projection: the envelopment constraints
-    ## hold at the reported score, relative to the size of each entry.
+    # The peers reproduce the radial projection: the envelopment constraints
+    # hold at the reported score, relative to the size of each entry.
     L <- f$lambda
     px <- if (cfg[2] == "in") th * d$x else d$x
     py <- if (cfg[2] == "in") d$y else th * d$y
@@ -350,20 +350,20 @@ test_that("under a 1e6 spread the radial scores are the right ones, not just pla
                 label = paste(cfg, collapse = "-"))
     expect_true(all(L %*% d$y >= py * (1 - 1e-7) - 1e-9),
                 label = paste(cfg, collapse = "-"))
-    ## The dual (multiplier) program reaches the same optimum.
+    # The dual (multiplier) program reaches the same optimum.
     g <- dea(d$x, d$y, rts = cfg[1], orientation = cfg[2], slack = FALSE,
              peers = FALSE, multipliers = TRUE)
     expect_equal(unname(g$eff), th, tolerance = 1e-7)
-    ## And the answer does not depend on the units of the stretched column.
+    # And the answer does not depend on the units of the stretched column.
     d2 <- d; d2$x[, 1] <- d2$x[, 1] / 1e6
     h <- dea(d2$x, d2$y, rts = cfg[1], orientation = cfg[2], slack = FALSE)
     expect_equal(unname(h$eff), th, tolerance = 1e-7)
   }
 })
 
-## ---------------------------------------------------------------------------
-## The functions that take a fit rather than data, and the panel estimators.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The functions that take a fit rather than data, and the panel estimators.
+# ---------------------------------------------------------------------------
 
 test_that("the inference functions refuse a sample too small for them, by name [boundary]", {
   d1 <- edge_rows(edge_data(), 1)
@@ -377,14 +377,14 @@ test_that("the inference functions refuse a sample too small for them, by name [
   r <- edge_run(function() dea_rts_test(d1$x, d1$y, B = 50, seed = 1,
                                         progress = FALSE))
   expect_true(r$error); expect_match(r$out$msg, "too small")
-  ## One DMU resampled is that DMU every time: the interval collapses onto
-  ## the score, and the warning says the smoothing had nothing to work with.
-  ## (The fit itself already warned that n < 3(p + q).)
+  # One DMU resampled is that DMU every time: the interval collapses onto
+  # the score, and the warning says the smoothing had nothing to work with.
+  # (The fit itself already warned that n < 3(p + q).)
   r <- edge_run(function() dea_boot(f1, B = 50, seed = 1, progress = FALSE))
   expect_false(r$error)
   expect_true(any(grepl("Bandwidth", r$warnings)))
   expect_equal(unname(unlist(r$out$table[1, c("ci_lower", "ci_upper")])), c(1, 1))
-  ## dea_ladder() of the only DMU: it is on the frontier, with nothing to climb.
+  # dea_ladder() of the only DMU: it is on the frontier, with nothing to climb.
   r <- edge_run(function() dea_ladder(f1, dmu = 1))
   expect_false(r$error)
 })
@@ -443,24 +443,24 @@ test_that("the panel estimators score a duplicate unit like its twin [degenerate
                tolerance = 1e-8)
 })
 
-## ---------------------------------------------------------------------------
-## The four holes the battery found, pinned.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The four holes the battery found, pinned.
+# ---------------------------------------------------------------------------
 
 test_that("a reference DMU with no input no longer yields scores of 0 [regression]", {
-  ## Before: dea() under crs reported theta = 0 for EVERY DMU with a warning
-  ## that said "reported as NA"; under vrs the free-lunch DMU itself scored 0
-  ## with status 0 and no warning; dea_cost() returned NaN; dea_wr() and
-  ## dea_cross() stopped with the solver's "Model has not been optimized".
+  # Before: dea() under crs reported theta = 0 for EVERY DMU with a warning
+  # that said "reported as NA"; under vrs the free-lunch DMU itself scored 0
+  # with status 0 and no warning; dea_cost() returned NaN; dea_wr() and
+  # dea_cross() stopped with the solver's "Model has not been optimized".
   d <- edge_data(); d$x[1, ] <- 0
   for (rts in c("crs", "vrs", "nirs", "ndrs")) {
     expect_error(dea(d$x, d$y, rts = rts), "use no input at all")
   }
   expect_error(dea_cost(d$x, d$y, w = c(1, 2)), "use no input at all")
   expect_error(dea_cross(d$x, d$y), "use no input at all")
-  ## An EVALUATED DMU with no input, scored against an external reference set,
-  ## is outside the technology rather than a hole in it: still NA with a
-  ## warning, as test-cross.R pins for dea_cross().
+  # An EVALUATED DMU with no input, scored against an external reference set,
+  # is outside the technology rather than a hole in it: still NA with a
+  # warning, as test-cross.R pins for dea_cross().
   e <- edge_data()
   expect_warning(f <- dea(d$x[1:3, ], d$y[1:3, ], xref = e$x, yref = e$y),
                  "INFEASIBLE")
@@ -468,18 +468,18 @@ test_that("a reference DMU with no input no longer yields scores of 0 [regressio
 })
 
 test_that("the zero-input refusal names DMUs as the fit would label them", {
-  ## Issue 21, R5: it gave row numbers even when the data had names.
+  # Issue 21, R5: it gave row numbers even when the data had names.
   d <- edge_data(); d$x[c(2, 4), ] <- 0
   rownames(d$x) <- paste0("plant_", LETTERS[seq_len(nrow(d$x))])
   expect_error(dea(d$x, d$y), "DMU\\(s\\) plant_B, plant_D use no input at all")
-  ## Names on y alone are used too, as in the fit's own labels.
+  # Names on y alone are used too, as in the fit's own labels.
   d2 <- edge_data(); d2$x[3, ] <- 0
   rownames(d2$y) <- paste0("u", seq_len(nrow(d2$y)))
   expect_error(dea(d2$x, d2$y), "DMU\\(s\\) u3 use no input")
-  ## Unnamed data keep row numbers.
+  # Unnamed data keep row numbers.
   d3 <- edge_data(); d3$x[3, ] <- 0
   expect_error(dea(d3$x, d3$y), "DMU\\(s\\) 3 use no input")
-  ## With an external reference set, the names are the reference set's.
+  # With an external reference set, the names are the reference set's.
   e <- edge_data(); e$x[2, ] <- 0
   rownames(e$x) <- paste0("ref_", seq_len(nrow(e$x)))
   expect_error(dea(d3$x[4:5, ], d3$y[4:5, ], xref = e$x, yref = e$y),
@@ -487,14 +487,14 @@ test_that("the zero-input refusal names DMUs as the fit would label them", {
 })
 
 test_that("dea_nd() refuses a DMU with no discretionary input or output [regression]", {
-  ## Before: theta multiplied nothing and came back 0 with status 0, silently;
-  ## the output side gave NA with a generic "unbounded" warning.
+  # Before: theta multiplied nothing and came back 0 with status 0, silently;
+  # the output side gave NA with a generic "unbounded" warning.
   d <- edge_data(); d$x[1, 1] <- 0
   expect_error(dea_nd(d$x, d$y, nd_x = 2), "zero in every discretionary input")
   d <- edge_data(); d$y[3, 1] <- 0
   expect_error(suppressMessages(dea_nd(d$x, d$y, nd_y = 2, orientation = "out")),
                "DMU\\(s\\) 3 have zero in every discretionary output")
-  ## A zero in a NON-discretionary input is fine: theta still has x1 to scale.
+  # A zero in a NON-discretionary input is fine: theta still has x1 to scale.
   d <- edge_data(); d$x[1, 2] <- 0
   f <- dea_nd(d$x, d$y, nd_x = 2)
   expect_true(all(is.finite(f$eff)))

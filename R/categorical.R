@@ -1,48 +1,48 @@
-## ---------------------------------------------------------------------------
-## dea_categorical() -- categorical environmental variables (Banker and Morey
-## 1986b), as NESTED REFERENCE SETS rather than as a mixed-integer program.
-##
-## THE PROBLEM.  A school in a deprived catchment, a hospital in a rural
-## district, a branch in a small town: the DMU operates in an environment it did
-## not choose and cannot change, and scoring it against units in easier
-## environments measures the environment rather than the management.  The
-## environment is ORDERED but not a quantity -- "more deprived" is a rank, not a
-## number of units of anything -- so it cannot simply be added as an input.
-##
-## THE SOLUTION IS A RESTRICTION ON WHO MAY BE A PEER, AND NOTHING ELSE.  Order
-## the categories from least to most favourable.  A DMU in category k is scored
-## against every DMU in categories 1..k -- everyone whose environment was no
-## better than its own.  That is `xref`/`yref`, which this package has had from
-## the start, applied once per category.  No new program, no integer variables.
-##
-## WHY NOT BANKER AND MOREY'S OWN FORMULATION.  Theirs is a mixed-integer
-## program, and Charnes, Cooper, Lewin and Seiford (1994, ch. 3) are explicit
-## that it "incorrectly prescribes categories that are undefined or
-## meaningless" -- the MIP can hand a DMU a target in a category that does not
-## exist.  Adapting the SOLUTION PROCEDURE rather than the model is both correct
-## and allows several categorical variables at once, which the MIP does not.  So
-## the MIP is deliberately not built.
-##
-## WHICH END IS WHICH, AND WHY IT IS ASKED FOR EXPLICITLY.  Higher category =
-## MORE FAVOURABLE environment.  Category 1 is scored against itself alone;
-## the top category is scored against everybody.  Getting this backwards does
-## not error -- it silently answers the opposite question -- so `category` must
-## be an ordered factor or a numeric rank, an unordered factor is refused, and
-## the reference-set size per category is reported so that the direction is
-## visible in the output rather than taken on trust.
-##
-## THE COST OF NESTING IS SAMPLE SIZE, AND IT FALLS ENTIRELY ON CATEGORY 1.
-## That category is scored against only its own members, so a design that is
-## comfortable pooled can be far below the n >= 3(p+q) rule of thumb once split.
-## Warned about per category, because the scores stay finite and plausible and
-## nothing else would reveal it.
-##
-## IF THE CATEGORIES ARE NOT NESTED, THIS IS THE WRONG FUNCTION.  Public versus
-## private universities are not ordered -- neither environment is a subset of
-## the other's advantages -- and inventing an order produces a number that
-## answers nothing.  The right analysis there is separate ones, and `print()`
-## says so rather than leaving the reader to wonder.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_categorical() -- categorical environmental variables (Banker and Morey
+# 1986b), as NESTED REFERENCE SETS rather than as a mixed-integer program.
+#
+# THE PROBLEM.  A school in a deprived catchment, a hospital in a rural
+# district, a branch in a small town: the DMU operates in an environment it did
+# not choose and cannot change, and scoring it against units in easier
+# environments measures the environment rather than the management.  The
+# environment is ORDERED but not a quantity -- "more deprived" is a rank, not a
+# number of units of anything -- so it cannot simply be added as an input.
+#
+# THE SOLUTION IS A RESTRICTION ON WHO MAY BE A PEER, AND NOTHING ELSE.  Order
+# the categories from least to most favourable.  A DMU in category k is scored
+# against every DMU in categories 1..k -- everyone whose environment was no
+# better than its own.  That is `xref`/`yref`, which this package has had from
+# the start, applied once per category.  No new program, no integer variables.
+#
+# WHY NOT BANKER AND MOREY'S OWN FORMULATION.  Theirs is a mixed-integer
+# program, and Charnes, Cooper, Lewin and Seiford (1994, ch. 3) are explicit
+# that it "incorrectly prescribes categories that are undefined or
+# meaningless" -- the MIP can hand a DMU a target in a category that does not
+# exist.  Adapting the SOLUTION PROCEDURE rather than the model is both correct
+# and allows several categorical variables at once, which the MIP does not.  So
+# the MIP is deliberately not built.
+#
+# WHICH END IS WHICH, AND WHY IT IS ASKED FOR EXPLICITLY.  Higher category =
+# MORE FAVOURABLE environment.  Category 1 is scored against itself alone;
+# the top category is scored against everybody.  Getting this backwards does
+# not error -- it silently answers the opposite question -- so `category` must
+# be an ordered factor or a numeric rank, an unordered factor is refused, and
+# the reference-set size per category is reported so that the direction is
+# visible in the output rather than taken on trust.
+#
+# THE COST OF NESTING IS SAMPLE SIZE, AND IT FALLS ENTIRELY ON CATEGORY 1.
+# That category is scored against only its own members, so a design that is
+# comfortable pooled can be far below the n >= 3(p+q) rule of thumb once split.
+# Warned about per category, because the scores stay finite and plausible and
+# nothing else would reveal it.
+#
+# IF THE CATEGORIES ARE NOT NESTED, THIS IS THE WRONG FUNCTION.  Public versus
+# private universities are not ordered -- neither environment is a subset of
+# the other's advantages -- and inventing an order produces a number that
+# answers nothing.  The right analysis there is separate ones, and `print()`
+# says so rather than leaving the reader to wonder.
+# ---------------------------------------------------------------------------
 
 dea_categorical <- function(x, y, category, data = NULL,
                             rts = c("vrs", "crs", "nirs", "ndrs"),
@@ -62,14 +62,14 @@ dea_categorical <- function(x, y, category, data = NULL,
   n <- nrow(X); p <- ncol(X); q <- ncol(Y)
 
   cat_in <- .cat_resolve(category, data, n)
-  k <- cat_in$index                      ## 1..K, 1 = least favourable
+  k <- cat_in$index                      # 1..K, 1 = least favourable
   lev <- cat_in$levels
   K <- length(lev)
 
-  ## The pooled fit, for the comparison that says whether the categorical
-  ## structure did anything at all. One extra sweep, and without it the output
-  ## cannot distinguish "the environment matters" from "the environment was
-  ## recorded but is irrelevant here".
+  # The pooled fit, for the comparison that says whether the categorical
+  # structure did anything at all. One extra sweep, and without it the output
+  # cannot distinguish "the environment matters" from "the environment was
+  # recorded but is irrelevant here".
   pooled <- suppressWarnings(
     dea(X, Y, rts = rts, orientation = orientation, slack = slack,
         peers = FALSE, scaling = scaling))
@@ -83,11 +83,11 @@ dea_categorical <- function(x, y, category, data = NULL,
 
   for (kk in seq_len(K)) {
     ev <- which(k == kk)
-    rf <- which(k <= kk)                 ## everyone no better off
+    rf <- which(k <= kk)                 # everyone no better off
     refsize[ev] <- length(rf)
     if (length(rf) < 3 * (p + q)) small <- c(small, kk)
-    ## The dimensionality warning is raised once below, per category and with
-    ## the category named, rather than K times with no indication of which.
+    # The dimensionality warning is raised once below, per category and with
+    # the category named, rather than K times with no indication of which.
     f <- suppressWarnings(
       dea(X[ev, , drop = FALSE], Y[ev, , drop = FALSE],
           rts = rts, orientation = orientation, slack = slack,
@@ -117,9 +117,9 @@ dea_categorical <- function(x, y, category, data = NULL,
   if (!is.null(L)) { L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0; dimnames(L) <- list(dmu, dmu) }
   if (slack) { dimnames(sx) <- list(dmu, colnames(X)); dimnames(sy) <- list(dmu, colnames(Y)) }
 
-  ## Both scores on the common (0, 1] scale, so that the effect has one sign
-  ## whichever orientation was used. A smaller reference set is a smaller
-  ## technology, so the categorical score is never the WORSE of the two.
+  # Both scores on the common (0, 1] scale, so that the effect has one sign
+  # whichever orientation was used. A smaller reference set is a smaller
+  # technology, so the categorical score is never the WORSE of the two.
   sc_cat <- if (orientation == "in") eff else 1 / eff
   sc_pool <- if (orientation == "in") as.numeric(pooled$eff) else 1 / as.numeric(pooled$eff)
 
@@ -129,11 +129,11 @@ dea_categorical <- function(x, y, category, data = NULL,
     lambda = L, sum_lambda = if (is.null(L)) NULL else rowSums(L),
     slack_x = sx, slack_y = sy,
     efficient = if (is.null(sx)) eff == 1 else
-      ## The per-category dea() fits zeroed their slacks in the solver's
-      ## units, so "no slack" is exact here and independent of the data's units.
+      # The per-category dea() fits zeroed their slacks in the solver's
+      # units, so "no slack" is exact here and independent of the data's units.
       eff == 1 & rowSums(sx != 0) == 0 & rowSums(sy != 0) == 0,
     status = st,
-    ## The categorical layer's own output.
+    # The categorical layer's own output.
     category = factor(lev[k], levels = lev, ordered = TRUE),
     category_levels = lev, n_category = K,
     reference_size = refsize,
@@ -147,10 +147,10 @@ dea_categorical <- function(x, y, category, data = NULL,
   ), class = c("dea_categorical", "dea"))
 }
 
-## Resolve `category` into an ordered index. An unordered factor is refused
-## rather than coerced: alphabetical order is not an ordering of environments,
-## and silently inventing one is exactly the failure this function exists to
-## avoid.
+# Resolve `category` into an ordered index. An unordered factor is refused
+# rather than coerced: alphabetical order is not an ordering of environments,
+# and silently inventing one is exactly the failure this function exists to
+# avoid.
 .cat_resolve <- function(category, data, n) {
   if (is.character(category) && length(category) == 1L && !is.null(data)) {
     data <- as.data.frame(data)

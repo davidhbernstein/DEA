@@ -1,31 +1,31 @@
-## ---------------------------------------------------------------------------
-## dea_panel() -- the panel layer.
-##
-## This exists as its own object rather than as arguments to dea_malmquist()
-## because it is the prerequisite for four different things, not one: the
-## Malmquist index, window analysis, the Malmquist-Luenberger index and the
-## Hicks-Moorsteen family. Designing it around whichever arrives first is how
-## an interface ends up with a `period` argument that means something slightly
-## different in each of them.
-##
-## What a panel IS, here: a long-format stack of DMU-periods. One row per
-## (id, period), the same input and output columns throughout, and nothing
-## assumed about balance. Every index built on top of it works period-pair by
-## period-pair, and each pair uses the DMUs observed in BOTH -- so an
-## unbalanced panel is an ordinary case rather than an error, and the object
-## reports which pairs lost DMUs and how many.
-##
-## THE ORDER OF THE PERIODS IS DATA, NOT A GUESS. A productivity index is a
-## statement about consecutive periods, so getting the order wrong silently
-## reverses every index it produces. A factor's levels are honoured as given;
-## anything else is sorted, which is right for numbers and for ISO-like dates
-## and is WRONG for labels such as "Q1", "Q10", "Q2". The object prints the
-## order it settled on, and a factor is the way to override it.
-##
-## THE TECHNOLOGY IS ESTIMATED PER PERIOD, from that period's DMUs alone. That
-## is what makes a frontier shift measurable; pooling periods would define it
-## away.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_panel() -- the panel layer.
+#
+# This exists as its own object rather than as arguments to dea_malmquist()
+# because it is the prerequisite for four different things, not one: the
+# Malmquist index, window analysis, the Malmquist-Luenberger index and the
+# Hicks-Moorsteen family. Designing it around whichever arrives first is how
+# an interface ends up with a `period` argument that means something slightly
+# different in each of them.
+#
+# What a panel IS, here: a long-format stack of DMU-periods. One row per
+# (id, period), the same input and output columns throughout, and nothing
+# assumed about balance. Every index built on top of it works period-pair by
+# period-pair, and each pair uses the DMUs observed in BOTH -- so an
+# unbalanced panel is an ordinary case rather than an error, and the object
+# reports which pairs lost DMUs and how many.
+#
+# THE ORDER OF THE PERIODS IS DATA, NOT A GUESS. A productivity index is a
+# statement about consecutive periods, so getting the order wrong silently
+# reverses every index it produces. A factor's levels are honoured as given;
+# anything else is sorted, which is right for numbers and for ISO-like dates
+# and is WRONG for labels such as "Q1", "Q10", "Q2". The object prints the
+# order it settled on, and a factor is the way to override it.
+#
+# THE TECHNOLOGY IS ESTIMATED PER PERIOD, from that period's DMUs alone. That
+# is what makes a frontier shift measurable; pooling periods would define it
+# away.
+# ---------------------------------------------------------------------------
 
 dea_panel <- function(x, y, id, period, data = NULL) {
   call <- match.call()
@@ -39,9 +39,9 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   id <- .panel_key(id, data, nrow(X), "id")
   pd <- .panel_key(period, data, nrow(X), "period")
 
-  ## Period order: a factor's levels are the user's statement of order, and
-  ## sort() is the fallback. See the header -- this is the one place where a
-  ## silent mistake reverses every index downstream.
+  # Period order: a factor's levels are the user's statement of order, and
+  # sort() is the fallback. See the header -- this is the one place where a
+  # silent mistake reverses every index downstream.
   lev <- if (is.factor(pd)) levels(droplevels(pd)) else sort(unique(pd))
   pd  <- factor(as.character(pd), levels = as.character(lev))
   idc <- as.character(id)
@@ -75,9 +75,9 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   ), class = "dea_panel")
 }
 
-## Resolve `id`/`period` the same way x and y are resolved: a bare vector, or a
-## column name when `data` is given. Deliberately NOT .dea_matrix(), which
-## coerces to double -- an id is a label and a period may be one too.
+# Resolve `id`/`period` the same way x and y are resolved: a bare vector, or a
+# column name when `data` is given. Deliberately NOT .dea_matrix(), which
+# coerces to double -- an id is a label and a period may be one too.
 .panel_key <- function(arg, data, n, what) {
   if (inherits(arg, "formula")) {
     if (length(arg) != 2L)
@@ -100,16 +100,16 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   arg
 }
 
-## The (x, y) of one period, and the ids in the order those rows appear.
+# The (x, y) of one period, and the ids in the order those rows appear.
 .panel_slice <- function(pn, t) {
   i <- pn$rows[[t]]
   list(X = pn$X[i, , drop = FALSE], Y = pn$Y[i, , drop = FALSE], id = pn$id[i])
 }
 
-## The DMUs observed in BOTH periods, in the order of the first, with the row
-## positions needed to line the two slices up. An index is a comparison of a
-## DMU with itself, so anything seen in only one period has no index for that
-## pair -- reported, never silently dropped.
+# The DMUs observed in BOTH periods, in the order of the first, with the row
+# positions needed to line the two slices up. An index is a comparison of a
+# DMU with itself, so anything seen in only one period has no index for that
+# pair -- reported, never silently dropped.
 .panel_pair <- function(pn, t0, t1) {
   a <- .panel_slice(pn, t0); b <- .panel_slice(pn, t1)
   keep <- a$id[a$id %in% b$id]

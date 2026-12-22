@@ -1,24 +1,24 @@
-## C9: affine displacement (Ali and Seiford 1990). Under vrs the radial score
-## is unchanged by shifting the variables it does not scale, and the additive
-## model by shifting any variable, so negative values there are accepted.
+# C9: affine displacement (Ali and Seiford 1990). Under vrs the radial score
+# is unchanged by shifting the variables it does not scale, and the additive
+# model by shifting any variable, so negative values there are accepted.
 
-## Five DMUs, one input, one output with negative values, vrs, input
-## orientation. Adding 3 to y gives (1,1) (2,3) (4,4) (3,3) (2,2): the frontier
-## runs (1,1) - (2,3) - (4,4); DMU 4 needs only DMU 2's input, 2 of 3; DMU 5's
-## output 2 is reached halfway between (1,1) and (2,3), at input 1.5 of 2.
+# Five DMUs, one input, one output with negative values, vrs, input
+# orientation. Adding 3 to y gives (1,1) (2,3) (4,4) (3,3) (2,2): the frontier
+# runs (1,1) - (2,3) - (4,4); DMU 4 needs only DMU 2's input, 2 of 3; DMU 5's
+# output 2 is reached halfway between (1,1) and (2,3), at input 1.5 of 2.
 test_that("the five-DMU example with negative outputs matches the hand-worked scores", {
   x <- c(1, 2, 4, 3, 2); y <- c(-2, 0, 1, 0, -1)
   f <- suppressWarnings(dea(x, y, rts = "vrs"))
   expect_equal(unname(f$eff), c(1, 1, 1, 2 / 3, 0.75), tolerance = 1e-10)
   expect_true(f$translated)
   expect_identical(unname(f$y[, 1]), y)
-  ## fitted() is in the caller's units: DMU 5 projects to (1.5, -1).
+  # fitted() is in the caller's units: DMU 5 projects to (1.5, -1).
   expect_equal(unname(fitted(f)[5, ]), c(1.5, -1), tolerance = 1e-10)
 })
 
-## Values from Benchmarking 0.33, dea(..., RTS = "vrs"), which accepts negative
-## values on the side its radial score does not scale; typed in because
-## Benchmarking is not a dependency.
+# Values from Benchmarking 0.33, dea(..., RTS = "vrs"), which accepts negative
+# values on the side its radial score does not scale; typed in because
+# Benchmarking is not a dependency.
 test_that("radial scores on negative data agree with Benchmarking::dea", {
   d <- dea_sim(12, 2, 2, seed = 5)
   yn <- d$y; yn[, 2] <- yn[, 2] - 3
@@ -60,8 +60,8 @@ test_that("shifting a translation-invariant variable changes no score or slack",
 test_that("an external reference set is shifted with the evaluated DMUs", {
   d <- dea_sim(40, 2, 1, seed = 8)
   r <- dea_sim(25, 2, 1, seed = 9)
-  ## One evaluated DMU produces more than any reference DMU and is infeasible
-  ## either way; the NA is in the same place.
+  # One evaluated DMU produces more than any reference DMU and is infeasible
+  # either way; the NA is in the same place.
   a <- suppressWarnings(dea(d$x, d$y, rts = "vrs", xref = r$x, yref = r$y))
   b <- suppressWarnings(dea(d$x, d$y - 1, rts = "vrs", xref = r$x, yref = r$y - 1))
   expect_equal(b$eff, a$eff, tolerance = 1e-9)

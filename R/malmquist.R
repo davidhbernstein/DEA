@@ -1,51 +1,51 @@
-## ---------------------------------------------------------------------------
-## dea_malmquist() -- the Malmquist productivity index of Fare, Grosskopf,
-## Norris and Zhang (1994), on the panel layer in R/panel.R.
-##
-## Four distance functions per DMU per consecutive period pair, and the whole
-## thing is already available: each one is a dea() fit with an `xref`/`yref`
-## pointing at whichever period's technology is wanted. The two MIXED terms --
-## one period's DMUs scored against the other period's frontier -- are the
-## reason `xref`/`yref` exists at all.
-##
-## THE NAMING CONVENTION IS TWO LETTERS, OBSERVATION THEN TECHNOLOGY. `d_tf` is
-## the TO-period observation scored against the FROM-period technology. Stating
-## it that way is not fussiness: `Benchmarking::malmq()` returns the same four
-## numbers as e00/e10/e11/e01 and the reader has to work out which index is
-## which, and getting it backwards silently swaps efficiency change with its
-## reciprocal.
-##
-##   efficiency change  EC = d_tt / d_ff
-##   technical change   TC = sqrt( (d_tf / d_tt) * (d_ff / d_ft) )
-##   Malmquist          M  = EC * TC = sqrt( (d_tf / d_ff) * (d_tt / d_ft) )
-##
-## with M > 1 productivity GROWTH. Every ratio above is on a common (0, 1]
-## efficiency scale, so the output-oriented case is handled by converting phi
-## to 1/phi once, at the source, rather than by carrying a second set of
-## formulas. The mixed terms routinely leave (0, 1] -- an observation scored
-## against another period's frontier need not be inside it -- and that is the
-## measurement, not an error.
-##
-## WHY THE DEFAULT IS CONSTANT RETURNS, and it is not laziness. The index is
-## defined on a cone by Fare et al., for a reason that shows up immediately in
-## practice: the mixed distance functions can be INFEASIBLE under variable
-## returns, because a convex hull cannot extrapolate to a point outside it,
-## while a cone can always be scaled to reach one. Software that quietly
-## defaults to `vrs` produces a table with holes in it and rarely says so.
-## Here `vrs` is allowed, the infeasible terms are NA, and the count is
-## reported per period pair.
-##
-## THE SCALE DECOMPOSITION IS AN IDENTITY, AND IS TESTED AS MORE THAN ONE.
-## Fare et al. split efficiency change into a pure part and a scale part,
-##
-##   PEC = v_tt / v_ff                      (vrs own-period scores)
-##   SEC = (d_tt / v_tt) / (d_ff / v_ff)    (scale efficiency, then and now)
-##
-## and EC = PEC * SEC follows by cancellation. Checking that product is
-## therefore worth nothing on its own -- it cannot fail. What the test checks
-## is that PEC and SEC equal the same quantities computed from independent
-## vrs and crs fits.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dea_malmquist() -- the Malmquist productivity index of Fare, Grosskopf,
+# Norris and Zhang (1994), on the panel layer in R/panel.R.
+#
+# Four distance functions per DMU per consecutive period pair, and the whole
+# thing is already available: each one is a dea() fit with an `xref`/`yref`
+# pointing at whichever period's technology is wanted. The two MIXED terms --
+# one period's DMUs scored against the other period's frontier -- are the
+# reason `xref`/`yref` exists at all.
+#
+# THE NAMING CONVENTION IS TWO LETTERS, OBSERVATION THEN TECHNOLOGY. `d_tf` is
+# the TO-period observation scored against the FROM-period technology. Stating
+# it that way is not fussiness: `Benchmarking::malmq()` returns the same four
+# numbers as e00/e10/e11/e01 and the reader has to work out which index is
+# which, and getting it backwards silently swaps efficiency change with its
+# reciprocal.
+#
+#   efficiency change  EC = d_tt / d_ff
+#   technical change   TC = sqrt( (d_tf / d_tt) * (d_ff / d_ft) )
+#   Malmquist          M  = EC * TC = sqrt( (d_tf / d_ff) * (d_tt / d_ft) )
+#
+# with M > 1 productivity GROWTH. Every ratio above is on a common (0, 1]
+# efficiency scale, so the output-oriented case is handled by converting phi
+# to 1/phi once, at the source, rather than by carrying a second set of
+# formulas. The mixed terms routinely leave (0, 1] -- an observation scored
+# against another period's frontier need not be inside it -- and that is the
+# measurement, not an error.
+#
+# WHY THE DEFAULT IS CONSTANT RETURNS, and it is not laziness. The index is
+# defined on a cone by Fare et al., for a reason that shows up immediately in
+# practice: the mixed distance functions can be INFEASIBLE under variable
+# returns, because a convex hull cannot extrapolate to a point outside it,
+# while a cone can always be scaled to reach one. Software that quietly
+# defaults to `vrs` produces a table with holes in it and rarely says so.
+# Here `vrs` is allowed, the infeasible terms are NA, and the count is
+# reported per period pair.
+#
+# THE SCALE DECOMPOSITION IS AN IDENTITY, AND IS TESTED AS MORE THAN ONE.
+# Fare et al. split efficiency change into a pure part and a scale part,
+#
+#   PEC = v_tt / v_ff                      (vrs own-period scores)
+#   SEC = (d_tt / v_tt) / (d_ff / v_ff)    (scale efficiency, then and now)
+#
+# and EC = PEC * SEC follows by cancellation. Checking that product is
+# therefore worth nothing on its own -- it cannot fail. What the test checks
+# is that PEC and SEC equal the same quantities computed from independent
+# vrs and crs fits.
+# ---------------------------------------------------------------------------
 
 dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
                           rts = c("crs", "vrs", "nirs", "ndrs"),
@@ -61,11 +61,11 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
         dea_panel(x, y, id, period, data = data)
 
   if (!identical(rts, "crs") && isTRUE(scale_decomposition)) {
-    ## Fare et al.'s pure/scale split is defined for the CRS-BASED index and
-    ## only for it: the scale part is what the crs frontier says and the vrs
-    ## frontier does not. Under vrs it is identically 1, a column of ones
-    ## dressed as a result; under nirs or ndrs it would be some other
-    ## decomposition of some other index, and calling it theirs would be wrong.
+    # Fare et al.'s pure/scale split is defined for the CRS-BASED index and
+    # only for it: the scale part is what the crs frontier says and the vrs
+    # frontier does not. Under vrs it is identically 1, a column of ones
+    # dressed as a result; under nirs or ndrs it would be some other
+    # decomposition of some other index, and calling it theirs would be wrong.
     if (!missing(scale_decomposition))
       warning("The pure/scale split is defined for the crs-based index. Under ",
               "rts = \"", rts, "\" there is no such decomposition to report: ",
@@ -82,8 +82,8 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
                               slack = FALSE, peers = FALSE, scaling = scaling,
                               xref = XR, yref = YR))
     e <- as.numeric(f$eff)
-    ## One conversion, at the source: every formula below is written on the
-    ## (0, 1] input scale.
+    # One conversion, at the source: every formula below is written on the
+    # (0, 1] input scale.
     if (identical(orientation, "out")) e <- 1 / e
     list(e = e, status = f$status)
   }
@@ -162,8 +162,8 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
   ), class = "dea_malmquist")
 }
 
-## The vrs own-period scores the scale split needs. Separate so that the four
-## crs distances above stay readable, and on the same (0, 1] scale as they are.
+# The vrs own-period scores the scale split needs. Separate so that the four
+# crs distances above stay readable, and on the same (0, 1] scale as they are.
 .malm_fit_vrs <- function(X, Y, orientation, scaling) {
   f <- suppressWarnings(dea(X, Y, rts = "vrs", orientation = orientation,
                             slack = FALSE, peers = FALSE, scaling = scaling))
@@ -199,9 +199,9 @@ summary.dea_malmquist <- function(object, ...) {
   invisible(object)
 }
 
-## The geometric mean is the right average for a ratio index: the mean of the
-## logs is what makes "no change" sit at 1 and makes a doubling and a halving
-## cancel. An arithmetic mean of ratios does neither.
+# The geometric mean is the right average for a ratio index: the mean of the
+# logs is what makes "no change" sit at 1 and makes a doubling and a halving
+# cancel. An arithmetic mean of ratios does neither.
 .malm_gm <- function(tab) {
   cols <- intersect(c("malmquist", "effch", "techch", "purech", "scalech"),
                     names(tab))
@@ -216,9 +216,9 @@ summary.dea_malmquist <- function(object, ...) {
 
 nobs.dea_malmquist <- function(object, ...) nrow(object$table)
 
-## Each component's distribution across DMU-pairs, on a log axis: a ratio index
-## is symmetric in logs, so a doubling and a halving sit the same distance from
-## the line at 1. The geometric means print.dea_malmquist() reports are marked.
+# Each component's distribution across DMU-pairs, on a log axis: a ratio index
+# is symmetric in logs, so a doubling and a halving sit the same distance from
+# the line at 1. The geometric means print.dea_malmquist() reports are marked.
 plot.dea_malmquist <- function(x, ...) {
   cols <- intersect(c("malmquist", "effch", "techch", "purech", "scalech"),
                     names(x$table))

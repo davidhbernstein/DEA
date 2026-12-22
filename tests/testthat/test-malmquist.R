@@ -1,6 +1,6 @@
-## ---------------------------------------------------------------------------
-## The panel layer and the Malmquist index.
-## ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# The panel layer and the Malmquist index.
+# ---------------------------------------------------------------------------
 
 panel_fixture <- function(n = 20, seed0 = 21, seed1 = 22) {
   d0 <- toy(n, 2, 1, seed0)
@@ -18,12 +18,12 @@ test_that("a panel validates its keys and reports its own shape", {
   expect_true(pn$balanced)
   expect_equal(nobs(pn), 16L)
 
-  ## An unbalanced panel is an ordinary case, not an error.
+  # An unbalanced panel is an ordinary case, not an error.
   drop <- !(f$id == 1 & f$period == 2)
   un <- dea_panel(f$x[drop, ], f$y[drop, ], f$id[drop], f$period[drop])
   expect_false(un$balanced)
 
-  ## The things that ARE errors.
+  # The things that ARE errors.
   expect_error(dea_panel(f$x, f$y, f$id, rep(1, length(f$id))), "at least two")
   expect_error(dea_panel(f$x, f$y, rep(1L, length(f$id)), f$period), "duplicated")
   expect_error(dea_panel(f$x, f$y, f$id[-1], f$period), "length")
@@ -32,9 +32,9 @@ test_that("a panel validates its keys and reports its own shape", {
 })
 
 test_that("period ORDER comes from the data, and a factor is how to set it", {
-  ## Sorting is right for numbers and wrong for labels such as Q1, Q10, Q2.
-  ## Getting it wrong silently reverses every index built on the panel, so the
-  ## object is required to say which order it settled on.
+  # Sorting is right for numbers and wrong for labels such as Q1, Q10, Q2.
+  # Getting it wrong silently reverses every index built on the panel, so the
+  # object is required to say which order it settled on.
   f <- panel_fixture(6)
   lab <- c("Q9", "Q10")[f$period]
   expect_equal(dea_panel(f$x, f$y, f$id, lab)$periods, c("Q10", "Q9"))
@@ -42,19 +42,19 @@ test_that("period ORDER comes from the data, and a factor is how to set it", {
     dea_panel(f$x, f$y, f$id, factor(lab, levels = c("Q9", "Q10")))$periods,
     c("Q9", "Q10"))
 
-  ## And reversing the order really does invert the index, rather than being
-  ## cosmetic.
+  # And reversing the order really does invert the index, rather than being
+  # cosmetic.
   a <- dea_malmquist(f$x, f$y, f$id, factor(lab, levels = c("Q9", "Q10")))
   b <- dea_malmquist(f$x, f$y, f$id, factor(lab, levels = c("Q10", "Q9")))
   expect_equal(a$table$malmquist, 1 / b$table$malmquist, tolerance = 1e-8)
 })
 
 test_that("the Malmquist index matches productivity::malm in both orientations", {
-  ## The pinned values are productivity 1.1.0's. Benchmarking 0.33 agrees too
-  ## on input orientation and gives the RECIPROCAL on output; see
-  ## tools/make_reference_values.R and R/malmquist.R for why this package
-  ## follows the Shephard-distance convention, under which M > 1 is growth
-  ## whichever side it is measured from.
+  # The pinned values are productivity 1.1.0's. Benchmarking 0.33 agrees too
+  # on input orientation and gives the RECIPROCAL on output; see
+  # tools/make_reference_values.R and R/malmquist.R for why this package
+  # follows the Shephard-distance convention, under which M > 1 is growth
+  # whichever side it is measured from.
   f <- panel_fixture(20)
   ref <- ref_values("malmquist_productivity.csv")
   for (ori in c("in", "out")) {
@@ -73,10 +73,10 @@ test_that("M is EC times TC, and the four distances are the ones claimed", {
   expect_equal(o$table$malmquist, o$table$effch * o$table$techch,
                tolerance = 1e-10)
 
-  ## The naming convention is observation-then-technology, and that is checked
-  ## against fits built by hand rather than taken on trust -- reading the two
-  ## mixed terms the other way round silently swaps efficiency change for its
-  ## reciprocal.
+  # The naming convention is observation-then-technology, and that is checked
+  # against fits built by hand rather than taken on trust -- reading the two
+  # mixed terms the other way round silently swaps efficiency change for its
+  # reciprocal.
   i0 <- seq_len(15); i1 <- 16:30
   X0 <- f$x[i0, ]; Y0 <- f$y[i0, ]; X1 <- f$x[i1, ]; Y1 <- f$y[i1, ]
   d <- o$distances
@@ -90,9 +90,9 @@ test_that("M is EC times TC, and the four distances are the ones claimed", {
 })
 
 test_that("the pure/scale split equals independently computed fits", {
-  ## EC = PEC * SEC holds by cancellation, so checking the product proves
-  ## nothing -- it cannot fail. What can fail is either piece being the wrong
-  ## quantity, so each is compared against its own fit.
+  # EC = PEC * SEC holds by cancellation, so checking the product proves
+  # nothing -- it cannot fail. What can fail is either piece being the wrong
+  # quantity, so each is compared against its own fit.
   f <- panel_fixture(20, 5, 6)
   o <- dea_malmquist(f$x, f$y, f$id, f$period, rts = "crs")
   i0 <- seq_len(20); i1 <- 21:40
@@ -105,10 +105,10 @@ test_that("the pure/scale split equals independently computed fits", {
   expect_equal(o$table$effch, o$table$purech * o$table$scalech,
                tolerance = 1e-10)
 
-  ## and it is not offered where it would be meaningless
-  ## Two warnings fire here -- the split being dropped, and the vrs mixed
-  ## distances being infeasible -- so both are collected rather than letting
-  ## expect_warning() match one and leak the other.
+  # and it is not offered where it would be meaningless
+  # Two warnings fire here -- the split being dropped, and the vrs mixed
+  # distances being infeasible -- so both are collected rather than letting
+  # expect_warning() match one and leak the other.
   w <- character()
   g <- withCallingHandlers(
     dea_malmquist(f$x, f$y, f$id, f$period, rts = "vrs",
@@ -121,8 +121,8 @@ test_that("the pure/scale split equals independently computed fits", {
 })
 
 test_that("the mixed distances can be infeasible under vrs, and say so", {
-  ## This is the reason the default is crs: a convex hull cannot extrapolate
-  ## to a point outside it, while a cone can always be scaled to reach one.
+  # This is the reason the default is crs: a convex hull cannot extrapolate
+  # to a point outside it, while a cone can always be scaled to reach one.
   f <- panel_fixture(20, 5, 6)
   expect_warning(g <- dea_malmquist(f$x, f$y, f$id, f$period, rts = "vrs"),
                  "infeasible")
@@ -152,7 +152,7 @@ test_that("column names and formulas select the same panel as matrices", {
   expect_equal(a$table$malmquist, b$table$malmquist)
   expect_equal(a$table$malmquist, c_$table$malmquist)
 
-  ## and a prebuilt panel is the same thing again
+  # and a prebuilt panel is the same thing again
   expect_equal(a$table$malmquist,
                dea_malmquist(dea_panel(f$x, f$y, f$id, f$period),
                              rts = "crs")$table$malmquist)

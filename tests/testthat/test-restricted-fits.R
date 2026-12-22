@@ -1,9 +1,9 @@
-## The procedures that re-solve a fit -- the bootstrap, subsampling, the
-## two-stage regression and the ladder -- re-solve it as plain radial DEA.
-## dea_nd(), dea_wr() and dea_categorical() fits also carry model "radial",
-## and were once accepted and re-solved without their restrictions: the ladder
-## of a dea_nd() fit jumped on rung 1 from its own score to the unrestricted
-## one, and dea_boot() returned negative bias for some DMUs. They are refused.
+# The procedures that re-solve a fit -- the bootstrap, subsampling, the
+# two-stage regression and the ladder -- re-solve it as plain radial DEA.
+# dea_nd(), dea_wr() and dea_categorical() fits also carry model "radial",
+# and were once accepted and re-solved without their restrictions: the ladder
+# of a dea_nd() fit jumped on rung 1 from its own score to the unrestricted
+# one, and dea_boot() returned negative bias for some DMUs. They are refused.
 
 test_that("re-solving procedures refuse dea_nd, dea_wr and dea_categorical fits", {
   d <- toy(n = 30, p = 2, q = 1)
