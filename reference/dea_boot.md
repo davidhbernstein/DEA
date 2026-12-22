@@ -413,7 +413,7 @@ b <- dea_boot(fit, B = 50, seed = 1, progress = FALSE)
 b
 #> --- Simar-Wilson bootstrap (homogeneous, 1998) ---
 #> model: radial, vrs, input orientation
-#> B = 50   bandwidth = 0.07055 (silverman)   0.2 sec
+#> B = 50   bandwidth = 0.07055 (silverman)   0.13 sec
 #> 
 #> mean bias: 0.02879   mean se: 0.02022
 #> bias correction worthwhile (|bias|/se > 1/sqrt(3)) for 40 of 40 DMUs

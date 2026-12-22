@@ -73,7 +73,20 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   `dea_add(measure = "mip", super = TRUE)` adds `super_eff`, the
   additive super-efficiency of Du, Liang and Zhu (2010), agreeing with
   `deaR::model_addsupereff`
-  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C3).
+  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C3). Where
+  tied data give the program several minimisers, it reports the smallest
+  super-efficiency among them, so the score does not depend on the order
+  of the rows; `deaR` reports whichever its solver reaches
+  ([\#51](https://github.com/davidhbernstein/DEA/issues/51)).
+
+- New
+  [`dea_congestion()`](https://davidhbernstein.github.io/DEA/reference/dea_congestion.md):
+  input congestion after Färe, Grosskopf and Lovell, the ratio of the
+  output scores with and without the chosen inputs held at the DMU’s own
+  levels. It reuses
+  [`dea_weak()`](https://davidhbernstein.github.io/DEA/reference/dea_weak.md)’s
+  solver, which now accepts a reference set internally
+  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C6).
 
 - [`dea_boot()`](https://davidhbernstein.github.io/DEA/reference/dea_boot.md)
   gains `method = "heterogeneous"`, the bootstrap of Simar and Wilson
