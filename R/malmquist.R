@@ -108,6 +108,9 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
   }
 
   per <- pn$periods
+  .panel_small_warning(
+    pn, vapply(pn$rows[per], length, integer(1)), "period"
+  )
   rows <- list()
   dist <- list()
   infeas <- integer(0)

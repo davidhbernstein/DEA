@@ -55,6 +55,15 @@ dea_window <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
 
   width <- .window_widths(width, pn$n_period)
 
+  sizes <- unlist(lapply(width, function(w) {
+    k <- seq_len(pn$n_period - w + 1L)
+    n_win <- vapply(k, function(j) {
+      sum(lengths(pn$rows[pn$periods[j + seq_len(w) - 1L]]))
+    }, integer(1))
+    stats::setNames(n_win, paste0(pn$periods[k], "-", pn$periods[k + w - 1L]))
+  }))
+  .panel_small_warning(pn, sizes, "window")
+
   rows <- list()
   for (w in width) {
     nwin <- pn$n_period - w + 1L

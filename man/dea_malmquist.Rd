@@ -65,6 +65,11 @@ axis, with the geometric mean marked, and returns the geometric means
 invisibly. For \code{plot}, \code{x} is a \code{"dea_malmquist"} object.
 }
 \details{
+Each period's technology is estimated from that period's DMUs alone, so the
+rule of thumb \eqn{n \ge 3(p + q)} that \code{\link{dea}} warns about applies
+period by period; a warning names any period that falls short. With few DMUs
+per period, \code{\link{dea_window}} pools neighbouring periods instead.
+
 \strong{The four distance functions, and what their names mean.} For a DMU
 observed in periods \eqn{t} (\dQuote{from}) and \eqn{t+1} (\dQuote{to}), the
 index needs that DMU scored against both periods' technologies:

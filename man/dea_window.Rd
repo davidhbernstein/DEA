@@ -62,7 +62,7 @@ is small relative to \eqn{p + q} --- the usual heuristic is
 \eqn{n \ge 3(p + q)}, which \code{\link{dea}} warns about --- and a single
 period of a short panel often fails it where a window of three periods does
 not. The price is that each DMU-period is treated as a separate unit, so a
-window's technology is spanned by \eqn{n w} points rather than \eqn{n}.
+window's technology is spanned by \eqn{n w} points rather than \eqn{n}. A window still below \eqn{3(p + q)} points is named in a warning.
 
 \strong{What pooling assumes, and it is the opposite of Malmquist.} Putting
 several periods into one technology assumes the frontier did not move within
