@@ -171,6 +171,11 @@ result object:</p><dl><dt><code><a href="dea.html">dea</a></code></dt>
   output can be reduced only by scaling the activity back – the one route of
   the three that encodes null-jointness.</p></dd>
 
+  <dt><code><a href="dea_congestion.html">dea_congestion</a></code></dt>
+<dd><p>input congestion: how much output is lost
+  because an input cannot be left idle, from two output scores with and
+  without that input held at the DMU's own level.</p></dd>
+
   <dt><code><a href="dea_undesirable.html">dea_undesirable</a></code></dt>
 <dd><p>efficiency when some outputs are bad,
   by the Seiford-Zhu transformation or by treating them as inputs – with the
@@ -299,7 +304,7 @@ Index:  This package was not yet installed at build time.<br></p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Data envelopment analysis ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:       radial (Debreu-Farrell)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, input orientation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   inputs: 2   outputs: 1   (0.023 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   inputs: 2   outputs: 1   (0.027 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> theta (input-oriented, 1 = on the frontier)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
@@ -333,7 +338,7 @@ Index:  This package was not yet installed at build time.<br></p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Data envelopment analysis ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:       slacks-based measure (Tone 2001)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, non-oriented</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   inputs: 2   outputs: 1   (0.019 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   inputs: 2   outputs: 1   (0.013 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> rho (1 = Pareto-Koopmans efficient)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
@@ -382,7 +387,7 @@ Index:  This package was not yet installed at build time.<br></p>
 <span class="r-in"><span><span class="fu"><a href="dea_cost.html">dea_cost</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">x</span>, <span class="va">sim</span><span class="op">$</span><span class="va">y</span>, w <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.2</span>, <span class="fl">0.8</span><span class="op">)</span>, rts <span class="op">=</span> <span class="st">"crs"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Cost efficiency ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  CRS</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   inputs: 2   outputs: 1   (0.019 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   inputs: 2   outputs: 1   (0.021 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> cost efficiency (1 = best)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
@@ -400,7 +405,7 @@ Index:  This package was not yet installed at build time.<br></p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Cross-efficiency ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  CRS, input oriented</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> secondary goal: benevolent</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   raters: 100   (0.035 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 100   raters: 100   (0.047 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> cross-efficiency (mean appraisal by every rater)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>

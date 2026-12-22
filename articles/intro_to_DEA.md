@@ -246,7 +246,7 @@ dea_rts_test(sim$x, sim$y,
 #> --- Simar-Wilson test of returns to scale ---
 #> H0: the technology is CRS    H1: VRS    (output orientation)
 #> null distribution: m out of n subsampling   m = 47 (minimum volatility)   kappa = 0.5
-#> B = 200   n = 150   22.03 sec
+#> B = 200   n = 150   21.67 sec
 #> 
 #> statistic lies in (0, 1]; the test rejects for SMALL values
 #>                statistic  p_value reject
@@ -306,7 +306,7 @@ b <- dea_boot(fit, B = 100, seed = 1, progress = FALSE)
 b
 #> --- Simar-Wilson bootstrap (homogeneous, 1998) ---
 #> model: radial, vrs, input orientation
-#> B = 100   bandwidth = 0.04764 (silverman)   2.06 sec
+#> B = 100   bandwidth = 0.04764 (silverman)   2.04 sec
 #> 
 #> mean bias: 0.02517   mean se: 0.01386
 #> bias correction worthwhile (|bias|/se > 1/sqrt(3)) for 150 of 150 DMUs
@@ -350,7 +350,7 @@ s
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, input orientation
 #> n = 150   m = 50  (supplied)   kappa = 0.5
-#> B = 200   2.95 sec
+#> B = 200   2.89 sec
 #> 
 #> mean interval width: 0.05083   mean correction: -0.01743
 #> usable replications: median 200 of 200, fewest 69
@@ -489,7 +489,7 @@ summary(ben)
 #> --- Cross-efficiency ---
 #> technology:  CRS, input oriented
 #> secondary goal: benevolent
-#> DMUs: 70   raters: 70   (0.028 sec)
+#> DMUs: 70   raters: 70   (0.03 sec)
 #> 
 #> cross-efficiency (mean appraisal by every rater)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

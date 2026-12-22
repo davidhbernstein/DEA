@@ -369,6 +369,9 @@ Efficiency scores, one function per model.
 - [`dea_weak()`](https://davidhbernstein.github.io/DEA/reference/dea_weak.md)
   [`print(`*`<dea_weak>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_weak.md)
   : Weak disposability of undesirable outputs
+- [`dea_congestion()`](https://davidhbernstein.github.io/DEA/reference/dea_congestion.md)
+  [`print(`*`<dea_congestion>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_congestion.md)
+  : Input congestion
 - [`wr_bound()`](https://davidhbernstein.github.io/DEA/reference/dea_wr.md)
   [`wr_ratio()`](https://davidhbernstein.github.io/DEA/reference/dea_wr.md)
   [`wr_linear()`](https://davidhbernstein.github.io/DEA/reference/dea_wr.md)
