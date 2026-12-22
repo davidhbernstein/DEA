@@ -1,6 +1,55 @@
+url: https://davidhbernstein.github.io/DEA/
+
+# The site documents main, which runs ahead of CRAN. "unreleased" builds it at
+# the root and shows the version number in red with an "Unreleased version"
+# tooltip, so a reader can tell it from what install.packages("DEA") gives.
+# ("devel" would move the whole site into dev/.)
+development:
+  mode: unreleased
+
 template:
   bootstrap: 5
+  math-rendering: mathjax
+  bslib:
+    primary: "#1d3557"
 
+home:
+  title: "DEA: data envelopment analysis in R"
+  description: >
+    Radial, slacks-based, directional, hyperbolic and additive DEA with
+    bootstrap and subsampling inference, returns-to-scale tests, prices,
+    cross-efficiency, Malmquist indices and checks against a known truth.
+  links:
+  - text: Companion package sfa
+    href: https://github.com/davidhbernstein/sfa
+  sidebar:
+    structure: [links, version, license, citation, authors, dev]
+    components:
+      version:
+        title: Which version
+        text: >
+          This site documents the development version on GitHub, which can be
+          ahead of CRAN; the CRAN badge below gives the released version.
+          Help for the version you have installed is in R itself, `?dea`.
+
+authors:
+  David Bernstein:
+    href: https://www.davidharrybernstein.com
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+articles:
+- title: Start here
+  navbar: ~
+  contents:
+  - intro_to_DEA
+  - coming_from_other_packages
+
+# Every help topic must be listed here (or marked \keyword{internal}), or the
+# site build stops. A pull request that adds a man/*.Rd needs one line below.
 reference:
   - title: Estimators
     desc: Efficiency scores, one function per model.

@@ -122,6 +122,10 @@ then.
 
 ## Documentation
 
+* A documentation site, https://davidhbernstein.github.io/DEA/, built with
+  pkgdown from the help pages, vignettes and NEWS on every push to `main`. It
+  documents the development version and says so on every page; its
+  `llms.txt` gives AI assistants a plain-text index of the package.
 * `?dea_sbm` now shows that the oriented Russell measure (Färe and Lovell 1978)
   is the oriented SBM, input score as is and output score inverted, pinned to
   npsf and deaR in the tests (#8, C8).

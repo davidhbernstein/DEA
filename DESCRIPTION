@@ -41,8 +41,9 @@ Imports: lpSolveAPI, stats, graphics, utils
 Depends: R (>= 4.0.0)
 License: GPL (>= 2)
 Language: en-US
-URL: https://www.davidharrybernstein.com/software,
-    https://github.com/davidhbernstein/DEA
+URL: https://davidhbernstein.github.io/DEA/,
+    https://github.com/davidhbernstein/DEA,
+    https://www.davidharrybernstein.com/software
 BugReports: https://github.com/davidhbernstein/DEA/issues
 LazyLoad: yes
 LazyData: true

@@ -24,7 +24,7 @@ parametric half of the same problem.
 > CRAN; both are authors here. It covers the same models, but no code is
 > carried over — the 2008 package bundled a GLPK simplex in C, this one has no
 > compiled code at all, and the API is entirely different. See
-> [`NEWS.md`](NEWS.md) for a table mapping the old function names onto the new
+> [`NEWS.md`](https://github.com/davidhbernstein/DEA/blob/main/NEWS.md) for a table mapping the old function names onto the new
 > arguments.
 
 ## Installation

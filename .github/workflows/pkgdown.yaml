@@ -1,10 +1,24 @@
-## Builds the pkgdown site and keeps it as a workflow artifact. It does not
-## publish anywhere: turning on GitHub Pages is a separate decision.
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
+#
+# Builds the documentation site and, except on pull requests, publishes it to
+# the gh-pages branch, which GitHub Pages serves at
+# https://davidhbernstein.github.io/DEA/. Pull requests only build it, and only
+# when they touch something the site is made from.
 on:
   push:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+    paths:
+      - '_pkgdown.yml'
+      - '.github/workflows/pkgdown.yaml'
+      - 'man/**'
+      - 'vignettes/**'
+      - 'README.md'
+      - 'NEWS.md'
+      - 'DESCRIPTION'
+  release:
+    types: [published]
   workflow_dispatch:
 
 name: pkgdown
@@ -14,8 +28,13 @@ permissions: read-all
 jobs:
   pkgdown:
     runs-on: ubuntu-latest
+    # Only one publishing run at a time; pull requests do not wait for each other.
+    concurrency:
+      group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -31,14 +50,19 @@ jobs:
           needs: website
 
       - name: Build site
-        run: pkgdown::build_site(new_process = FALSE, install = FALSE)
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
+      # pkgdown >= 2.2 writes llms.txt, a plain-text index for AI assistants;
+      # the ai_tooling study is why it matters here.
       - name: Check that llms.txt was written
         run: test -f docs/llms.txt
         shell: bash
 
-      - uses: actions/upload-artifact@v4
+      - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          name: pkgdown-site
-          path: docs/
+          clean: false
+          branch: gh-pages
+          folder: docs
