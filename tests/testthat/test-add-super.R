@@ -1,0 +1,114 @@
+# dea_add(super = TRUE): the additive super-efficiency of Du, Liang and Zhu
+# (2010), C3's additive half.
+
+test_that("a hand-worked five-DMU example under vrs", {
+  # A(1, 1), B(2, 3), C(4, 4), D(3, 1), E(4, 2); one input, one output.
+  # Without B the frontier is the segment A-C, y = x: B moves to (2, 2) with
+  # t_plus = 1, the cheaper slack (1/6 per unit against 1/4), and
+  # delta = 1 / (1 - 1/3) = 3/2. Without A, every remaining DMU uses at least
+  # 2: t_minus = 1 and delta = (1 + 1) / 1 = 2. Without C, no remaining DMU
+  # makes more than 3: t_plus = 1 and delta = 1 / (1 - 1/4) = 4/3. D and E are
+  # dominated, so they need no move: delta = 1.
+  x <- c(1, 2, 4, 3, 4)
+  y <- c(1, 3, 4, 1, 2)
+  expect_warning(
+    f <- dea_add(x, y, measure = "mip", rts = "vrs", super = TRUE),
+    "Only 5 DMUs",
+    fixed = TRUE
+  )
+  expect_equal(unname(f$super_eff), c(2, 3 / 2, 4 / 3, 1, 1),
+    tolerance = 1e-12
+  )
+  expect_identical(f$super_status, rep(0L, 5))
+  # The additive fit itself is unchanged by super = TRUE.
+  expect_warning(g <- dea_add(x, y, measure = "mip", rts = "vrs"),
+    "Only 5 DMUs",
+    fixed = TRUE
+  )
+  expect_identical(f$eff, g$eff)
+  expect_identical(f$efficient, g$efficient)
+  expect_null(g$super_eff)
+  expect_false(f$super)
+})
+
+test_that("it matches deaR::model_addsupereff (values typed from deaR 1.5.4)", {
+  # deaR is not a dependency; these were computed with
+  # model_addsupereff(make_deadata(data.frame(dmu, x, y), ni = 2, no = 2),
+  # rts = ...) on dea_sim(12, 2, 2, returns = 0.7, seed = 4), and agree with
+  # dea_add() to 1e-12 on 16 such designs.
+  d <- dea_sim(12, 2, 2, returns = 0.7, seed = 4)
+  ref <- list(
+    vrs = c(
+      1.17822414805699, 1.20953389701763, 1.02567614577822,
+      1.30776550345259, 1.08364497985326, 1, 1, 1.04215066111707, 1, 1,
+      1.12842552467493, 1
+    ),
+    crs = c(
+      1.14014277121913, 1.12280944312406, 1, 1.23965335525179,
+      1.02829838976925, 1, 1, 1.02816452723391, 1, 1, 1.01948271200856, 1
+    )
+  )
+  for (rts in names(ref)) {
+    f <- suppressWarnings(
+      dea_add(d$x, d$y, measure = "mip", rts = rts, super = TRUE)
+    )
+    expect_equal(unname(f$super_eff), ref[[rts]], tolerance = 1e-9, info = rts)
+  }
+})
+
+test_that("against the closed form: one input, one output, crs", {
+  # Under crs the frontier without the best-ratio DMU is the ray through the
+  # second best, and the cheapest move is all output (1 - 1/rho of y against
+  # rho - 1 of x), so delta = rho = (y/x)_best / (y/x)_second; every other
+  # DMU scores 1.
+  set.seed(7)
+  for (k in 1:5) {
+    x <- runif(15, 1, 5)
+    y <- runif(15, 1, 5)
+    r <- y / x
+    f <- dea_add(x, y, measure = "mip", rts = "crs", super = TRUE)
+    o <- order(r, decreasing = TRUE)
+    expect_equal(unname(f$super_eff[o[1]]), r[o[1]] / r[o[2]],
+      tolerance = 1e-9
+    )
+    expect_equal(unname(f$super_eff[o[-1]]), rep(1, 14), tolerance = 1e-9)
+  }
+})
+
+test_that("delta >= 1, above 1 only when efficient; units do not move it", {
+  d <- dea_sim(40, 2, 2, returns = 0.8, seed = 2)
+  f <- dea_add(d$x, d$y, measure = "mip", rts = "vrs", super = TRUE)
+  expect_true(all(f$super_eff >= 1))
+  expect_true(all(f$efficient[f$super_eff > 1]))
+  expect_true(all(f$super_eff[!f$efficient] == 1))
+  u <- dea_add(d$x * rep(c(1000, 0.01), each = 40), d$y * 7,
+    measure = "mip",
+    rts = "vrs", super = TRUE
+  )
+  expect_equal(unname(u$super_eff), unname(f$super_eff), tolerance = 1e-8)
+})
+
+test_that("super = TRUE is refused where it is not defined", {
+  d <- dea_sim(20, 2, 1, seed = 1)
+  expect_error(dea_add(d$x, d$y, measure = "ram", super = TRUE),
+    'measure = "mip", super = TRUE',
+    fixed = TRUE
+  )
+  expect_error(dea_add(d$x, d$y, measure = "unweighted", super = TRUE),
+    "Du, Liang and Zhu",
+    fixed = TRUE
+  )
+  # A reference set of a different size: refused, as dea(super = TRUE) does,
+  # because the DMU is already outside the technology it is scored against.
+  r <- dea_sim(10, 2, 1, seed = 2)
+  expect_error(
+    dea_add(d$x, d$y,
+      measure = "mip", super = TRUE, xref = r$x, yref = r$y
+    ),
+    "only meaningful when the evaluated and reference sets are the same",
+    fixed = TRUE
+  )
+  expect_error(dea_add(d$x, d$y, measure = "mip", super = NA), "TRUE or FALSE",
+    fixed = TRUE
+  )
+})

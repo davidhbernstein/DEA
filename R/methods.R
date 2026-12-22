@@ -27,7 +27,13 @@ print.dea <- function(x, ...) {
       sep = ""
     )
   }
-  if (isTRUE(x$super)) cat("Andersen-Petersen super-efficiency\n")
+  if (isTRUE(x$super)) {
+    cat(if (identical(x$model, "sbm")) {
+      "slacks-based super-efficiency (Tone 2002)\n"
+    } else {
+      "Andersen-Petersen super-efficiency\n"
+    })
+  }
 
   e <- x$eff
   bad <- sum(!is.finite(e))
