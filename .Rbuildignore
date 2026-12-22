@@ -11,3 +11,5 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
+^\.lintr$
+^\.git-blame-ignore-revs$

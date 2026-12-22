@@ -13,6 +13,14 @@ linters: linters_with_defaults(
   )
 exclusions: list(
     "tests/testthat/reference",
-    "vignettes"
+    "vignettes",
+    # Test helpers defined at top level call testthat's functions, which the
+    # linter cannot see outside test_that(). (A directory here would exclude
+    # every linter, so the files are listed one by one.)
+    "tests/testthat/helper-dea.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-edge-cases.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-malmquist.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-screen.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-window.R" = list(object_usage_linter = Inf)
   )
 encoding: "UTF-8"
