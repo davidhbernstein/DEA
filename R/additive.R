@@ -45,7 +45,8 @@ dea_add <- function(x, y, data = NULL,
                     rts = c("vrs", "crs", "nirs", "ndrs"),
                     peers = TRUE,
                     scaling = TRUE,
-                    xref = NULL, yref = NULL, dataref = NULL, ...) {
+                    xref = NULL, yref = NULL, dataref = NULL,
+                    super = FALSE, ...) {
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_add",
     parent.frame()
@@ -54,6 +55,17 @@ dea_add <- function(x, y, data = NULL,
   call <- match.call()
   measure <- .match_arg_ci(measure, c("ram", "mip", "unweighted"), "measure")
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
+  if (!is.logical(super) || length(super) != 1L || is.na(super)) {
+    stop("`super` must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (super && !identical(measure, "mip")) {
+    stop("super = TRUE is the additive super-efficiency of Du, Liang and Zhu ",
+      "(2010), which weights each slack by the DMU's own level, as ",
+      "measure = \"mip\" does; it has no RAM or unweighted version. Use ",
+      "dea_add(x, y, measure = \"mip\", super = TRUE).",
+      call. = FALSE
+    )
+  }
   t0 <- proc.time()[["elapsed"]]
 
   # MIP divides by each DMU's own levels; RAM and the unweighted model do not.
@@ -66,7 +78,7 @@ dea_add <- function(x, y, data = NULL,
   } else {
     character(0)
   }
-  d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_add",
+  d <- .dea_data(x, y, data, xref, yref, dataref, super, "dea_add",
     require_positive = identical(measure, "mip"), translate = tr
   )
   X <- d$X
@@ -151,6 +163,15 @@ dea_add <- function(x, y, data = NULL,
 
   .dea_report_unsolved(res$status, n, d$self, "The additive program")
 
+  sup <- if (super) .dea_add_super(Xs, Ys, XRs, YRs, rts, n, nr, p, q) else NULL
+  if (!is.null(sup)) {
+    names(sup$delta) <- dmu
+    .dea_report_unsolved(
+      sup$status, n, TRUE,
+      "The additive super-efficiency program"
+    )
+  }
+
   structure(list(
     eff = eff, model = "additive", measure = measure,
     rts = rts, orientation = "none", super = FALSE,
@@ -166,9 +187,83 @@ dea_add <- function(x, y, data = NULL,
     translated = d$translated,
     dmu = dmu, ref = d$ref, n = n, nref = nr, p = p, q = q,
     scaling = use_scaling, slack = TRUE,
+    super_eff = sup$delta, super_status = sup$status,
     total_time = proc.time()[["elapsed"]] - t0,
     call = call
   ), class = "dea")
+}
+
+# ---------------------------------------------------------------------------
+# Additive super-efficiency (Du, Liang and Zhu 2010), dea_add(super = TRUE).
+#
+# With DMU o taken out of the reference set, find the least weighted
+# movement t that puts (x_o + t_minus, y_o - t_plus) back into the
+# technology spanned by the others:
+#
+#   min  sum_i t_minus_i / ((p + q) x_io) + sum_r t_plus_r / ((p + q) y_ro)
+#   s.t. X'lambda - t_minus <= x_o,  Y'lambda + t_plus >= y_o,
+#        lambda_o = 0, the returns-to-scale row, lambda, t >= 0
+#
+# and report Tone's (2002) ratio at the answer,
+#
+#   delta = (1 + mean(t_minus / x_o)) / (1 - mean(t_plus / y_o)).
+#
+# An inefficient DMU is dominated by the others, so t = 0 is feasible and
+# delta = 1; an efficient one has to move, and delta > 1 measures how far.
+# Unlike radial and SBM super-efficiency the program is always feasible --
+# t absorbs any gap -- so no DMU is lost to infeasibility. The objective's
+# weights are MIP's, which is why only measure = "mip" offers it. delta is
+# invariant to the units of every column (each t is divided by its own
+# level), so the scaled data give the same answer. A projected output that
+# t_plus drives to zero or below leaves the denominator at or below zero;
+# delta is then Inf, reported rather than hidden.
+# ---------------------------------------------------------------------------
+.dea_add_super <- function(X, Y, XR, YR, rts, n, nr, p, q) {
+  rr <- .rts_row(rts)
+  build <- function() {
+    lp <- lpSolveAPI::make.lp(p + q + (!is.null(rr)), nr + p + q)
+    lpSolveAPI::lp.control(lp,
+      sense = "min", epsel = .DEA_CONSTANTS$LP_EPSEL,
+      verbose = "neutral"
+    )
+    for (j in seq_len(nr)) {
+      lpSolveAPI::set.column(lp, j, c(XR[j, ], YR[j, ], if (!is.null(rr)) 1))
+    }
+    for (i in seq_len(p)) lpSolveAPI::set.column(lp, nr + i, -1, i)
+    for (r in seq_len(q)) lpSolveAPI::set.column(lp, nr + p + r, 1, p + r)
+    lpSolveAPI::set.constr.type(lp, c(rep("<=", p), rep(">=", q), rr))
+    if (!is.null(rr)) lpSolveAPI::set.rhs(lp, 1, p + q + 1L)
+    lp
+  }
+  lp <- build()
+  delta <- rep(NA_real_, n)
+  status <- integer(n)
+  for (o in seq_len(n)) {
+    aim <- function(l) {
+      lpSolveAPI::set.objfn(l, c(
+        rep(0, nr), 1 / ((p + q) * X[o, ]),
+        1 / ((p + q) * Y[o, ])
+      ))
+      lpSolveAPI::set.rhs(l, c(X[o, ], Y[o, ]), seq_len(p + q))
+      lpSolveAPI::set.bounds(l,
+        upper = rep(.LP_INF, nr),
+        columns = seq_len(nr)
+      )
+      lpSolveAPI::set.bounds(l, upper = 0, columns = o)
+      l
+    }
+    z <- .lp_solve_retry(aim(lp), function() aim(build()), final = c(0L, 1L))
+    status[o] <- z$status
+    if (!z$status %in% c(0L, 1L)) next
+    v <- lpSolveAPI::get.variables(z$lp)
+    tm <- v[nr + seq_len(p)]
+    tp <- v[nr + p + seq_len(q)]
+    num <- 1 + mean(tm / X[o, ])
+    den <- 1 - mean(tp / Y[o, ])
+    delta[o] <- if (den > 0) num / den else Inf
+  }
+  delta[is.finite(delta) & abs(delta - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
+  list(delta = delta, status = status)
 }
 
 # The sweep. Only the objective changes between measures, and only MIP's
