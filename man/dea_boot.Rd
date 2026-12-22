@@ -5,13 +5,17 @@
 \alias{plot.dea_boot}
 \title{Bias correction and confidence intervals by the Simar-Wilson bootstrap}
 \description{
-The smoothed homogeneous bootstrap of Simar and Wilson (1998): bias-corrected
-efficiency estimates and confidence intervals for a radial DEA fit.
+The smoothed bootstrap of Simar and Wilson for a radial DEA fit: bias-corrected
+efficiency estimates and confidence intervals. The default is their
+homogeneous bootstrap (1998); \code{method = "heterogeneous"} is their general
+bootstrap (2000), which lets the distribution of inefficiency vary with the
+input-output mix.
 }
 \usage{
 dea_boot(object, B = 2000, alpha = 0.05,
          bw = c("silverman", "nrd0", "ucv", "sj"),
-         seed = NULL, ncores = 1L, progress = interactive())
+         seed = NULL, ncores = 1L, progress = interactive(),
+         method = c("homogeneous", "heterogeneous"))
 
 \method{print}{dea_boot}(x, \dots)
 \method{summary}{dea_boot}(object, \dots)
@@ -33,7 +37,10 @@ times the time rather than ten.}
 \item{bw}{Bandwidth for the kernel smoothing, as a rule name or a positive
 number. \code{"silverman"} is the robust normal-reference rule Simar and Wilson
 use, applied to the reflected sample; the others are \code{\link[stats]{bw.nrd0}},
-\code{\link[stats]{bw.ucv}} and \code{\link[stats]{bw.SJ}}.}
+\code{\link[stats]{bw.ucv}} and \code{\link[stats]{bw.SJ}}. For
+\code{method = "heterogeneous"} a rule name gives the multivariate normal
+reference rule of Simar and Wilson (2000, eq. 4.15) and a number is used as
+\eqn{h} directly; see the section on that method.}
 \item{seed}{Integer seed. The caller's random-number stream is restored
 afterwards.}
 \item{ncores}{Replications run in parallel through \code{parallel::mclapply}
@@ -41,6 +48,9 @@ when this exceeds 1. Not available on Windows; a request there runs serially
 with a message. A parallel run is reproducible for a given \code{seed} and
 \code{ncores}, but does not give the same draws as a serial one.}
 \item{progress}{Print a counter while running serially.}
+\item{method}{\code{"homogeneous"} (the default, Simar and Wilson 1998) or
+\code{"heterogeneous"} (Simar and Wilson 2000). The default is unchanged from
+earlier versions, and so are its results for a given \code{seed}.}
 \item{x}{An object of class \code{"dea_boot"}.}
 \item{sort}{For \code{plot}, order the DMUs by their bias-corrected
 estimate. \code{FALSE} keeps the data order.}
@@ -52,7 +62,11 @@ frame with one row per DMU and columns \code{dmu}, \code{eff}, \code{bias},
 \code{se}, \code{bias_corrected}, \code{ci_lower}, \code{ci_upper} and
 \code{correct_worthwhile}. The full \code{n} by \code{B} matrix of bootstrap
 scores is returned as \code{boot}, and the bandwidth actually used as
-\code{bw}.
+\code{bw}. Also returned: \code{method}; \code{redraws}, the number of
+draws the heterogeneous bootstrap discarded and redrew (0 for the homogeneous
+one); and \code{n_missing}, for each DMU the number of replications in which
+it lay outside the pseudo-technology and so has no score. Its statistics use
+the remaining replications; a DMU with none has \code{NA}.
 }
 \details{
 \strong{Why it is needed.} The DEA frontier is spanned by the observed DMUs, so
@@ -150,6 +164,74 @@ and an original observation need not lie inside it. That tail \emph{is} the
 interval, and it is not clamped.
 }
 
+\section{The heterogeneous bootstrap}{
+\code{method = "heterogeneous"} follows the algorithm of Simar and Wilson
+(2000), section 4.2 (steps [1]-[11] of their discussion paper version). It is
+written here for an input orientation; output orientation is the mirror image
+(output angles, input levels, \eqn{\phi}), built by that symmetry, which the
+paper does not write out.
+
+\enumerate{
+\item \emph{Coordinates.} Each DMU is written \eqn{(y, \eta, \delta)}: its
+outputs, the \eqn{p - 1} polar angles of its inputs,
+\eqn{\eta_j = \arctan(x_{j+1} / x_1)}, and \eqn{\delta = 1 / \hat\theta \ge 1}.
+The first input must therefore be positive for every DMU.
+
+\item \emph{Kernel.} The rows are stacked with their reflections
+\eqn{(y, \eta, 2 - \delta)}. \eqn{\Sigma_1} is Campbell's (1980) robust
+M-estimate of the covariance of the rows, as the paper recommends, and
+\eqn{\Sigma_2 = D \Sigma_1 D} with \eqn{D = \mathrm{diag}(1, \dots, 1, -1)}.
+The robust estimate matters: \eqn{\delta} is heavy-tailed, and with the
+sample covariance the noise added to it swamps the data.
+
+\item \emph{Draw.} Resample \eqn{n} of the \eqn{2n} rows, add
+\eqn{h \varepsilon} with \eqn{\varepsilon \sim N(0, \Sigma_1)} or
+\eqn{N(0, \Sigma_2)} as the row is original or reflected, shrink about the
+draw's mean by \eqn{(1 + h^2)^{-1/2}}, and fold \eqn{\delta^* < 1} back to
+\eqn{2 - \delta^*}.
+
+\item \emph{Place.} The input vector \eqn{(1, \tan\eta^*)} is scored at
+output \eqn{y^*} against the \emph{original} sample, which puts it on the
+estimated frontier (eq. 4.16), and multiplied by \eqn{\delta^*} (eq. 4.17).
+A draw with a negative level, an angle outside \eqn{[0, \pi/2)}, or no
+frontier point at its level (an output beyond what the sample can produce,
+under variable returns) is redrawn; the count is returned as \code{redraws}.
+The paper deletes out-of-support draws instead; redrawing keeps \eqn{n}
+pseudo-DMUs.
+
+\item \emph{Re-estimate and read off} exactly as in steps 7 and 8 above. An
+observed DMU can lie outside a pseudo-technology (an output above every
+pseudo-DMU's, under variable returns) and then has no score in that
+replication, as in the paper's own example; \code{n_missing} counts these.
+}
+
+\strong{Bandwidth.} The default \eqn{h = (4/(p+q+2))^{1/(p+q+4)}
+n^{-1/(p+q+4)}} is the paper's normal reference rule. The paper itself
+prefers a weighted least-squares cross-validation (its appendix), which is not
+implemented; a number passed as \code{bw} is used as \eqn{h}.
+
+\strong{Coverage.} On a variable-returns design with two inputs and one output, 300 paired
+replications, nominal 0.95, the intervals covered:
+\tabular{lccc}{
+design, n \tab homogeneous \tab heterogeneous \tab heterogeneous, \eqn{h/4} \cr
+mix-dependent, 50 \tab 0.806 \tab 0.711 \tab 0.819 \cr
+constant, 50 \tab 0.852 \tab 0.749 \tab 0.831 \cr
+mix-dependent, 200 \tab 0.834 \tab 0.774 \tab 0.847 \cr
+constant, 200 \tab 0.899 \tab 0.802 \tab 0.860 \cr
+}
+Inefficiency is \eqn{\theta = e^{-u}} with \eqn{u} exponential. In the
+mix-dependent design the mean of \eqn{u} rises from 0.03 to 0.53 across the
+input mix; in the constant design it is fixed at their average.
+At the default bandwidth the heterogeneous intervals are wider and cover less
+than the homogeneous ones in every design: the pseudo-samples are
+over-smoothed and the bias is overstated. At a quarter of it (the bottom of the
+range the paper's cross-validation searches, not tuned on these designs) the
+heterogeneous bootstrap covers best on the mix-dependent design and gives up
+a little where inefficiency does not depend on the mix. The bandwidth decides
+whether this method helps; pass a number as \code{bw} to set it. The script
+is \code{tools/c1_coverage.R} in the package's development repository.
+}
+
 \section{What is assumed, and when it fails}{
 \strong{Homogeneity.} This is the \emph{homogeneous} bootstrap: it assumes the
 distribution of inefficiency does not depend on the input-output mix, so that
@@ -158,7 +240,8 @@ inefficiency varies systematically with the inputs --- large units
 systematically closer to the frontier than small ones, say --- the assumption
 fails and the procedure is not consistent. The remedy is the heterogeneous
 bootstrap of Simar and Wilson (2000), which conditions the resampled density on
-\eqn{(x, y)} and is \strong{not implemented here}.
+\eqn{(x, y)}: \code{method = "heterogeneous"}, described above, with its
+measured coverage.
 
 \strong{Checking homogeneity is harder than it looks.} The obvious check is to
 regress the estimated scores on the inputs and outputs and read off an F
@@ -234,6 +317,14 @@ nonparametric frontier models. \emph{Journal of Applied Statistics} 27,
 Simar, L. and Wilson, P. W. (2007). Estimation and inference in two-stage,
 semi-parametric models of production processes. \emph{Journal of Econometrics}
 136, 31--64.
+
+Simar, L. and Wilson, P. W. (1998). A general methodology for bootstrapping in
+nonparametric frontier models. Discussion paper 9811, Institut de Statistique,
+Universite catholique de Louvain. (The working-paper version of the 2000
+article, whose equation and step numbers are cited above.)
+
+Campbell, N. A. (1980). Robust procedures in multivariate analysis I: robust
+covariance estimation. \emph{Applied Statistics} 29, 231--237.
 
 Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH efficiency score
 for nonconvex frontiers. \emph{Journal of Multivariate Analysis} 97,
