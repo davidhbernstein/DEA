@@ -103,6 +103,10 @@ one reference DMU \eqn{j} has \eqn{x_j \le \delta x} and
 \strong{Benchmarking reports this measure floored at 0.1.} Its bisection
 starts there, so a true \eqn{\delta} below 0.1 comes back as 0.1; this
 function has no floor.
+Under \code{"fdh"} with ties in the data, Benchmarking 0.33 can also report a
+score above the free disposal hull's own minimum: on integer data in the tests
+it gives 1 for a DMU whose \eqn{\delta} is 3/4. This function enumerates the
+reference DMUs, as above, and agrees with that minimum.
 
 \strong{Conventions.} \eqn{\delta} is on the input side's scale: the projection
 uses \eqn{\delta} times the inputs and \eqn{1/\delta} times the outputs.
