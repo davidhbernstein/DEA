@@ -36,7 +36,9 @@
 
 dea_boot <- function(object, B = 2000, alpha = 0.05,
                      bw = c("silverman", "nrd0", "ucv", "sj"),
-                     seed = NULL, ncores = 1L, progress = interactive()) {
+                     seed = NULL, ncores = 1L, progress = interactive(),
+                     method = c("homogeneous", "heterogeneous")) {
+  method <- .match_arg_ci(method, c("homogeneous", "heterogeneous"), "method")
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea(). The Simar-Wilson bootstrap is ",
       "defined for the radial efficiency estimator; dea_sbm() and ",
@@ -104,9 +106,11 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
   # Reflect about 1. This holds in either orientation: theta lies in (0, 1]
   # and phi in [1, Inf), and 1 is the boundary in both cases.
   refl <- c(eff, 2 - eff)
-  h <- .dea_bandwidth(bw, refl, n)
-  sd_refl <- stats::sd(refl)
-  shrink <- sqrt(1 + h^2 / sd_refl^2)
+  if (method == "homogeneous") {
+    h <- .dea_bandwidth(bw, refl, n)
+    sd_refl <- stats::sd(refl)
+    shrink <- sqrt(1 + h^2 / sd_refl^2)
+  }
 
   if (!is.null(seed)) {
     old <- .rng_snapshot()
@@ -177,7 +181,33 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
     vapply(seq_len(n), function(o) .lp_radial_at(Bl, Xs, Ys, o)$eff, numeric(1))
   }
 
+  # The heterogeneous scheme replaces the replication above; see the header of
+  # .dea_boot_het_setup() below.
+  redraws <- 0L
+  if (method == "heterogeneous") {
+    het <- .dea_boot_het_setup(Xs, Ys, eff, rts, ori, bw, n)
+    h <- het$h
+    one_rep <- function(b) {
+      ps <- .dea_boot_het_pseudo(het, n)
+      Bl <- .lp_radial_build(ps$X, ps$Y, rts, ori)
+      out <- vapply(seq_len(n), function(o) {
+        .lp_radial_at(Bl, Xs, Ys, o)$eff
+      }, numeric(1))
+      attr(out, "redraws") <- ps$redraws
+      out
+    }
+  }
+
   reps <- .dea_replicate(one_rep, B, ncores, progress)
+  if (method == "heterogeneous") {
+    redraws <- sum(vapply(reps, function(r) {
+      attr(r, "redraws") %||% 0L
+    }, integer(1)))
+    reps <- lapply(reps, function(r) {
+      attr(r, "redraws") <- NULL
+      r
+    })
+  }
   boot <- do.call(cbind, reps) # n x B
   rownames(boot) <- object$dmu
 
@@ -207,7 +237,18 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
   )
 
   structure(list(
-    table = tab, boot = boot, B = B, alpha = alpha, bw = h, bw_rule = bw[1],
+    table = tab, boot = boot, B = B, alpha = alpha, bw = h,
+    bw_rule = if (method == "heterogeneous" && !is.numeric(bw)) {
+      "normal reference"
+    } else {
+      bw[1]
+    },
+    method = method, redraws = redraws,
+    # Replications in which the DMU lay outside the pseudo-technology and so
+    # has no score. Zero under the homogeneous scheme, whose pseudo-sample
+    # keeps every DMU's fixed variables; possible under the heterogeneous one,
+    # as in Simar and Wilson's own example. Its statistics use the rest.
+    n_missing = stats::setNames(rowSums(is.na(boot)), object$dmu),
     orientation = ori, rts = rts, n = n, p = p, q = q, dmu = object$dmu,
     fit = object, total_time = proc.time()[["elapsed"]] - t0,
     call = match.call()
@@ -292,7 +333,15 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
 }
 
 print.dea_boot <- function(x, ...) {
-  cat("--- Simar-Wilson bootstrap ---\n")
+  cat("--- Simar-Wilson bootstrap (",
+    if (identical(x$method, "heterogeneous")) {
+      "heterogeneous, 2000"
+    } else {
+      "homogeneous, 1998"
+    },
+    ") ---\n",
+    sep = ""
+  )
   cat("model: radial, ", x$rts, ", ",
     if (x$orientation == "in") "input" else "output", " orientation\n",
     sep = ""
@@ -310,6 +359,13 @@ print.dea_boot <- function(x, ...) {
     sum(tb$correct_worthwhile), " of ", x$n, " DMUs\n",
     sep = ""
   )
+  nm <- x$n_missing
+  if (!is.null(nm) && any(nm > 0)) {
+    cat(sum(nm > 0), " DMU(s) fell outside some pseudo-technologies and have ",
+      "fewer than B scores (at most ", max(nm), " missing); see $n_missing\n",
+      sep = ""
+    )
+  }
   cat("\nfirst rows\n")
   print(utils::head(
     data.frame(
@@ -329,4 +385,228 @@ summary.dea_boot <- function(object, ...) {
     corrected = summary(object$table$bias_corrected)
   ))
   invisible(object)
+}
+
+
+# ---------------------------------------------------------------------------
+# The heterogeneous bootstrap of Simar and Wilson (2000), "A general
+# methodology for bootstrapping in non-parametric frontier models", Journal of
+# Applied Statistics 27(6), 779-802; Louvain STAT discussion paper 9811
+# (1998), section 4.2, whose numbering is cited below.
+#
+# WHY.  The homogeneous bootstrap above resamples the efficiency scores alone
+# and puts every draw back on the DMU's own ray. That is consistent only if
+# the distribution of inefficiency is the same everywhere on the frontier --
+# the same for a labour-intensive DMU as for a capital-intensive one. Where it
+# is not, the pseudo-samples have the wrong shape and the intervals need not
+# cover at their nominal rate.
+#
+# WHAT CHANGES.  Inefficiency is smoothed JOINTLY with where the DMU sits. In
+# input orientation a DMU is written (y, eta, delta): its outputs, the p - 1
+# polar angles of its input vector, eta_j = atan(x_{j+1} / x_1), and its
+# Shephard input distance delta = 1 / theta >= 1. A draw from a smoothed
+# estimate of the density of those coordinates is a new output level, a new
+# input mix and a new inefficiency drawn together.
+#
+# THE KERNEL (steps [2]-[8]).  The n rows Z_i = (y_i, eta_i, delta_i) are
+# stacked with their reflections (y_i, eta_i, 2 - delta_i). Sigma1 is the
+# covariance of Z and Sigma2 = D Sigma1 D with D = diag(1, ..., 1, -1), the
+# covariance of the reflected rows. A bootstrap draw resamples n rows of the
+# 2n, adds h * N(0, Sigma_l) noise (l = 1 for an original row, 2 for a
+# reflected one), shrinks the result about the draw's mean by
+# (1 + h^2)^(-1/2) so that its covariance is Sigma1 again, and folds a
+# delta below 1 back to 2 - delta. h is the normal reference rule
+# (4 / (p + q + 2))^(1 / (p + q + 4)) n^(-1 / (p + q + 4)) (eq. 4.15).
+#
+# THE PSEUDO-DMU (step [9]).  For a draw (y*, eta*, delta*), the input vector
+# with angles eta* and first coordinate 1 is scored against the ORIGINAL
+# sample; multiplying it by that Farrell score puts it on the estimated
+# frontier at output y* (eq. 4.16), and multiplying again by
+# delta* puts the pseudo-DMU delta* outside it (eq. 4.17). Where no frontier
+# point exists at y* (an output beyond what the sample can produce under vrs)
+# the draw is redrawn, as the paper does.
+#
+# Output orientation is the mirror image: (x, eta(y), phi), with phi >= 1
+# the output score, angles of the output vector, and the pseudo-DMU's
+# outputs the frontier outputs divided by phi*. The paper writes out the
+# input case only; the output case is built by that symmetry.
+#
+# CHOICES MADE HERE WHERE THE PAPER LEAVES ROOM, each reported in the PR:
+#  - Sigma1 is Campbell's (1980) robust M-estimator, which the paper
+#    recommends (its footnote 9), written out below with Campbell's
+#    constants b1 = 2, b2 = 1.25. It is not optional: the sample covariance
+#    is dominated by the few very inefficient DMUs (delta = 1/theta is
+#    heavy-tailed), and with it the kernel noise on delta swamps the data.
+#  - h defaults to the normal reference rule. The paper prefers weighted
+#    least-squares cross-validation (its appendix); a numeric `bw` is taken
+#    as h directly, so a cross-validated value can be supplied.
+#  - A draw whose levels are negative or whose angles leave [0, pi/2) is
+#    redrawn, like an infeasible one, so every pseudo-sample has n DMUs. The
+#    paper says such draws are deleted. Redraws are counted in `redraws`.
+# ---------------------------------------------------------------------------
+.dea_boot_het_setup <- function(Xs, Ys, eff, rts, ori, bw, n) {
+  dirm <- if (ori == "in") Xs else Ys # the variables the score scales
+  other <- if (ori == "in") Ys else Xs # the variables it holds fixed
+  side <- if (ori == "in") "input" else "output"
+  if (any(dirm[, 1L] <= 0)) {
+    stop("method = \"heterogeneous\" measures each DMU's mix by its angles ",
+      "from the first ", side, ", so that column must be positive for ",
+      "every DMU. Put a strictly positive ", side, " first.",
+      call. = FALSE
+    )
+  }
+  k <- ncol(dirm)
+  ang <- if (k > 1L) {
+    atan(dirm[, -1L, drop = FALSE] / dirm[, 1L])
+  } else {
+    matrix(0, n, 0L)
+  }
+  # The Shephard distance, >= 1, in either orientation: 1/theta or phi.
+  del <- if (ori == "in") 1 / eff else eff
+  Z <- cbind(other, ang, del)
+  d <- ncol(Z)
+  S1 <- .cov_campbell(Z)
+  Dg <- c(rep(1, d - 1L), -1)
+  S2 <- S1 * outer(Dg, Dg)
+  what <- if (ori == "in") {
+    "input mixes and output levels"
+  } else {
+    "output mixes and input levels"
+  }
+  chol_or_stop <- function(S) {
+    L <- tryCatch(chol(S), error = function(e) NULL)
+    if (is.null(L)) {
+      stop("The scores, ", what, " are collinear (their ",
+        "covariance matrix is singular), so the joint density that ",
+        "method = \"heterogeneous\" smooths does not exist. This happens ",
+        "when a variable is constant or the scores have no spread; use ",
+        "method = \"homogeneous\".",
+        call. = FALSE
+      )
+    }
+    L
+  }
+  L1 <- chol_or_stop(S1)
+  L2 <- chol_or_stop(S2)
+  h <- if (is.numeric(bw)) {
+    if (length(bw) != 1L || !is.finite(bw) || bw <= 0) {
+      stop("Numeric `bw` must be a single positive number.", call. = FALSE)
+    }
+    bw
+  } else {
+    (4 / (d + 2))^(1 / (d + 4)) * n^(-1 / (d + 4))
+  }
+  list(
+    Z = Z, ZR = cbind(Z[, -d, drop = FALSE], 2 - del), L1 = L1, L2 = L2,
+    h = h, d = d, k = k, q_other = ncol(other), ori = ori, rts = rts,
+    B0 = .lp_radial_build(Xs, Ys, rts, ori)
+  )
+}
+
+# One pseudo-sample of n DMUs, in the scaled units of the fit.
+.dea_boot_het_pseudo <- function(het, n) {
+  d <- het$d
+  k <- het$k
+  qo <- het$q_other
+  draw <- function(m) {
+    # Steps [5]-[8]: m rows of the 2n, smoothed, shrunk, folded.
+    j <- sample.int(2L * n, m, replace = TRUE)
+    r <- j > n
+    Zs <- het$Z[pmin(j, n), , drop = FALSE]
+    Zs[r, ] <- het$ZR[j[r] - n, , drop = FALSE]
+    E <- matrix(stats::rnorm(m * d), m, d)
+    E1 <- E %*% het$L1
+    if (any(r)) E1[r, ] <- E[r, , drop = FALSE] %*% het$L2
+    zbar <- colMeans(Zs)
+    G <- sweep(sweep(Zs, 2L, zbar) + het$h * E1, 2L, sqrt(1 + het$h^2), "/")
+    G <- sweep(G, 2L, zbar, "+")
+    s <- G[, d]
+    s <- ifelse(s < 1, 2 - s, s)
+    list(
+      oth = G[, seq_len(qo), drop = FALSE],
+      ang = G[, qo + seq_len(k - 1L), drop = FALSE], s = s
+    )
+  }
+  res_dir <- matrix(0, n, k)
+  res_oth <- matrix(0, n, qo)
+  todo <- seq_len(n)
+  redraws <- 0L
+  tries <- 0L
+  while (length(todo)) {
+    tries <- tries + 1L
+    if (tries > 50L) {
+      stop("method = \"heterogeneous\" could not place ", length(todo),
+        " pseudo-DMU(s) on the estimated frontier in 50 draws: the drawn ",
+        if (het$ori == "in") "outputs" else "inputs", " keep falling ",
+        "outside the technology. Use rts = \"crs\" or method = ",
+        "\"homogeneous\".",
+        call. = FALSE
+      )
+    }
+    g <- draw(length(todo))
+    pl <- .dea_boot_het_place(het, g$oth, g$ang, g$s)
+    ok <- pl$ok
+    idx <- todo[ok]
+    res_dir[idx, ] <- pl$dir[ok, , drop = FALSE]
+    res_oth[idx, ] <- g$oth[ok, , drop = FALSE]
+    redraws <- redraws + sum(!ok)
+    todo <- todo[!ok]
+  }
+  if (het$ori == "in") {
+    list(X = res_dir, Y = res_oth, redraws = redraws)
+  } else {
+    list(X = res_oth, Y = res_dir, redraws = redraws)
+  }
+}
+
+# Step [9] for drawn rows: the levels `oth` of the variables the score holds
+# fixed, the angles `ang` of the ones it scales, and the score s >= 1. Returns
+# the pseudo-DMUs' scaled variables `dir` and `ok`, FALSE where the draw lies
+# outside the support or no frontier point exists at the drawn levels.
+.dea_boot_het_place <- function(het, oth, ang, s) {
+  k <- het$k
+  in_range <- if (k > 1L) rowSums(ang < 0 | ang >= pi / 2) == 0 else TRUE
+  ok <- rowSums(oth < 0) == 0 & in_range
+  dir <- cbind(1, tan(ang))
+  Xp <- if (het$ori == "in") dir else oth
+  Yp <- if (het$ori == "in") oth else dir
+  f <- rep(NA_real_, nrow(dir))
+  for (i in which(ok)) f[i] <- .lp_radial_at(het$B0, Xp, Yp, i)$eff
+  ok <- ok & is.finite(f) & f > 0
+  # Eq. 4.16, the frontier point at that mix and level, then eq. 4.17, s
+  # outside it: inputs times delta* = s, or outputs divided by phi* = s.
+  fr <- dir * f
+  list(dir = if (het$ori == "in") fr * s else fr / s, ok = ok)
+}
+
+# Campbell's (1980) robust M-estimator of a covariance matrix: iteratively
+# reweighted, with weight w = omega(d) / d on the Mahalanobis distance d,
+# omega(d) = d up to d0 = sqrt(v) + b1 / sqrt(2) and
+# d0 * exp(-(d - d0)^2 / (2 b2^2)) beyond it, mean sum(w x) / sum(w), and
+# covariance sum(w^2 (x - m)(x - m)') / (sum(w^2) - 1). Campbell, N. A.
+# (1980), Robust procedures in multivariate analysis I: robust covariance
+# estimation, Applied Statistics 29, 231-237.
+.cov_campbell <- function(Z, b1 = 2, b2 = 1.25, tol = 1e-8, maxit = 200L) {
+  v <- ncol(Z)
+  d0 <- sqrt(v) + b1 / sqrt(2)
+  m <- colMeans(Z)
+  S <- stats::cov(Z)
+  for (it in seq_len(maxit)) {
+    Si <- tryCatch(solve(S), error = function(e) NULL)
+    if (is.null(Si)) {
+      return(S)
+    }
+    C <- sweep(Z, 2L, m)
+    d <- sqrt(pmax(rowSums((C %*% Si) * C), 0))
+    w <- ifelse(d <= d0, 1, d0 * exp(-(d - d0)^2 / (2 * b2^2)) / d)
+    m_new <- colSums(w * Z) / sum(w)
+    C <- sweep(Z, 2L, m_new)
+    S_new <- crossprod(C * w) / (sum(w^2) - 1)
+    done <- max(abs(S_new - S)) <= tol * max(abs(S)) &&
+      max(abs(m_new - m)) <= tol * max(1, abs(m))
+    m <- m_new
+    S <- S_new
+    if (done) break
+  }
+  S
 }
