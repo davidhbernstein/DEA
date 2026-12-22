@@ -11,7 +11,8 @@ dea_sbm(x, y, data = NULL,
         rts = c("vrs", "crs", "nirs", "ndrs"),
         orientation = c("none", "in", "out"),
         peers = TRUE, scaling = TRUE,
-        xref = NULL, yref = NULL, dataref = NULL, \dots)
+        xref = NULL, yref = NULL, dataref = NULL,
+        super = FALSE, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs, in any of the forms accepted by
@@ -23,6 +24,9 @@ option -- the measure is defined on a convex technology.}
 together, as a ratio; \code{"in"} scores input slack only and \code{"out"}
 output slack only. All three return a score in \eqn{(0, 1]}.}
 \item{peers, scaling, xref, yref, dataref}{As in \code{\link{dea}}.}
+\item{super}{If \code{TRUE}, each efficient DMU is scored by Tone's (2002)
+slacks-based super-efficiency instead of 1; see the section below. Not
+available with an external reference set, as for \code{\link{dea}}.}
 \item{\dots}{Not used. Present only so that arguments written for another DEA package -- \code{RTS}, \code{ORIENTATION}, \code{SLACK}, \code{DUAL}, \code{DIRECT}, \code{XREF} from \pkg{Benchmarking}, \code{model} from \pkg{rDEA}, \code{maxslack} or \code{dmu_ref} from \pkg{deaR} -- stop with an error that gives this package's spelling, rather than R's bare \dQuote{unused argument}.}
 }
 \value{
@@ -33,7 +37,10 @@ is Pareto-Koopmans efficiency: the same thing as \code{eff == 1} for the
 non-oriented measure, and stricter for an oriented one, which can score 1
 while slack remains on the side it does not measure. For an oriented fit the
 DMUs scoring 1 are checked against the non-oriented measure, and only the
-slacks on the measured side are reported.
+slacks on the measured side are reported. With \code{super = TRUE},
+\code{super_status} holds the lpSolve status of each efficient DMU's
+super-efficiency program (\code{NA} for the others), and \code{efficient}
+still refers to the ordinary measure.
 }
 \details{
 The non-oriented measure is
@@ -101,6 +108,31 @@ nonlinear program that \code{dea_sbm()} does not solve; its linear version, the 
 Ruiz and Sirvent (1999), is the non-oriented SBM computed with
 \code{orientation = "none"}.
 }
+\section{Super-efficiency}{
+With \code{super = TRUE} an efficient DMU \eqn{o} is removed from the reference
+set and scored by how far it would have to move -- inputs up, outputs down -- to
+enter the technology of the others (Tone 2002):
+\deqn{\delta = \min \frac{(1/p)\sum_i \bar x_i / x_{io}}{(1/q)\sum_r \bar y_r / y_{ro}}}{delta = min [(1/p) sum xbar_i / x_io] / [(1/q) sum ybar_r / y_ro]}
+over points \eqn{(\bar x, \bar y)}{(xbar, ybar)} with
+\eqn{\bar x \ge x_o}{xbar >= x_o} and \eqn{0 \le \bar y \le y_o}{0 <= ybar <= y_o}
+that a combination of the other DMUs reaches, under the same returns to scale.
+\eqn{\delta \ge 1}{delta >= 1}, and larger means the DMU stands further beyond
+the others. \code{orientation = "in"} holds \eqn{\bar y = y_o}{ybar = y_o} and
+scores only the numerator; \code{"out"} holds \eqn{\bar x = x_o}{xbar = x_o}, and
+\eqn{\delta}{delta} is the reciprocal of the largest denominator. The program is
+linearised exactly, as the ordinary non-oriented measure is.
+
+Inefficient DMUs keep their ordinary score, as with \code{dea(super = TRUE)}, so
+\code{eff} ranks every DMU on one scale. The non-oriented program always has a
+solution; an oriented one under a technology other than \code{"crs"} may not,
+when no combination of the others can be reached by moving one side only. Such
+a DMU's score is \code{NA} with a warning.
+
+On Tone's six power plants, and on simulated data in every orientation under
+\code{"crs"} and \code{"vrs"}, the scores agree with
+\code{deaR::model_sbmsupereff} to \eqn{10^{-10}}, with the same DMUs left
+without a score.
+}
 \references{
 Fare, R. and Lovell, C. A. K. (1978). Measuring the technical efficiency of
 production. \emph{Journal of Economic Theory} 19, 150--162.
@@ -111,6 +143,10 @@ graph efficiency measure. \emph{European Journal of Operational Research} 115,
 
 Tone, K. (2001). A slacks-based measure of efficiency in data envelopment
 analysis. \emph{European Journal of Operational Research} 130, 498--509.
+
+Tone, K. (2002). A slacks-based measure of super-efficiency in data
+envelopment analysis. \emph{European Journal of Operational Research} 143,
+32--41.
 }
 \seealso{\code{\link{dea}}, \code{\link{dea_ddf}}}
 \examples{

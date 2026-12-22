@@ -57,11 +57,15 @@ dea_sbm <- function(x, y, data = NULL,
                     orientation = c("none", "in", "out"),
                     peers = TRUE,
                     scaling = TRUE,
-                    xref = NULL, yref = NULL, dataref = NULL, ...) {
+                    xref = NULL, yref = NULL, dataref = NULL,
+                    super = FALSE, ...) {
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_sbm",
     parent.frame()
   )
+  if (!is.logical(super) || length(super) != 1L || is.na(super)) {
+    stop("`super` must be TRUE or FALSE.", call. = FALSE)
+  }
 
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
@@ -71,7 +75,7 @@ dea_sbm <- function(x, y, data = NULL,
   )
   t0 <- proc.time()[["elapsed"]]
 
-  d <- .dea_data(x, y, data, xref, yref, dataref, FALSE, "dea_sbm",
+  d <- .dea_data(x, y, data, xref, yref, dataref, super, "dea_sbm",
     require_positive = TRUE
   )
   X <- d$X
@@ -121,6 +125,36 @@ dea_sbm <- function(x, y, data = NULL,
       abs(chk - 1) < .DEA_CONSTANTS$TOL_EFF
   }
 
+  # Super-efficiency (Tone 2002): each efficient DMU is scored against the
+  # others with itself removed, by how far it would have to move -- inputs up,
+  # outputs down -- to enter their technology. Inefficient DMUs keep their
+  # SBM score, as dea(super = TRUE) keeps their radial one.
+  super_status <- NULL
+  if (super) {
+    sup <- which(efficient %in% TRUE)
+    super_status <- rep(NA_integer_, n)
+    for (o in sup) {
+      z <- .sbm_super(Xs, Ys, o, rts, orientation)
+      super_status[o] <- z$status
+      eff[o] <- z$delta
+    }
+    eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
+    bad <- sup[!super_status[sup] %in% c(0L, 1L)]
+    if (length(bad)) {
+      warning(length(bad), " efficient DMU(s) have no super-efficiency score ",
+        "and are reported as NA: ",
+        paste(utils::head(dmu[bad], 5), collapse = ", "),
+        if (length(bad) > 5) ", ..." else "", ". ",
+        "With the DMU removed, no combination of the others can be ",
+        "reached by moving only ",
+        if (orientation == "in") "its inputs" else "its outputs",
+        " under rts = \"", rts, "\"; the non-oriented measure, or ",
+        "rts = \"crs\", always has a score.",
+        call. = FALSE
+      )
+    }
+  }
+
   # Zeroed in the solver's units, before unscaling, as in dea().
   sx <- res$sx
   sy <- res$sy
@@ -138,7 +172,7 @@ dea_sbm <- function(x, y, data = NULL,
 
   structure(list(
     eff = eff, model = "sbm", rts = rts, orientation = orientation,
-    super = FALSE,
+    super = super, super_status = super_status,
     lambda = L, sum_lambda = if (is.null(L)) NULL else rowSums(L),
     slack_x = sx, slack_y = sy,
     efficient = efficient,
@@ -314,4 +348,100 @@ dea_sbm <- function(x, y, data = NULL,
     sy[o, ] <- v[nr + p + seq_len(q)]
   }
   list(eff = eff, lambda = L, sx = sx, sy = sy, status = st)
+}
+
+
+# --- super-efficiency, Tone (2002) ------------------------------------------
+# For DMU o, with o removed from the reference set and (xbar, ybar) a point of
+# the remaining technology that dominates nothing better than o:
+#   delta = min [(1/p) sum xbar_i / x_io] / [(1/q) sum ybar_r / y_ro]
+#   s.t.    xbar >= sum_{j != o} lambda_j x_j,   xbar >= x_o,
+#           ybar <= sum_{j != o} lambda_j y_j,   0 <= ybar <= y_o,
+#           returns to scale on lambda.
+# Linearised as the non-oriented SBM is, by Charnes and Cooper:
+# t > 0, Lambda = t lambda, Xb = t xbar, Yb = t ybar, denominator set to 1.
+# Input-oriented: ybar = y_o and only the numerator is scored. Output-oriented:
+# xbar = x_o, the denominator is maximised and delta is its reciprocal.
+# delta >= 1, and = 1 only if o was not strictly efficient after all.
+#
+# Variables: t (1), Lambda (n), Xb (p), Yb (q).
+.sbm_super <- function(X, Y, o, rts, orientation) {
+  n <- nrow(X)
+  p <- ncol(X)
+  q <- ncol(Y)
+  rr <- .rts_row(rts)
+  xo <- X[o, ]
+  yo <- Y[o, ]
+  nv <- 1L + n + p + q
+  it <- 1L
+  il <- 1L + seq_len(n)
+  ix <- 1L + n + seq_len(p)
+  iy <- 1L + n + p + seq_len(q)
+  row_of <- function(idx, val) {
+    v <- numeric(nv)
+    v[idx] <- val
+    v
+  }
+  con <- function(coef, dir, b) list(coef = coef, dir = dir, b = b)
+  cons <- c(
+    # Normalisation.
+    list(if (orientation == "none") {
+      con(row_of(iy, 1 / (q * yo)), "=", 1)
+    } else {
+      con(row_of(it, 1), "=", 1)
+    }),
+    # sum Lambda x - Xb <= 0
+    lapply(seq_len(p), function(i) {
+      con(row_of(c(il, ix[i]), c(X[, i], -1)), "<=", 0)
+    }),
+    # sum Lambda y - Yb >= 0
+    lapply(seq_len(q), function(r) {
+      con(row_of(c(il, iy[r]), c(Y[, r], -1)), ">=", 0)
+    }),
+    # Xb - t x_o >= 0 (= if out)
+    lapply(seq_len(p), function(i) {
+      con(
+        row_of(c(ix[i], it), c(1, -xo[i])),
+        if (orientation == "out") "=" else ">=", 0
+      )
+    }),
+    # Yb - t y_o <= 0 (= if in)
+    lapply(seq_len(q), function(r) {
+      con(
+        row_of(c(iy[r], it), c(1, -yo[r])),
+        if (orientation == "in") "=" else "<=", 0
+      )
+    }),
+    # sum Lambda - t
+    if (!is.null(rr)) list(con(row_of(c(il, it), c(rep(1, n), -1)), rr, 0))
+  )
+  rows <- lapply(cons, `[[`, "coef")
+  dirs <- vapply(cons, `[[`, character(1), "dir")
+  rhs <- vapply(cons, `[[`, numeric(1), "b")
+  A <- do.call(rbind, rows)
+  obj <- numeric(nv)
+  if (orientation == "out") {
+    obj[iy] <- 1 / (q * yo)
+  } else {
+    obj[ix] <- 1 / (p * xo)
+  }
+  build <- function() {
+    lp <- lpSolveAPI::make.lp(nrow(A), nv)
+    lpSolveAPI::lp.control(lp,
+      sense = if (orientation == "out") "max" else "min",
+      epsel = .DEA_CONSTANTS$LP_EPSEL, verbose = "neutral"
+    )
+    for (j in seq_len(nv)) lpSolveAPI::set.column(lp, j, A[, j])
+    lpSolveAPI::set.objfn(lp, obj)
+    lpSolveAPI::set.constr.type(lp, dirs)
+    lpSolveAPI::set.rhs(lp, rhs)
+    lpSolveAPI::set.bounds(lp, upper = 0, columns = il[o]) # o is removed
+    lp
+  }
+  z <- .lp_solve_retry(build(), build)
+  if (!z$status %in% c(0L, 1L)) {
+    return(list(delta = NA_real_, status = z$status))
+  }
+  val <- lpSolveAPI::get.objective(z$lp)
+  list(delta = if (orientation == "out") 1 / val else val, status = z$status)
 }
