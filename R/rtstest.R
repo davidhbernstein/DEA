@@ -538,8 +538,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
 # The common (0, 1] score: theta input-oriented, 1/phi output-oriented. See
 # the note at the top on why the statistic is written on this scale.
-.rtst_score <- function(
-  e, orientation) {
+.rtst_score <- function(e, orientation) {
   if (identical(orientation, "out")) 1 / e else e
 }
 
