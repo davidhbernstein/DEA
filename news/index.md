@@ -80,6 +80,16 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   ([\#51](https://github.com/davidhbernstein/DEA/issues/51)).
 
 - New
+  [`dea_merge()`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md):
+  potential gains from hypothetical mergers and their learning, harmony
+  and size effects (Bogetoft and Wang 2005), agreeing with
+  `Benchmarking::dea.merge`. A merger outside the technology is reported
+  as NA with a warning rather than as Inf; under the default
+  `rts = "vrs"`, `orientation = "in"` that is any merger whose summed
+  outputs exceed what the reference set produces
+  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C7).
+
+- New
   [`dea_congestion()`](https://davidhbernstein.github.io/DEA/reference/dea_congestion.md):
   input congestion after Färe, Grosskopf and Lovell, the ratio of the
   output scores with and without the chosen inputs held at the DMU’s own
@@ -164,7 +174,10 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   platform the solver reported an optimum whose weights scored another
   DMU 1.215, which a cross-efficiency cannot exceed, and it was used
   without warning. Such an answer is now retried, and reported as a
-  solver failure if no retry fixes it.
+  solver failure if no retry fixes it. The check also reads each row as
+  the score it gives (a row broken by 1e-7 in absolute terms is a score
+  of 1.2 when v’x is 5e-7), and the weights used are exactly the ones
+  checked ([\#52](https://github.com/davidhbernstein/DEA/issues/52)).
 
 - `dea_rts_test(method = "bootstrap")`, input orientation: a smoothed
   draw that folds below zero is now redrawn instead of clamped. Clamped,
