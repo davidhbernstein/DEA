@@ -152,6 +152,26 @@ test_that("the secondary program recovers raters the reused solver loses", {
   }
 })
 
+test_that("the weight check reads a broken row as the score it gives", {
+  # Rater 1's weights put nothing on input 1 and value DMU 3 at v'x = 1e-7.
+  # DMU 3's row is broken by 2e-8 in absolute terms, under the 1e-6 the check
+  # allows, but its score at these weights is 1.2e-7 / 1e-7 = 1.2. The check
+  # measured rows only in absolute terms until 2026-12-22; a 1.215 score came
+  # through it on the R 4.0.0 CI cell.
+  Xs <- rbind(c(1, 1), c(1, 1), c(1, 1e-7))
+  Ys <- cbind(c(1, 1, 1.2e-7))
+  w <- c(0, 1, 1)
+  v <- .cross_violation(w, 1L, Xs, Ys, colSums(Xs), c(1, 1, 1), 2L)
+  expect_equal(v, 0.2, tolerance = 1e-6)
+  expect_gt(v, .CROSS_WEIGHT_TOL)
+  # Sound weights still pass: the same rater with DMU 3 scoring exactly 1.
+  Ys[3, 1] <- 1e-7
+  expect_lte(
+    .cross_violation(w, 1L, Xs, Ys, colSums(Xs), c(1, 1, 1), 2L),
+    .CROSS_WEIGHT_TOL
+  )
+})
+
 test_that("a rater lost after every retry is reported as a solver failure", {
   # Unreachable on real data once the retry is in, so forced: every secondary
   # solve fails numerically. The warning must name it as a solver failure, not
