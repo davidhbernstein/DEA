@@ -42,13 +42,17 @@ print.dea <- function(x, ...) {
   cat("\nefficient DMUs: ", sum(x$efficient, na.rm = TRUE), " of ", x$n,
     sep = ""
   )
-  if (x$model %in% c("radial", "hyperbolic") && !is.null(x$slack_x)) {
-    onfront <- sum(e == 1, na.rm = TRUE)
+  if (x$model %in% c("radial", "hyperbolic", "ddf") && !is.null(x$slack_x)) {
+    onfront <- sum(e == .dea_score_bound(x), na.rm = TRUE)
     if (onfront > sum(x$efficient, na.rm = TRUE)) {
-      cat("  (", onfront, " score 1 radially, but ",
-        onfront - sum(x$efficient, na.rm = TRUE),
-        " of those still carry slack)",
-        sep = ""
+      cat("  (", onfront, if (identical(x$model, "ddf")) {
+        " have beta = 0, but "
+      } else {
+        " score 1 radially, but "
+      },
+      onfront - sum(x$efficient, na.rm = TRUE),
+      " of those still carry slack)",
+      sep = ""
       )
     }
   }
@@ -294,10 +298,7 @@ slacks.dea <- function(object, ...) {
   if (is.null(object$slack_x)) {
     stop("This fit carries no slacks. ",
       if (identical(object$model, "ddf")) {
-        paste0(
-          "The directional model projects onto the frontier along g and does ",
-          "not run a second-stage slack program."
-        )
+        "Refit with slack = TRUE."
       } else if (identical(object$model, "congestion")) {
         paste0(
           "dea_congestion() compares two radial output scores and does not ",
@@ -347,10 +348,15 @@ fitted.dea <- function(object, ...) {
     return(out)
   }
   if (identical(object$model, "ddf")) {
+    # Along g first, then the slack left there, as the radial models do.
     px <- X - object$eff * object$g[, seq_len(object$p), drop = FALSE]
     py <- Y + object$eff * object$g[, object$p + seq_len(object$q),
       drop = FALSE
     ]
+    if (!is.null(object$slack_x)) {
+      px <- px - object$slack_x
+      py <- py + object$slack_y
+    }
   } else if (identical(object$model, "additive")) {
     px <- X - object$slack_x
     py <- Y + object$slack_y
