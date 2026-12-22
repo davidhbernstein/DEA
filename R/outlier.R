@@ -121,6 +121,18 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     ## R is a determinant of I - H_LL with H a projection, so it lies in
     ## [0, 1]; rounding can put it a hair outside.
     R <- pmin(pmax(R, 0), 1)
+    ## A group whose removal leaves fewer than k independent rows has R = 0
+    ## exactly, but the determinant comes out as rounding noise (1e-16 or so)
+    ## or a hair below 0, and the noise then ranks these groups and turns
+    ## their log ratios into large finite numbers. Settle them by the rank of
+    ## what is left, which ties and duplicated DMUs make exact.
+    tiny <- which(R < .WILSON_ZERO)
+    if (length(tiny)) {
+      dep <- vapply(tiny, function(j)
+        qr(Z[-cmb[, j], , drop = FALSE], tol = .WILSON_RANK_TOL)$rank < k,
+        logical(1L))
+      R[tiny[dep]] <- 0
+    }
     ## Ties are broken by the subsets' lexicographic order (combn()'s), and
     ## values equal to 10 significant digits count as tied. The determinants
     ## of two subsets that are equal in exact arithmetic come out an ulp or
@@ -129,7 +141,10 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     ## {2, 5}, the reverse of R 4.3, and imat followed it.
     keep <- order(signif(R, 10), seq_along(R))[seq_len(min(last, length(R)))]
     rmin[r] <- R[keep[1L]]
-    lr <- log(R[keep] / rmin[r])
+    ## With rmin = 0, a group that also leaves a rank-deficient remainder ties
+    ## with it (log ratio 0) and every other group is infinitely far (Inf).
+    lr <- if (rmin[r] > 0) log(R[keep] / rmin[r]) else
+            ifelse(R[keep] == 0, 0, Inf)
     ratio[seq_along(lr), r] <- lr
     imat[r, seq_len(r)] <- cmb[, keep[1L]]
     tables[[r]] <- data.frame(
@@ -166,6 +181,12 @@ dea_outlier <- function(x, y, data = NULL, ndel = 3L, nlen = 25L, fit = NULL,
     total_time = proc.time()[["elapsed"]] - t0),
     class = "dea_outlier")
 }
+
+## Below .WILSON_ZERO a ratio is checked for rank deficiency of what is left,
+## at a QR tolerance far tighter than qr()'s default, so only an exact (or
+## nearly exact) dependence is set to 0.
+.WILSON_ZERO <- 1e-12
+.WILSON_RANK_TOL <- 1e-10
 
 ## det(I_r - H[L, L]) for every column L of `cmb`. Closed forms for r <= 3,
 ## the general determinant otherwise.
