@@ -36,6 +36,23 @@ then.
   the regression plot shows each covariate's interval; the Malmquist plot shows
   each component's spread on a log axis with its geometric mean.
 
+* New `dea_facets()`: classifies DMUs as extreme efficient, efficient, weakly
+  efficient or inefficient (Charnes, Cooper and Thrall 1991), and lists the
+  maximal efficient faces and which of them are facets. It agrees with
+  `deaR::maximal_friends` (#8, C4).
+* `dea_sbm(super = TRUE)` gives Tone's (2002) slacks-based super-efficiency for
+  the efficient DMUs, agreeing with `deaR::model_sbmsupereff` and
+  `DJL::dm.sbm(se = TRUE)`. `dea_add(measure = "mip", super = TRUE)` adds
+  `super_eff`, the additive super-efficiency of Du, Liang and Zhu (2010),
+  agreeing with `deaR::model_addsupereff` (#8, C3).
+* `dea_boot()` gains `method = "heterogeneous"`, the bootstrap of Simar and
+  Wilson (2000), which lets the inefficiency distribution vary with the
+  input-output mix. The default, `method = "homogeneous"`, is unchanged (#8,
+  C1).
+* `dea_malmquist()` and `dea_window()` warn when a period's or window's frontier
+  has fewer than 3(p + q) DMUs, naming them; `dea()`'s own warning is
+  suppressed inside each pair or window.
+
 ## Behaviour change
 
 * A logical (`TRUE`/`FALSE`) column in `x`, `y`, `xref`, `yref` or a price
@@ -118,6 +135,9 @@ then.
 
 ## Testing
 
+* The tests reproduce published results: every basic model on the seven-DMU
+  example and the highway patrol analysis of Charnes, Cooper, Lewin and Seiford
+  (1994, chapters 2 and 4), and Tone's (2001) SBM example (#8, C10, part).
 * The tests now cover every estimator with property checks (units, row order,
   duplicate DMUs, reference-set monotonicity) and an edge-case battery (zero,
   constant and duplicate data, a single DMU, `NA`, `Inf` and negative values,
