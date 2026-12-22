@@ -48,6 +48,12 @@ then.
   program several minimisers, it reports the smallest super-efficiency among
   them, so the score does not depend on the order of the rows; `deaR` reports
   whichever its solver reaches (#51).
+* New `dea_merge()`: potential gains from hypothetical mergers and their
+  learning, harmony and size effects (Bogetoft and Wang 2005), agreeing with
+  `Benchmarking::dea.merge`. A merger outside the technology is reported as NA
+  with a warning rather than as Inf; under the default `rts = "vrs"`,
+  `orientation = "in"` that is any merger whose summed outputs exceed what the
+  reference set produces (#8, C7).
 * New `dea_congestion()`: input congestion after Färe, Grosskopf and Lovell,
   the ratio of the output scores with and without the chosen inputs held at
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
@@ -102,6 +108,9 @@ then.
   solver reported an optimum whose weights scored another DMU 1.215, which a
   cross-efficiency cannot exceed, and it was used without warning. Such an
   answer is now retried, and reported as a solver failure if no retry fixes it.
+  The check also reads each row as the score it gives (a row broken by 1e-7
+  in absolute terms is a score of 1.2 when v'x is 5e-7), and the weights used
+  are exactly the ones checked (#52).
 * `dea_rts_test(method = "bootstrap")`, input orientation: a smoothed draw that
   folds below zero is now redrawn instead of clamped. Clamped, it gave a
   pseudo-DMU a crs/vrs ratio of 0 or Inf.
