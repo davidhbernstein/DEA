@@ -198,7 +198,7 @@ rho
 #> --- Data envelopment analysis ---
 #> model:       slacks-based measure (Tone 2001)
 #> technology:  VRS, non-oriented
-#> DMUs: 60   inputs: 2   outputs: 1   (0.003 sec)
+#> DMUs: 60   inputs: 2   outputs: 1   (0.004 sec)
 #> 
 #> rho (1 = Pareto-Koopmans efficient)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

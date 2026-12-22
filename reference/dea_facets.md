@@ -142,7 +142,7 @@ x <- c(1, 2, 3, 4, 1); y <- c(1, 3, 4, 5, 0.5)
 f <- suppressWarnings(dea_facets(x, y, rts = "vrs"))
 f
 #> --- Extreme-efficient DMUs and efficient faces ---
-#> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0 sec)
+#> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0.01 sec)
 #> 
 #> 
 #> extreme efficient         efficient  weakly efficient       inefficient 

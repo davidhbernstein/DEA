@@ -176,7 +176,7 @@ y[19, 1] <- y[19, 1] * 3  # another produces far more
 w <- dea_outlier(x, y, ndel = 3, fit = dea(x, y))
 w
 #> --- Wilson (1993) outlier statistic ---
-#> DMUs: 25   inputs: 2   outputs: 1   (0 sec)
+#> DMUs: 25   inputs: 2   outputs: 1   (0.01 sec)
 #> 
 #> R = share of det(Z'Z) left after removing the group (smaller is more remote).
 #> log ratio of the 2nd smallest R to the smallest: a large gap means the
