@@ -161,10 +161,12 @@ test_that("under vrs the sample's edge DMUs have no heterogeneous score", {
   )
   for (ori in c("in", "out")) {
     fit <- dea(s$x, s$y, rts = "vrs", orientation = ori)
-    b <- dea_boot(fit,
+    # Unscored DMUs are what this test is about, so any warning about them
+    # (#56) is expected here rather than asserted.
+    b <- suppressWarnings(dea_boot(fit,
       B = B, seed = 1, progress = FALSE,
       method = "heterogeneous"
-    )
+    ))
     lost <- which(b$n_missing == B)
     expect_true(all(edge[[ori]] %in% lost))
     # On this design every DMU that loses every replication is on the
