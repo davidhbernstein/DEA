@@ -395,10 +395,10 @@ test_that("subsampling is the default, and a tiny sample says what to do", {
     "pass `m` directly. Or use method = \"bootstrap\""
   )
   expect_no_error(suppressWarnings(dea_rts_test(e$x, e$y,
-                    orientation = "out",
-                    B = 39, method = "bootstrap",
-                    progress = FALSE
-                  )))
+    orientation = "out",
+    B = 39, method = "bootstrap",
+    progress = FALSE
+  )))
 })
 
 test_that(paste0(

@@ -131,7 +131,7 @@ dea_add <- function(x, y, data = NULL,
   # scaled-up peer can lie outside the observed range. A crs fit on three
   # DMUs scored -7.5 and -7.8 with nothing to say so.
   if (identical(measure, "ram") && !identical(rts, "vrs") &&
-        any(eff < 0, na.rm = TRUE)) {
+    any(eff < 0, na.rm = TRUE)) {
     warning(sum(eff < 0, na.rm = TRUE), " DMU(s) have a RAM score below 0. ",
       "RAM is bounded in [0, 1] only under rts = \"vrs\": under \"", rts,
       "\" a slack can exceed its variable's range. Use rts = \"vrs\", ",
@@ -313,12 +313,14 @@ dea_add <- function(x, y, data = NULL,
     lpSolveAPI::set.column(lp, nr + i, c(-1, w_in[i]), c(i, p + q + 2L))
   }
   for (r in seq_len(q)) {
-    lpSolveAPI::set.column(lp, nr + p + r, c(1, -1 / (q * yo[r]), w_out[r]),
+    lpSolveAPI::set.column(
+      lp, nr + p + r, c(1, -1 / (q * yo[r]), w_out[r]),
       c(p + r, p + q + 1L, p + q + 2L)
     )
   }
   eps <- 1e-10 * max(1, zstar)
-  lpSolveAPI::set.column(lp, tau,
+  lpSolveAPI::set.column(
+    lp, tau,
     c(-xo, -yo, 1, -(zstar + eps), if (!is.null(rr)) -1),
     seq_len(nrow_lp)
   )

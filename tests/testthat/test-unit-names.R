@@ -26,9 +26,9 @@ test_that("repeated unit names warn once and name the repeats", {
   # that keep the row names; it warned twice before.
   expect_identical(count_dup(dea_cone(X, s$y, A = diag(2))), 1L)
   expect_identical(count_dup(dea_cone(Xu, s$y,
-                     A = diag(2), xref = X,
-                     yref = s$y
-                   )), 1L)
+    A = diag(2), xref = X,
+    yref = s$y
+  )), 1L)
   expect_warning(dea(Xu, s$y, xref = X, yref = s$y), "repeat in `xref`")
 })
 
@@ -46,9 +46,9 @@ test_that("unique names, no names and internal refits do not warn", {
     y = stats::runif(30, 1, 5)
   )
   expect_identical(count_dup(dea_malmquist(~ x1 + x2, ~y,
-                     id = "id",
-                     period = "t", data = p
-                   )), 0L)
+    id = "id",
+    period = "t", data = p
+  )), 0L)
 })
 
 test_that("the warning does not change the scores", {

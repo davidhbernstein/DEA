@@ -49,11 +49,13 @@ test_that("dea_undesirable(method = 'translate') matches deaR", {
   ref <- ref_values("undesirable_deaR.csv")
   for (tr in list(NULL, 5)) {
     expect_equal(
-                 unname(dea_undesirable(d$x, d$y,
-                                        bad = ref$bad, method = "translate",
-                                        trans = tr)$eff),
-                 ref$eff,
-                 tolerance = 1e-7)
+      unname(dea_undesirable(d$x, d$y,
+        bad = ref$bad, method = "translate",
+        trans = tr
+      )$eff),
+      ref$eff,
+      tolerance = 1e-7
+    )
   }
   free <- dea(d$x, d$y, rts = "vrs", slack = FALSE)$eff
   expect_gt(max(abs(ref$eff - unname(free))), 0.02)

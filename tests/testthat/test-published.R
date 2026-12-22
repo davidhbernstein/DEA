@@ -35,8 +35,8 @@ test_that("the chapter 2 example reproduces tables 2-2 and 2-3 (BCC)", {
     tolerance = 1e-10
   )
   si <- unname(slacks(fi))
-  expect_equal(si[, 1], rep(0, 7), tolerance = 1e-9)        # s-
-  expect_equal(si[, 2], c(0, 0, 0, 0, 0, 1, 0), tolerance = 1e-9)  # s+
+  expect_equal(si[, 1], rep(0, 7), tolerance = 1e-9) # s-
+  expect_equal(si[, 2], c(0, 0, 0, 0, 0, 1, 0), tolerance = 1e-9) # s+
   pk <- peers(fi, matrix = TRUE)
   expect_equal(pk$lambda[pk$dmu == 5 & pk$peer == 1], 2 / 3, tolerance = 1e-9)
   expect_equal(pk$lambda[pk$dmu == 5 & pk$peer == 2], 1 / 3, tolerance = 1e-9)
@@ -56,8 +56,8 @@ test_that("the chapter 2 example reproduces tables 2-2 and 2-3 (BCC)", {
     tolerance = 1e-10
   )
   so <- unname(slacks(fo))
-  expect_equal(so[, 1], c(0, 0, 0, 0, 0, 0, 1), tolerance = 1e-9)  # s-
-  expect_equal(so[, 2], rep(0, 7), tolerance = 1e-9)               # s+
+  expect_equal(so[, 1], c(0, 0, 0, 0, 0, 0, 1), tolerance = 1e-9) # s-
+  expect_equal(so[, 2], rep(0, 7), tolerance = 1e-9) # s+
   pk <- peers(fo, matrix = TRUE)
   expect_equal(pk$lambda[pk$dmu == 5 & pk$peer == 2], 1 / 3, tolerance = 1e-9)
   expect_equal(pk$lambda[pk$dmu == 5 & pk$peer == 3], 2 / 3, tolerance = 1e-9)
@@ -151,10 +151,14 @@ test_that("the highway patrol data reproduce tables 4-8 and 4-9", {
       rts = "vrs", orientation = "in"
     )
   )
-  theta <- c(.68672, .59448, 1, 1, 1, .97259, 1, .74989, .84259, 1, .93655,
-             1, 1, 1)
-  sigma <- c(114.186, 1248.370, 0, 0, 0, 180.427, 0, 1124.205, 261.311, 0,
-             184.582, 0, 0, 0)
+  theta <- c(
+    .68672, .59448, 1, 1, 1, .97259, 1, .74989, .84259, 1, .93655,
+    1, 1, 1
+  )
+  sigma <- c(
+    114.186, 1248.370, 0, 0, 0, 180.427, 0, 1124.205, 261.311, 0,
+    184.582, 0, 0, 0
+  )
   # Printed to 5 and 3 decimals, so compared to half a unit in the last place.
   expect_lt(max(abs(unname(f$eff) - theta)), 5e-6)
   s <- unname(slacks(f))

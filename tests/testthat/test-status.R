@@ -61,8 +61,9 @@ test_that("super-efficiency infeasibility stays silent, as documented", {
   # is the signal there.
   s <- dea_sim(200, p = 2, q = 2, returns = 0.8, seed = 99)
   expect_silent(fit <- dea(s$x, s$y,
-                           rts = "vrs", orientation = "in",
-                           super = TRUE, slack = FALSE, peers = FALSE))
+    rts = "vrs", orientation = "in",
+    super = TRUE, slack = FALSE, peers = FALSE
+  ))
   expect_true(any(is.na(fit$eff)))
 })
 
@@ -96,9 +97,9 @@ test_that("free disposal reports an undominated DMU as infeasible", {
   # The same data through the LP path, which has always been right. FDH must
   # agree with it about WHICH DMU failed and what to call the failure.
   expect_warning(lp <- dea(x, y,
-                   rts = "vrs", orientation = "in",
-                   xref = xr, yref = yr
-                 ), "INFEASIBLE")
+    rts = "vrs", orientation = "in",
+    xref = xr, yref = yr
+  ), "INFEASIBLE")
   expect_identical(fit$status, lp$status)
 
   # And the wording is specialised: free disposal needs one dominating DMU,
@@ -223,9 +224,9 @@ test_that("dea_ddf() reports an unsolved DMU instead of returning NA quietly", {
   # The contrast that made it a bug rather than a choice: dea() warns on the
   # same data, and beta = 1 - theta ties the two answers together.
   expect_warning(g <- dea(xe, ye,
-                   rts = "vrs", orientation = "in",
-                   xref = r$x, yref = r$y
-                 ), "INFEASIBLE")
+    rts = "vrs", orientation = "in",
+    xref = r$x, yref = r$y
+  ), "INFEASIBLE")
   expect_identical(g$status, f$status)
   expect_equal(unname(f$beta[1]), 1 - unname(g$eff[1]), tolerance = 1e-9)
 })
@@ -394,7 +395,7 @@ test_that("a fresh-object solver failure is recovered by rescaling", {
     expect_false(is.na(fit$eff[cs$dmu]))
     # Strong duality is the check, not a recorded constant.
     dual <- unname(sum(fit$v[cs$dmu, ] * s$x[cs$dmu, ]) -
-                     if (is.null(fit$u0)) 0 else fit$u0[cs$dmu])
+      if (is.null(fit$u0)) 0 else fit$u0[cs$dmu])
     expect_equal(unname(fit$eff[cs$dmu]), dual, tolerance = 1e-7, info = lab)
     # The structural signature: nothing else is weakly below it in every input.
     expect_equal(sum(apply(sweep(s$x, 2L, s$x[cs$dmu, ], "<="), 1L, all)), 1L,

@@ -127,10 +127,12 @@ test_that(paste0(
   # shorthand is allowed to be convenient, not to be a different program.
   G <- f$g
   expect_identical(
-                   unname(suppressWarnings(dea_ddf(d$x, d$y,
-                                                   direction = G,
-                                                   rts = "vrs")$beta)),
-                   unname(f$beta))
+    unname(suppressWarnings(dea_ddf(d$x, d$y,
+      direction = G,
+      rts = "vrs"
+    )$beta)),
+    unname(f$beta)
+  )
 })
 
 test_that(paste0(
@@ -173,7 +175,7 @@ test_that("beta is translation invariant under vrs, and is NOT under crs", {
 
   b_crs <- dea_ddf(d$x, d$y, direction = "range", rts = "crs")$beta
   expect_gt(max(abs(dea_ddf(x2, y2, direction = "range", rts = "crs")$beta -
-                      b_crs)), 0.01)
+    b_crs)), 0.01)
 })
 
 test_that("the range direction is units invariant", {

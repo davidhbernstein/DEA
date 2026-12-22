@@ -9,9 +9,9 @@ test_that("re-solving procedures refuse dea_nd, dea_wr, dea_categorical fits", {
   d <- toy(n = 30, p = 2, q = 1)
   nd <- suppressMessages(dea_nd(d$x, d$y, nd_x = 2))
   wr <- suppressWarnings(dea_wr(d$x, d$y, wr_ratio("v", 2, 1,
-                           lower = 0.5,
-                           upper = 2
-                         )))
+    lower = 0.5,
+    upper = 2
+  )))
   cf <- factor(rep(c("low", "high"), length.out = 30),
     levels = c("low", "high"), ordered = TRUE
   )
@@ -36,7 +36,7 @@ test_that("plain dea() fits are still accepted", {
     "dea_ladder"
   )
   expect_s3_class(suppressWarnings(dea_boot(fit,
-                    B = 10, seed = 1,
-                    progress = FALSE
-                  )), "dea_boot")
+    B = 10, seed = 1,
+    progress = FALSE
+  )), "dea_boot")
 })

@@ -35,8 +35,9 @@ test_that("the additive efficient set IS the Pareto-Koopmans set", {
   # the objective is zero exactly when no slack remains, whatever the weights.
   d <- toy(n = 50, p = 2, q = 1)
   pk <- unname(dea(d$x, d$y,
-                   rts = "vrs", orientation = "in",
-                   slack = TRUE)$efficient)
+    rts = "vrs", orientation = "in",
+    slack = TRUE
+  )$efficient)
   rho <- unname(dea_sbm(d$x, d$y, rts = "vrs")$eff == 1)
   expect_equal(pk, rho)
   for (m in c("ram", "mip", "unweighted")) {
@@ -162,8 +163,8 @@ test_that("an extreme column spread warns, and the DMU is recovered not lost", {
   xw <- d$x
   xw[, 1] <- xw[, 1] * 1000
   ww <- testthat::capture_warnings(f <- dea_add(xw, d$y,
-                                     measure = "unweighted"
-                                   ))
+    measure = "unweighted"
+  ))
   expect_true(any(grepl("span a factor", ww)))
   # Recovered, not reported as a failure, and not reported as infeasibility --
   # that would send the reader looking at their data rather than the scaling.
