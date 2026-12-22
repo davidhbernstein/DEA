@@ -239,8 +239,15 @@ dea_cross <- function(x, y, data = NULL,
   }
   r1 <- sum((sumx - Xs[dd, ]) * v) - 1
   r2 <- sum(Ys[dd, ] * u) - theta[dd] * sum(Xs[dd, ] * v)
-  tech <- drop(Ys %*% u) - drop(Xs %*% v)
-  max(0, abs(r1), abs(r2), tech, -w)
+  vx <- drop(Xs %*% v)
+  tech <- drop(Ys %*% u) - vx
+  # The same rows as ratios: how far each DMU's score at these weights, the
+  # number dea_cross() reports, goes above 1. A row broken by an absolute
+  # 1e-7 is a score of 1.2 when v'x_j is 5e-7, and the absolute test alone
+  # passed that. Over 25,200 sound solves (2026-12-22) the worst was 4.2e-9.
+  pos <- vx > .DEA_CONSTANTS$MIN_POS
+  ratio <- if (any(pos)) max(tech[pos] / vx[pos]) else 0
+  max(0, abs(r1), abs(r2), tech, ratio, -w)
 }
 
 .cross_secondary <- function(XR, YR, theta, nr, p, q, scaling, benevolent) {
@@ -304,6 +311,10 @@ dea_cross <- function(x, y, data = NULL,
     # that trusts the rows. So the rows are now ALSO recomputed here, in R, from
     # the weights that are actually used: what the caller receives is what is
     # checked.
+    #
+    # And the weights used are the very numbers that were checked, kept from
+    # the check, rather than read from the solver a second time.
+    kept <- new.env(parent = emptyenv())
     z <- .lp_solve_retry(lp, function() {
       l <- build()
       aim(l, dd)
@@ -311,17 +322,17 @@ dea_cross <- function(x, y, data = NULL,
     },
     final = c(0L, 1L),
     accept = function(l) {
-      .lp_violation(l) <= .CROSS_VIOLATION_TOL &&
-        .cross_violation(
-          lpSolveAPI::get.variables(l), dd,
-          Xs, Ys, sumx, theta, p
-        ) <=
+      w <- lpSolveAPI::get.variables(l)
+      ok <- .lp_violation(l) <= .CROSS_VIOLATION_TOL &&
+        .cross_violation(w, dd, Xs, Ys, sumx, theta, p) <=
           .CROSS_WEIGHT_TOL
+      if (ok) kept$w <- w
+      ok
     }
     )
     st[dd] <- z$status
     if (!st[dd] %in% c(0L, 1L)) next
-    v <- lpSolveAPI::get.variables(z$lp)
+    v <- kept$w
     V[dd, ] <- v[seq_len(p)]
     U[dd, ] <- v[p + seq_len(q)]
   }
