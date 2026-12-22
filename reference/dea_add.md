@@ -164,7 +164,13 @@ the program is always feasible, because \\t\\ absorbs any gap, so no DMU
 is lost under `"vrs"`. The weights are MIP's, which is why only
 `measure = "mip"` offers it. It is reported in its own field rather than
 in `eff` because it is a ratio \\\ge 1\\ and does not share MIP's scale.
-It matches `deaR::model_addsupereff`.
+It matches `deaR::model_addsupereff`, except on ties: the weighted slack
+sum has one minimum, but more than one \\t\\ can reach it, and
+\\\delta\\ differs between them. `dea_add()` reports the smallest
+\\\delta\\ among the minimisers (a second linear program, by the
+Charnes-Cooper transformation), so the score does not depend on the
+order of the rows; `deaR` reports whichever its solver reaches. Ties
+need tied or integer data; on continuous data the two agree.
 
 ## Negative data
 
@@ -218,7 +224,7 @@ dea_add(x, y, measure = "ram", rts = "vrs")
 #> --- Data envelopment analysis ---
 #> model:       additive (Charnes et al. 1985), range adjusted measure
 #> technology:  VRS, non-oriented
-#> DMUs: 70   inputs: 5   outputs: 3   (0.008 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.007 sec)
 #> 
 #> rho_RAM (1 = Pareto-Koopmans efficient)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

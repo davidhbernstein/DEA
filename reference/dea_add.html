@@ -188,7 +188,13 @@ slacks-based super-efficiency (<code><a href="dea.html">dea</a>(super = TRUE)</c
 absorbs any gap, so no DMU is lost under <code>"vrs"</code>. The weights are MIP's,
 which is why only <code>measure = "mip"</code> offers it. It is reported in its own
 field rather than in <code>eff</code> because it is a ratio \(\ge 1\) and does
-not share MIP's scale. It matches <code>deaR::model_addsupereff</code>.</p>
+not share MIP's scale. It matches <code>deaR::model_addsupereff</code>, except
+on ties: the weighted slack sum has one minimum, but more than one \(t\)
+can reach it, and \(\delta\) differs between them. <code>dea_add()</code>
+reports the smallest \(\delta\) among the minimisers (a second linear
+program, by the Charnes-Cooper transformation), so the score does not depend
+on the order of the rows; <code>deaR</code> reports whichever its solver reaches.
+Ties need tied or integer data; on continuous data the two agree.</p>
     </div>
     <div class="section level2">
     <h2 id="negative-data">Negative data<a class="anchor" aria-label="anchor" href="#negative-data"></a></h2>
@@ -235,7 +241,7 @@ envelopment analysis. <em>European Journal of Operational Research</em> 143,
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Data envelopment analysis ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:       additive (Charnes et al. 1985), range adjusted measure</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, non-oriented</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 70   inputs: 5   outputs: 3   (0.008 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 70   inputs: 5   outputs: 3   (0.007 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> rho_RAM (1 = Pareto-Koopmans efficient)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>

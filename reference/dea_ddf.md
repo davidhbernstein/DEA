@@ -191,7 +191,7 @@ dea_ddf(sim$x, sim$y, direction = "both", rts = "vrs")
 #> --- Data envelopment analysis ---
 #> model:       directional distance (Chambers-Chung-Fare 1996)
 #> technology:  VRS, direction "both"
-#> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)
+#> DMUs: 60   inputs: 2   outputs: 1   (0.005 sec)
 #> 
 #> beta (INEFFICIENCY: 0 = on the frontier, larger is worse)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
