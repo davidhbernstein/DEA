@@ -146,3 +146,31 @@ test_that("print and plot work and return their input", {
   expect_named(o$subsets, c("deleted", "rank", "ratio", "log_ratio", "dmus",
                             "index"))
 })
+
+test_that("a group that leaves a rank-deficient remainder has ratio exactly 0, and the rest Inf", {
+  ## Integer data with many ties. Removing DMUs 5 and 10 leaves the other
+  ## eight spanning only four of the five columns, so R = 0 in exact
+  ## arithmetic; the determinant itself comes out near 1e-16, which used to
+  ## rank these groups by rounding noise and give log ratios near 33.
+  x <- cbind(c(5, 9, 5, 5, 5, 5, 9, 5, 5, 9), c(5, 5, 9, 5, 5, 9, 9, 5, 5, 5),
+             c(9, 9, 9, 1, 9, 5, 5, 9, 5, 1))
+  y <- cbind(c(9, 9, 9, 1, 1, 5, 5, 9, 5, 9), c(5, 9, 9, 9, 9, 9, 5, 5, 9, 5))
+  Z <- cbind(x, y)
+  expect_identical(qr(Z[-c(5, 10), ])$rank, 4L)
+  expect_identical(qr(Z[-c(5, 7), ])$rank, 5L)
+
+  w <- dea_outlier(x, y, ndel = 3)
+  expect_identical(unname(w$rmin[2:3]), c(0, 0))
+  expect_gt(w$rmin[[1]], 0.13)
+  ## Size 2: only {5, 10} is degenerate, so it ties with itself at 0 and
+  ## every other group is infinitely far.
+  expect_identical(w$imat[2, 1:2], c(5L, 10L))
+  expect_identical(unname(w$ratio[, 2]), c(0, rep(Inf, nrow(w$ratio) - 1L)))
+  ## Size 3: several groups are degenerate; they all tie at 0, in combn()
+  ## order, so the first is {1, 5, 10} on every platform.
+  expect_identical(w$imat[3, ], c(1L, 5L, 10L))
+  z3 <- w$subsets[w$subsets$deleted == 3, ]
+  expect_true(all(z3$log_ratio[z3$ratio == 0] == 0))
+  expect_true(all(is.infinite(z3$log_ratio[z3$ratio > 0])))
+  expect_false(any(is.nan(w$ratio)))
+})

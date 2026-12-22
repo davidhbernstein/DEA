@@ -71,8 +71,11 @@ threshold, and none is applied here: \code{dea_outlier()} reports and never
 labels a DMU an outlier. \code{print()} shows, for each group size, the
 smallest group and this gap.
 
-A group whose removal leaves fewer distinct directions than there are variables
-has \eqn{R_L = 0}, and every other log ratio of that size is then \code{Inf}.
+A group whose removal leaves fewer independent DMUs than there are variables
+has \eqn{R_L = 0}. The determinant gives rounding noise there, so such groups
+are found by the rank of what is left (exact when DMUs tie or are duplicated)
+and set to 0. They tie at a log ratio of 0, and every other group of that size
+then has \code{Inf}.
 Groups with equal ratios keep the order in which they are enumerated, so the
 lower-numbered group comes first.
 
