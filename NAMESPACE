@@ -3,6 +3,7 @@ export(dea, dea_sbm, dea_ddf, dea_add, dea_rts, dea_rts_test, dea_boot,
        dea_panel, dea_malmquist, dea_wr, dea_cone, dea_reg, dea_undesirable,
        dea_mult, dea_categorical, dea_nd, dea_weak, dea_subsample,
        dea_hyperbolic,
+       dea_outlier,
        wr_bound, wr_ratio, wr_linear,
        dea_cost, dea_revenue, dea_profit, dea_cross,
        dea_ladder, dea_window, dea_orderm, dea_orderalpha,
@@ -107,6 +108,8 @@ S3method(plot,    dea_ladder)
 S3method(print,      dea_partial)
 S3method(summary,    dea_partial)
 S3method(plot,       dea_partial)
+S3method(print,   dea_outlier)
+S3method(plot,    dea_outlier)
 S3method(plot,    dea_rts_test)
 S3method(plot,    dea_subsample)
 S3method(plot,    dea_reg)
