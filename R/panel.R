@@ -172,3 +172,28 @@ summary.dea_panel <- function(object, ...) {
 }
 
 nobs.dea_panel <- function(object, ...) object$n
+
+## dea() warns when n < 3(p + q), but the panel estimators call it with
+## warnings suppressed (each pair or window would repeat it). Say it once here
+## instead, naming the frontiers that are too small: `sizes` holds the number of
+## DMUs that each period's (or window's) frontier is estimated from, named by
+## the period or window.
+.panel_small_warning <- function(pn, sizes, what) {
+  d <- ncol(pn$X) + ncol(pn$Y)
+  small <- sizes[sizes < 3L * d]
+  if (!length(small)) {
+    return(invisible(FALSE))
+  }
+  shown <- utils::head(small, 5L)
+  warning("Each ", what, "'s frontier is estimated from its own DMUs, and ",
+    length(small), " of ", length(sizes), " ", what, "s have n < 3(p+q) = ",
+    3L * d, " DMUs for ", .dea_count(ncol(pn$X), "input"),
+    " and ", .dea_count(ncol(pn$Y), "output"), ": ",
+    paste0(names(shown), " (", shown, ")", collapse = ", "),
+    if (length(small) > 5L) ", ..." else "",
+    ". Most DMUs there are efficient by dimension alone, not by ",
+    "performance -- see ?dea, 'the curse of dimensionality'.",
+    call. = FALSE
+  )
+  invisible(TRUE)
+}

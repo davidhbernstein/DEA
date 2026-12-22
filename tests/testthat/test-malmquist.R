@@ -51,8 +51,17 @@ test_that("period ORDER comes from the data, and a factor is how to set it", {
 
   # And reversing the order really does invert the index, rather than being
   # cosmetic.
-  a <- dea_malmquist(f$x, f$y, f$id, factor(lab, levels = c("Q9", "Q10")))
-  b <- dea_malmquist(f$x, f$y, f$id, factor(lab, levels = c("Q10", "Q9")))
+  # Six DMUs per period: the panel's small-sample warning is expected.
+  expect_warning(
+    a <- dea_malmquist(f$x, f$y, f$id, factor(lab, levels = c("Q9", "Q10"))),
+    "n < 3(p+q)",
+    fixed = TRUE
+  )
+  expect_warning(
+    b <- dea_malmquist(f$x, f$y, f$id, factor(lab, levels = c("Q10", "Q9"))),
+    "n < 3(p+q)",
+    fixed = TRUE
+  )
   expect_equal(a$table$malmquist, 1 / b$table$malmquist, tolerance = 1e-8)
 })
 

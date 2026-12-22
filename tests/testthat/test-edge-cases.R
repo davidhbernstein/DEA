@@ -609,13 +609,19 @@ test_that(paste0(
   d <- edge_panel()
   cols <- c("x1", "x2", "y1", "y2")
   d[d$id == "u2", cols] <- d[d$id == "u1", cols]
-  m <- dea_malmquist(cbind(d$x1, d$x2), cbind(d$y1, d$y2),
-    id = d$id,
-    period = d$period
+  # 8 DMUs for 2 + 2 variables: the panel's small-sample warning is expected.
+  expect_warning(
+    m <- dea_malmquist(cbind(d$x1, d$x2), cbind(d$y1, d$y2),
+      id = d$id,
+      period = d$period
+    ),
+    "n < 3(p+q)",
+    fixed = TRUE
   )
   t1 <- m$table[m$table$id == "u1", "malmquist"]
   t2 <- m$table[m$table$id == "u2", "malmquist"]
   expect_equal(t1, t2, tolerance = 1e-8)
+  # A window of two periods pools 16 points, enough: no warning there.
   w <- dea_window(cbind(d$x1, d$x2), cbind(d$y1, d$y2),
     id = d$id,
     period = d$period, width = 2
@@ -730,4 +736,28 @@ test_that(paste0(
     ),
     "inefficient"
   )
+})
+
+test_that("panel estimators warn on a frontier with n < 3(p + q) [boundary]", {
+  # dea() is called with its warnings suppressed inside each pair or window,
+  # so the rule-of-thumb warning has to come from the panel function itself.
+  d <- edge_panel(n = 4, periods = 3) # 4 DMUs for 2 + 2 variables
+  m <- edge_run(function() EDGE_PANEL$dea_malmquist(d))
+  expect_false(m$error)
+  msg <- "3 of 3 periods have n < 3(p+q) = 12"
+  expect_true(any(grepl(msg, m$warnings, fixed = TRUE)))
+  # Width 2 pools 8 points, still short of 12; width 3 pools 12, which is not.
+  w <- edge_run(function() {
+    dea_window(cbind(d$x1, d$x2), cbind(d$y1, d$y2),
+      id = d$id, period = d$period, width = 2:3
+    )
+  })
+  expect_false(w$error)
+  msg <- "2 of 3 windows have n < 3(p+q) = 12"
+  expect_true(any(grepl(msg, w$warnings, fixed = TRUE)))
+  expect_true(any(grepl("1-2 (8), 2-3 (8)", w$warnings, fixed = TRUE)))
+  # A panel with enough DMUs per period says nothing.
+  big <- edge_panel(n = 12, periods = 3)
+  big_run <- edge_run(function() EDGE_PANEL$dea_malmquist(big))
+  expect_false(any(grepl("n < 3(p+q)", big_run$warnings, fixed = TRUE)))
 })
