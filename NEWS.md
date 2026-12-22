@@ -8,10 +8,25 @@ then.
 * New `dea_hyperbolic()`: the hyperbolic graph measure of Färe, Grosskopf and
   Lovell (1985), which contracts inputs and expands outputs by the same factor,
   under constant returns to scale. It matches Benchmarking's
-  `ORIENTATION = "graph"`. Other technologies are refused for now (#8, C5).
-  `dea(ORIENTATION = "graph")` under `rts = "crs"` now points to
-  `dea_hyperbolic()` instead of `dea_ddf(direction = "both")`, which is a
-  different measure; under other technologies it still points to `dea_ddf()`.
+  `ORIENTATION = "graph"` (#8, C5). Under `rts = "crs"` it is the square root of
+  the radial score; under `"vrs"`, `"nirs"` and `"ndrs"` it is found by
+  bisection on delta, and under `"fdh"` by enumeration, each pinned to
+  Benchmarking (whose graph measure floors at 0.1; this one does not).
+  `dea(ORIENTATION = "graph")` now points to `dea_hyperbolic()` under every
+  technology instead of to `dea_ddf(direction = "both")`, a different measure.
+* New `dea_outlier()`: Wilson's (1993) ratio-of-determinants outlier
+  statistic, with his log-ratio plot. It agrees with
+  `Benchmarking::outlier.ap`, except where that function loses a minimising
+  group that starts at DMU 1. `fit =` marks the DMUs that `summary()` lists as
+  efficient and in no other reference set (#8, C2).
+* Negative data where the score does not depend on it: under `rts = "vrs"` or
+  `"fdh"`, `dea()` accepts negative outputs in input orientation and negative
+  inputs in output orientation, and `dea_add(rts = "vrs")` with
+  `measure = "ram"` or `"unweighted"` accepts negative values anywhere, by
+  translation (Ali and Seiford 1990). Scores are unchanged by the shift. Where a
+  shift would change the answer (other technologies, `dea_sbm()`, multipliers,
+  procedures that re-solve from the stored data) the call is refused with the
+  reason (#8, C9).
 * `plot()` methods for `dea_rts_test`, `dea_subsample`, `dea_reg` and
   `dea_malmquist` objects, which fell through to `plot.default()` and stopped
   with an unhelpful error. The test plot draws each statistic's null
