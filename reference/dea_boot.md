@@ -109,7 +109,8 @@ the number of draws the heterogeneous bootstrap discarded and redrew (0
 for the homogeneous one); and `n_missing`, for each DMU the number of
 replications in which it lay outside the pseudo-technology and so has no
 score. Its statistics use the remaining replications; a DMU with none
-has `NA`.
+has `NA`. `dea_boot()` warns when any DMU has no score, or scores from
+fewer than half of the replications.
 
 ## Details
 
@@ -413,7 +414,7 @@ b <- dea_boot(fit, B = 50, seed = 1, progress = FALSE)
 b
 #> --- Simar-Wilson bootstrap (homogeneous, 1998) ---
 #> model: radial, vrs, input orientation
-#> B = 50   bandwidth = 0.07055 (silverman)   0.13 sec
+#> B = 50   bandwidth = 0.07055 (silverman)   0.2 sec
 #> 
 #> mean bias: 0.02879   mean se: 0.02022
 #> bias correction worthwhile (|bias|/se > 1/sqrt(3)) for 40 of 40 DMUs
