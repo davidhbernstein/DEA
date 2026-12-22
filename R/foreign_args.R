@@ -126,6 +126,11 @@
     "In DEA pass the reference units themselves: xref = x[idx, ], yref = y[idx, ]."),
   dmu_eval = list(pkg = "deaR", f = function(v, fun, has)
     "In DEA pass only the units to score as x and y, and the full sample as xref =, yref =."),
+  ## Benchmarking::malmquist(X, Y, ID, TIME): the panel's unit and period.
+  ID = list(pkg = "Benchmarking", f = function(v, fun, has)
+    .dea_rename("id", fun, has, "a panel's unit identifier goes to dea_malmquist(id = ) or dea_window(id = ).")),
+  TIME = list(pkg = "Benchmarking", f = function(v, fun, has)
+    .dea_rename("period", fun, has, "a panel's time period goes to dea_malmquist(period = ) or dea_window(period = ).")),
   TRANSPOSE = list(pkg = "Benchmarking", f = function(v, fun, has)
     "DEA takes one row per DMU and one column per variable; transpose with t() first if needed."),
   W = list(pkg = "Benchmarking or rDEA", f = function(v, fun, has)

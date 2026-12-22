@@ -122,3 +122,18 @@ test_that("functions that pass ... to dea() name themselves in the translation",
                   "dea_undesirable")
   expect_error(dea_cone(X, Y, nonsense = 1), "unused argument")
 })
+
+test_that("Benchmarking::malmquist()'s ID and TIME are translated", {
+  s <- dea_sim(8, 1, 1, seed = 1)
+  pan <- data.frame(firm = rep(1:8, 2), year = rep(1:2, each = 8),
+                    x = c(s$x, s$x * 1.1), y = c(s$y, s$y))
+  m <- msg(dea_malmquist("x", "y", data = pan, ID = "firm", TIME = "year"))
+  expect_match(m, "is Benchmarking syntax. In DEA write id = \"firm\".", fixed = TRUE)
+  expect_match(m, "is Benchmarking syntax. In DEA write period = \"year\".", fixed = TRUE)
+  m <- msg(dea(s$x, s$y, TIME = 1))
+  expect_match(m, "dea() has no such argument; a panel's time period goes to dea_malmquist(period = )",
+               fixed = TRUE)
+  ## The translation's own call runs.
+  expect_s3_class(dea_malmquist("x", "y", data = pan, id = "firm", period = "year"),
+                  "dea_malmquist")
+})
