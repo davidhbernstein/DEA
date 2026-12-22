@@ -1,12 +1,16 @@
 # C10 (#8): data sets whose published tables the package must reproduce.
 #
-# Both are typed from
+# Sections 1 and 2 are typed from
 #   Charnes, A., Cooper, W. W., Lewin, A. Y. and Seiford, L. M. (eds) (1994).
 #   Data Envelopment Analysis: Theory, Methodology, and Applications.
 #   Boston: Kluwer.
 # Neither appears in another R package (checked against Benchmarking, deaR,
 # DJL, npsf and rDEA), so no other copy's licence bears on them. The page
 # numbers are the book's printed ones.
+#
+# Section 3 is typed from Tone (2001), table 1. The same five DMUs ship as
+# deaR's Tone2001 data set (deaR is GPL); they are typed here from the paper,
+# not copied from deaR, and deaR is not a dependency.
 
 # ---------------------------------------------------------------------------
 # 1. The seven-DMU example of chapter 2 (figure 2-1, p. 25): one input x, one
@@ -176,4 +180,86 @@ test_that("the highway patrol data reproduce tables 4-8 and 4-9", {
   X <- as.matrix(patrol[, c("maintain", "capital")])
   ours <- cbind(s[, 3:5], -(1 - f$eff) * X - s[, 1:2])
   expect_lt(max(abs(unname(ours) - tab48)), 0.005)
+})
+
+# ---------------------------------------------------------------------------
+# 3. Tone, K. (2001). A slacks-based measure of efficiency in data envelopment
+# analysis. European Journal of Operational Research 130, 498-509, section 5:
+# five DMUs, two inputs, two outputs (table 1). The SBM is non-oriented and
+# crs; the CCR comparison is input-oriented. Tables 2 and 4 print three
+# decimals, so a printed value is compared to half a unit in the last place.
+#
+# What the package does not reproduce, and why:
+# - Table 3's SBM weights and table 4's SBM-AR scores and weights:
+#   dea_sbm() returns no dual weights and takes no weight restrictions.
+# - CCR weights of the efficient DMUs (C, D, E in table 3; C in table 4):
+#   an efficient DMU's multipliers are not unique, and Tone prints one choice.
+# - Table 3 prints B's v2 as 0.260. B's weights are A's facet scaled to
+#   v'x_B = 1, (0.04, 0.28) / 1.08, so v2 = 0.2593; 0.260 looks like a
+#   rounding slip. The test checks the exact value.
+# ---------------------------------------------------------------------------
+tone_x <- cbind(c(4, 6, 8, 8, 2), c(3, 3, 1, 1, 4))
+tone_y <- cbind(c(2, 2, 6, 6, 1), c(3, 3, 2, 1, 4))
+
+test_that("Tone (2001) table 2: CCR and SBM scores and slacks", {
+  # 5 DMUs for 2 + 2 variables: the dimension warning is expected.
+  ccr <- suppressWarnings(
+    dea(tone_x, tone_y, rts = "crs", orientation = "in", multipliers = TRUE)
+  )
+  expect_equal(unname(ccr$eff), c(0.9, 5 / 6, 1, 1, 1), tolerance = 1e-9)
+  expect_equal(unname(ccr$slack_x), matrix(0, 5, 2), tolerance = 1e-9)
+  expect_equal(unname(ccr$slack_y),
+    cbind(c(0.4, 1.5, 0, 0, 0), c(0, 0, 0, 1, 0)),
+    tolerance = 1e-9
+  )
+  sbm <- suppressWarnings(dea_sbm(tone_x, tone_y, rts = "crs"))
+  # 0.798, 0.568, 1, 0.667, 1 printed; exactly 79/99, 25/44, 1, 2/3, 1.
+  expect_equal(unname(sbm$eff), c(79 / 99, 25 / 44, 1, 2 / 3, 1),
+    tolerance = 1e-9
+  )
+  expect_lt(max(abs(unname(sbm$eff) - c(0.798, 0.568, 1, 0.667, 1))), 5e-4)
+  expect_equal(unname(sbm$slack_x),
+    cbind(0, c(5 / 14, 9 / 14, 0, 0, 0)),
+    tolerance = 1e-9
+  )
+  expect_equal(unname(sbm$slack_y),
+    cbind(c(5 / 7, 16 / 7, 0, 0, 0), c(0, 0, 0, 1, 0)),
+    tolerance = 1e-9
+  )
+  # D: CCR-efficient, but its shortfall in output 2 makes it SBM-inefficient.
+  expect_identical(unname(ccr$efficient), c(FALSE, FALSE, TRUE, FALSE, TRUE))
+  expect_identical(unname(sbm$efficient), c(FALSE, FALSE, TRUE, FALSE, TRUE))
+})
+
+test_that("Tone (2001) table 3: CCR weights where they are unique", {
+  ccr <- suppressWarnings(
+    dea(tone_x, tone_y, rts = "crs", orientation = "in", multipliers = TRUE)
+  )
+  m <- unname(as.matrix(multipliers(ccr)))
+  expect_equal(m[1, ], c(0.04, 0.28, 0, 0.3), tolerance = 1e-9)
+  expect_equal(m[2, ], c(0.04, 0.28, 0, 0.3) / 1.08, tolerance = 1e-9)
+})
+
+test_that("Tone (2001) table 4: CCR under assurance-region constraints", {
+  # 0.5 <= v1 / v2 <= 1 and 0.5 <= u1 / u2 <= 1, Tone's (57)-(58).
+  ar <- c(
+    wr_ratio("v", 1, 2, lower = 0.5, upper = 1),
+    wr_ratio("u", 1, 2, lower = 0.5, upper = 1)
+  )
+  f <- suppressWarnings(
+    dea_wr(tone_x, tone_y, ar, rts = "crs", orientation = "in")
+  )
+  # 0.857, 0.702, 1, 0.875, 1 printed; exactly 6/7, 40/57, 1, 7/8, 1.
+  expect_equal(unname(f$eff), c(6 / 7, 40 / 57, 1, 7 / 8, 1),
+    tolerance = 1e-9
+  )
+  w <- unname(cbind(f$v, f$u))
+  printed <- rbind(
+    c(0.111, 0.186, 0.107, 0.214),
+    c(0.091, 0.152, 0.088, 0.175),
+    c(0.111, 0.111, 0.125, 0.125),
+    c(0.167, 0.167, 0.182, 0.205)
+  )
+  # A, B, D and E; C is efficient and its weights are not unique.
+  expect_lt(max(abs(w[c(1, 2, 4, 5), ] - printed)), 5e-4)
 })
