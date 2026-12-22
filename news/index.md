@@ -114,6 +114,25 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
 
 ### Behaviour change
 
+- [`dea_ddf()`](https://davidhbernstein.github.io/DEA/reference/dea_ddf.md)
+  runs a second-stage slack program by default (`slack = TRUE`), so
+  `efficient` now means Pareto-Koopmans efficiency (beta = 0 and no
+  slack left), as it does for
+  [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md),
+  [`dea_sbm()`](https://davidhbernstein.github.io/DEA/reference/dea_sbm.md)
+  and
+  [`dea_add()`](https://davidhbernstein.github.io/DEA/reference/dea_add.md).
+  In 1.1.0 it was beta = 0 alone, which also marked DMUs on a vertical
+  or horizontal face of the frontier as efficient; that judgement is
+  kept as `weak_efficient`, and `slack = FALSE` restores the 1.1.0 fit.
+  [`slacks()`](https://davidhbernstein.github.io/DEA/reference/dea-methods.md)
+  and [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) now work
+  on a directional fit, and `lambda` is the second stage’s, as in
+  [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md).
+  `efficient` agrees with `Benchmarking::dea.direct(SLACK = TRUE)`, and
+  with [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md)
+  for `direction = "in"` and `"out"`
+  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), D1).
 - A logical (`TRUE`/`FALSE`) column in `x`, `y`, `xref`, `yref` or a
   price matrix is now refused, as factor and character columns already
   were; the message points to

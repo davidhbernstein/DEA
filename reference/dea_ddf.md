@@ -11,7 +11,7 @@ at the same time.
 dea_ddf(x, y, data = NULL,
         direction = c("both", "in", "out", "unit", "mean", "range"),
         rts = c("vrs", "crs", "nirs", "ndrs"),
-        peers = TRUE, scaling = TRUE,
+        slack = TRUE, peers = TRUE, scaling = TRUE,
         xref = NULL, yref = NULL, dataref = NULL, ...)
 ```
 
@@ -67,6 +67,14 @@ dea_ddf(x, y, data = NULL,
   Returns to scale, as in
   [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md).
 
+- slack:
+
+  Run the second-stage slack program from the directional projection, as
+  [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md) does
+  from the radial one. With slacks, `efficient` is Pareto-Koopmans
+  efficiency, as in every other model here; without them it is \\\beta =
+  0\\ alone. See ‘Value’.
+
 - peers, scaling, xref, yref, dataref:
 
   As in [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md).
@@ -84,8 +92,24 @@ dea_ddf(x, y, data = NULL,
 An object of class `"dea"` with `model = "ddf"`. Note that `eff` (also
 available as `beta`) measures *inefficiency*: **0 is on the frontier and
 larger is worse**, the reverse of every other model in this package. The
-direction actually used is returned in `g`. There are no second-stage
-slacks – the projection is along \\g\\.
+direction actually used is returned in `g`.
+
+With `slack = TRUE` (the default) the slack left at the directional
+projection \\(x_o - \beta g_x, y_o + \beta g_y)\\ is returned in
+`slack_x` and `slack_y`, in the data's units, and `fitted` moves along
+\\g\\ and then by the slacks. `efficient` is then Pareto-Koopmans
+efficiency: \\\beta = 0\\ *and* no slack left. `weak_efficient` is
+\\\beta = 0\\ alone, which a DMU on a vertical or horizontal face of the
+frontier satisfies while still dominated in a variable \\g\\ does not
+move. Before 1.2.0, `efficient` was `weak_efficient`; it still is under
+`slack = FALSE`. The slacks are maximised in mean-scaled units, as in
+[`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md), so
+where the maximum-slack point is not unique they can differ from
+`Benchmarking::dea.direct(SLACK = TRUE)`, which maximises in the data's
+units; `efficient` does not. With `direction = "in"` or `"out"`,
+`efficient` equals
+[`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md)'s in
+that orientation.
 
 A DMU whose program does not solve is reported as `NA` with a warning,
 and its `status` says which kind of failure it was: 2 for an infeasible
@@ -191,7 +215,7 @@ dea_ddf(sim$x, sim$y, direction = "both", rts = "vrs")
 #> --- Data envelopment analysis ---
 #> model:       directional distance (Chambers-Chung-Fare 1996)
 #> technology:  VRS, direction "both"
-#> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)
+#> DMUs: 60   inputs: 2   outputs: 1   (0.008 sec)
 #> 
 #> beta (INEFFICIENCY: 0 = on the frontier, larger is worse)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -210,7 +234,7 @@ dea_ddf(sim$x, sim$y, direction = "unit", rts = "vrs")
 #> --- Data envelopment analysis ---
 #> model:       directional distance (Chambers-Chung-Fare 1996)
 #> technology:  VRS, direction "unit"
-#> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)
+#> DMUs: 60   inputs: 2   outputs: 1   (0.007 sec)
 #> 
 #> beta (INEFFICIENCY: 0 = on the frontier, larger is worse)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

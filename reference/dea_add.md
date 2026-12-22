@@ -224,7 +224,7 @@ dea_add(x, y, measure = "ram", rts = "vrs")
 #> --- Data envelopment analysis ---
 #> model:       additive (Charnes et al. 1985), range adjusted measure
 #> technology:  VRS, non-oriented
-#> DMUs: 70   inputs: 5   outputs: 3   (0.008 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.006 sec)
 #> 
 #> rho_RAM (1 = Pareto-Koopmans efficient)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

@@ -62,7 +62,7 @@ time.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dea_ddf</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>        direction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"both"</span>, <span class="st">"in"</span>, <span class="st">"out"</span>, <span class="st">"unit"</span>, <span class="st">"mean"</span>, <span class="st">"range"</span><span class="op">)</span>,</span>
 <span>        rts <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"vrs"</span>, <span class="st">"crs"</span>, <span class="st">"nirs"</span>, <span class="st">"ndrs"</span><span class="op">)</span>,</span>
-<span>        peers <span class="op">=</span> <span class="cn">TRUE</span>, scaling <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>        slack <span class="op">=</span> <span class="cn">TRUE</span>, peers <span class="op">=</span> <span class="cn">TRUE</span>, scaling <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>        xref <span class="op">=</span> <span class="cn">NULL</span>, yref <span class="op">=</span> <span class="cn">NULL</span>, dataref <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -109,6 +109,12 @@ name; names that match only some of them are an error.</p></dd>
 <dt id="arg-rts">rts<a class="anchor" aria-label="anchor" href="#arg-rts"></a></dt>
 <dd><p>Returns to scale, as in <code><a href="dea.html">dea</a></code>.</p></dd>
 
+<dt id="arg-slack">slack<a class="anchor" aria-label="anchor" href="#arg-slack"></a></dt>
+<dd><p>Run the second-stage slack program from the directional
+projection, as <code><a href="dea.html">dea</a></code> does from the radial one. With slacks,
+<code>efficient</code> is Pareto-Koopmans efficiency, as in every other model here;
+without them it is \(\beta = 0\) alone. See ‘Value’.</p></dd>
+
 <dt id="arg-peers-scaling-xref-yref-dataref">peers, scaling, xref, yref, dataref<a class="anchor" aria-label="anchor" href="#arg-peers-scaling-xref-yref-dataref"></a></dt>
 <dd><p>As in <code><a href="dea.html">dea</a></code>.</p></dd>
 
@@ -121,8 +127,21 @@ name; names that match only some of them are an error.</p></dd>
     <p>An object of class <code>"dea"</code> with <code>model = "ddf"</code>. Note that
 <code>eff</code> (also available as <code>beta</code>) measures <em>inefficiency</em>:
 <strong>0 is on the frontier and larger is worse</strong>, the reverse of every other
-model in this package. The direction actually used is returned in <code>g</code>.
-There are no second-stage slacks – the projection is along \(g\).</p>
+model in this package. The direction actually used is returned in <code>g</code>.</p>
+<p>With <code>slack = TRUE</code> (the default) the slack left at the directional
+projection \((x_o - \beta g_x, y_o + \beta g_y)\) is returned in
+<code>slack_x</code> and <code>slack_y</code>, in the data's units, and <code>fitted</code>
+moves along \(g\) and then by the slacks. <code>efficient</code> is then
+Pareto-Koopmans efficiency: \(\beta = 0\) <em>and</em> no slack left.
+<code>weak_efficient</code> is \(\beta = 0\) alone, which a DMU on a vertical or
+horizontal face of the frontier satisfies while still dominated in a variable
+\(g\) does not move. Before 1.2.0, <code>efficient</code> was
+<code>weak_efficient</code>; it still is under <code>slack = FALSE</code>. The slacks are
+maximised in mean-scaled units, as in <code><a href="dea.html">dea</a></code>, so where the
+maximum-slack point is not unique they can differ from
+<code>Benchmarking::dea.direct(SLACK = TRUE)</code>, which maximises in the data's
+units; <code>efficient</code> does not. With <code>direction = "in"</code> or
+<code>"out"</code>, <code>efficient</code> equals <code><a href="dea.html">dea</a></code>'s in that orientation.</p>
 <p>A DMU whose program does not solve is reported as <code>NA</code> with a warning,
 and its <code>status</code> says which kind of failure it was: 2 for an infeasible
 program, anything other than 0 or 1 for a numerical one. Infeasibility is
@@ -210,7 +229,7 @@ DEA: a directional distance approach applied to bank branches.
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Data envelopment analysis ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:       directional distance (Chambers-Chung-Fare 1996)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, direction "both"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 60   inputs: 2   outputs: 1   (0.008 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta (INEFFICIENCY: 0 = on the frontier, larger is worse)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
@@ -229,7 +248,7 @@ DEA: a directional distance approach applied to bank branches.
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Data envelopment analysis ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:       directional distance (Chambers-Chung-Fare 1996)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, direction "unit"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 60   inputs: 2   outputs: 1   (0.007 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> beta (INEFFICIENCY: 0 = on the frontier, larger is worse)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
