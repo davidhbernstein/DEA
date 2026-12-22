@@ -288,3 +288,28 @@ test_that("a second stage that fails after every retry leaves NA, not a guess, a
   expect_false(anyNA(h$efficient[!on]))
   expect_false(anyNA(h$lambda[!on, ]))
 })
+
+test_that("under fdh, delta is the free disposal hull's own minimum, ties included", {
+  ## Integer data where DMUs tie in an input. DMU 6 uses (7, 4) for 1 unit of
+  ## output; DMU 1 uses (4, 3) for 2, so at delta = 3/4 it is inside
+  ## (5.25, 3) with output 2 >= 1 / 0.75. The tie in the second input makes
+  ## the bound exact. Benchmarking 0.33's ORIENTATION = "graph", RTS = "fdh"
+  ## reports 1 for DMU 6 on these data.
+  x <- cbind(c(4, 6, 9, 6, 7, 7, 8, 10), c(3, 7, 6, 6, 4, 4, 2, 4))
+  y <- matrix(c(2, 7, 4, 9, 2, 1, 5, 5))
+  h <- suppressWarnings(dea_hyperbolic(x, y, rts = "fdh"))
+  expect_equal(unname(h$eff), c(1, 1, 8 / 9, 1, 1, 3 / 4, 1, 1), tolerance = 1e-12)
+
+  enum <- function(x, y) vapply(seq_len(nrow(x)), function(o) {
+    min(vapply(seq_len(nrow(x)), function(j) max(x[j, ] / x[o, ], y[o, ] / y[j, ]),
+               numeric(1)))
+  }, numeric(1))
+  ## Integer and rounded designs, where ties are common.
+  for (s in 1:6) {
+    set.seed(s)
+    n <- 25; xi <- matrix(sample(1:6, 3 * n, TRUE), n, 3)
+    yi <- matrix(sample(1:6, n, TRUE), n, 1)
+    expect_equal(unname(dea_hyperbolic(xi, yi, rts = "fdh")$eff), enum(xi, yi),
+                 tolerance = 1e-12, info = s)
+  }
+})
