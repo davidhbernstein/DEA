@@ -163,7 +163,7 @@ cg <- suppressWarnings(dea_congestion(x, y))
 cg
 #> --- Input congestion (Fare, Grosskopf and Lovell) ---
 #> technology:  VRS, output orientation
-#> DMUs: 5   inputs: 1   outputs: 1   (0.003 sec)
+#> DMUs: 5   inputs: 1   outputs: 1   (0.002 sec)
 #> held at observed levels: x
 #> 
 #> congestion C = phi_weak / phi_strong (1 = none, smaller is more)

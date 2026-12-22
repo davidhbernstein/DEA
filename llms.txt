@@ -389,6 +389,9 @@ Efficiency scores, one function per model.
 - [`dea_cross()`](https://davidhbernstein.github.io/DEA/reference/dea_cross.md)
   [`plot(`*`<dea_cross>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_cross.md)
   : Cross-efficiency
+- [`dea_merge()`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
+  [`print(`*`<dea_merge>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
+  : Potential gains from mergers
 
 ## Inference
 

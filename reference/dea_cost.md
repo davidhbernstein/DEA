@@ -184,7 +184,7 @@ ce <- dea_cost(X, Y, w = c(1.4, 0.9, 2.1, 1.2, 1.0), rts = "crs")
 ce
 #> --- Cost efficiency ---
 #> technology:  CRS
-#> DMUs: 70   inputs: 5   outputs: 3   (0.012 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.014 sec)
 #> 
 #> cost efficiency (1 = best)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -209,7 +209,7 @@ re <- dea_revenue(X, Y, r = c(3, 2.5, 1.8), rts = "crs")
 re
 #> --- Revenue efficiency ---
 #> technology:  CRS
-#> DMUs: 70   inputs: 5   outputs: 3   (0.012 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.01 sec)
 #> 
 #> revenue efficiency (1 = best)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
