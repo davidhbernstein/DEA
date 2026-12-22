@@ -36,8 +36,25 @@ then.
   the regression plot shows each covariate's interval; the Malmquist plot shows
   each component's spread on a log axis with its geometric mean.
 
+## Behaviour change
+
+* A logical (`TRUE`/`FALSE`) column in `x`, `y`, `xref`, `yref` or a price
+  matrix is now refused, as factor and character columns already were; the
+  message points to `dea_categorical()` or `as.numeric()`. `dea_reg()`'s
+  covariates still take a logical as a dummy.
+* An `xref`/`yref` whose column names match none of `x`'s or `y`'s is still read
+  by position, as in 1.1.0, but now with a warning that says to `unname()` it if
+  the pairing is right or to rename its columns if not.
+
 ## Bug fixes
 
+* `dea_outlier()` reports a ratio of exactly 0, and `Inf` for the other groups,
+  when removing a group leaves the data rank-deficient, as tied or duplicated
+  DMUs can. It used to report rounding noise, which could pick the wrong group,
+  or `NaN`.
+* `dea_malmquist()` and the other functions translate Benchmarking's `ID =` and
+  `TIME =` into `id =` and `period =` in their error, as they already did for
+  `RTS =` and `ORIENTATION =`.
 * `dea_boot()` in input orientation no longer clamps a smoothed draw that folds
   to theta <= 0. It set that pseudo-DMU's efficiency to 1e-12, which multiplied
   its inputs by about 1e12, so an observed DMU could score 1e12, or NA, in that
