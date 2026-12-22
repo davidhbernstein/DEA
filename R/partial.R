@@ -48,7 +48,7 @@ dea_orderm <- function(x, y, data = NULL, m = 25,
                        orientation = c("in", "out"),
                        xref = NULL, yref = NULL, dataref = NULL) {
   if (!is.numeric(m) || length(m) != 1L || !is.finite(m) || m < 1 ||
-        m != round(m)) {
+    m != round(m)) {
     stop("`m` must be a single whole number, at least 1: the number of ",
       "comparable units drawn. Larger m approaches the FDH frontier.",
       call. = FALSE
@@ -63,7 +63,7 @@ dea_orderalpha <- function(x, y, data = NULL, alpha = 0.95,
                            orientation = c("in", "out"),
                            xref = NULL, yref = NULL, dataref = NULL) {
   if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) ||
-        alpha <= 0 || alpha > 1) {
+    alpha <= 0 || alpha > 1) {
     stop("`alpha` must be a single number in (0, 1]. alpha = 1 is the FDH ",
       "frontier; smaller alpha lets a share 1 - alpha of comparable units ",
       "lie beyond the frontier.",

@@ -88,8 +88,9 @@ test_that("the refused combinations really are the ones that move", {
     e <- lapply(c(max(f$bad) + 1, 1000), function(w) {
       yy <- cbind(f$y, w - f$bad)
       suppressWarnings(dea(f$x, yy,
-                           rts = rts, orientation = ori,
-                           slack = FALSE)$eff)
+        rts = rts, orientation = ori,
+        slack = FALSE
+      )$eff)
     })
     max(abs(e[[1]] - e[[2]]))
   }

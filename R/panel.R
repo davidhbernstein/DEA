@@ -150,7 +150,8 @@ print.dea_panel <- function(x, ...) {
   if (!x$balanced) {
     k <- vapply(x$rows, length, integer(1))
     cat("  DMUs per period: ", paste(sprintf("%s=%d", names(k), k),
-                                     collapse = "  "), "\n", sep = "")
+      collapse = "  "
+    ), "\n", sep = "")
   }
   invisible(x)
 }

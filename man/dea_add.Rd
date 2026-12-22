@@ -115,7 +115,13 @@ slacks-based super-efficiency (\code{\link{dea}(super = TRUE)},
 absorbs any gap, so no DMU is lost under \code{"vrs"}. The weights are MIP's,
 which is why only \code{measure = "mip"} offers it. It is reported in its own
 field rather than in \code{eff} because it is a ratio \eqn{\ge 1} and does
-not share MIP's scale. It matches \code{deaR::model_addsupereff}.
+not share MIP's scale. It matches \code{deaR::model_addsupereff}, except
+on ties: the weighted slack sum has one minimum, but more than one \eqn{t}
+can reach it, and \eqn{\delta} differs between them. \code{dea_add()}
+reports the smallest \eqn{\delta} among the minimisers (a second linear
+program, by the Charnes-Cooper transformation), so the score does not depend
+on the order of the rows; \code{deaR} reports whichever its solver reaches.
+Ties need tied or integer data; on continuous data the two agree.
 }
 \section{Negative data}{
 Under \code{rts = "vrs"} the additive program is unchanged when a constant is

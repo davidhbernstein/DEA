@@ -358,8 +358,8 @@ dea <- function(x, y, data = NULL,
     # renormalised peers sit 2.9e-4 outside the DMU in one output), and B2
     # reports it efficient.
     if (own && !is.na(col[o]) && r$status %in% c(0L, 1L) &&
-          abs(r$eff - 1) < .TOL_SELF_PEER &&
-          r$lambda[col[o]] > 1 - .TOL_SELF_PEER) {
+      abs(r$eff - 1) < .TOL_SELF_PEER &&
+      r$lambda[col[o]] > 1 - .TOL_SELF_PEER) {
       vertex[o] <- TRUE
     }
     eff[o] <- r$eff
@@ -499,8 +499,8 @@ dea <- function(x, y, data = NULL,
       # test below used to stop dea() with "missing value where TRUE/FALSE
       # needed" when it met one.
       if (!is.null(sx) && (anyNA(sx[o, ]) || anyNA(sy[o, ]) ||
-                             any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
-                             any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) {
+        any(abs(sx[o, ]) >= .DEA_CONSTANTS$TOL_SLACK) ||
+        any(abs(sy[o, ]) >= .DEA_CONSTANTS$TOL_SLACK))) {
         next
       }
       L[o, ] <- 0

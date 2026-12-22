@@ -88,7 +88,7 @@ test_that("scores move monotonically toward the full frontier", {
   expect_true(all(ao <= bo + 1e-12))
   # And in alpha.
   expect_true(all(dea_orderalpha(s$x, s$y, alpha = 0.8)$eff >=
-                    dea_orderalpha(s$x, s$y, alpha = 0.99)$eff - 1e-12))
+    dea_orderalpha(s$x, s$y, alpha = 0.99)$eff - 1e-12))
 })
 
 test_that("one gross outlier moves the partial scores far less than FDH", {

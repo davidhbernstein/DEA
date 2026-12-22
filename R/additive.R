@@ -131,7 +131,7 @@ dea_add <- function(x, y, data = NULL,
   # scaled-up peer can lie outside the observed range. A crs fit on three
   # DMUs scored -7.5 and -7.8 with nothing to say so.
   if (identical(measure, "ram") && !identical(rts, "vrs") &&
-        any(eff < 0, na.rm = TRUE)) {
+    any(eff < 0, na.rm = TRUE)) {
     warning(sum(eff < 0, na.rm = TRUE), " DMU(s) have a RAM score below 0. ",
       "RAM is bounded in [0, 1] only under rts = \"vrs\": under \"", rts,
       "\" a slack can exceed its variable's range. Use rts = \"vrs\", ",
@@ -261,9 +261,80 @@ dea_add <- function(x, y, data = NULL,
     num <- 1 + mean(tm / X[o, ])
     den <- 1 - mean(tp / Y[o, ])
     delta[o] <- if (den > 0) num / den else Inf
+    # The weighted slack sum has one minimum, but it can be reached by more
+    # than one t, and delta differs between them: on tied data the vertex the
+    # solver stops at, and so the score, depended on the order of the DMUs.
+    # Among the minimisers, report the smallest delta.
+    if (delta[o] > 1) {
+      d2 <- .dea_add_super_tie(
+        X[o, ], Y[o, ], XR, YR, rr, o, nr, p, q,
+        lpSolveAPI::get.objective(z$lp)
+      )
+      # The second stage may sit a hair (eps) above z*, which moves delta by
+      # about 1e-8; only a real tie, a gap well beyond that, is taken.
+      if (is.finite(d2) && d2 < delta[o] - 1e-6) {
+        delta[o] <- d2
+      }
+    }
   }
   delta[is.finite(delta) & abs(delta - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
   list(delta = delta, status = status)
+}
+
+# The smallest delta among the minimisers of the additive super-efficiency
+# program. delta = (1 + mean(t-/x_o)) / (1 - mean(t+/y_o)) is a ratio, so
+# the Charnes-Cooper transformation makes this a linear program: with
+# tau = 1 / (1 - mean(t+/y_o)) and (L, T-, T+) = tau * (lambda, t-, t+),
+#
+#   min  tau + mean(T- / x_o)
+#   s.t. XR'L - T- <= tau x_o,  YR'L + T+ >= tau y_o,
+#        tau - mean(T+ / y_o) = 1,
+#        sum(w T) <= (z* + eps) tau     (stay at the first stage's minimum z*)
+#        the returns-to-scale row with tau on its right, and L_o = 0.
+#
+# Returns NA when the program does not solve, and the caller keeps the first
+# stage's delta.
+.dea_add_super_tie <- function(xo, yo, XR, YR, rr, o, nr, p, q, zstar) {
+  nc <- nr + p + q + 1L
+  tau <- nc
+  nrow_lp <- p + q + 2L + (!is.null(rr))
+  lp <- lpSolveAPI::make.lp(nrow_lp, nc)
+  lpSolveAPI::lp.control(lp,
+    sense = "min", epsel = .DEA_CONSTANTS$LP_EPSEL,
+    verbose = "neutral"
+  )
+  rts_row <- if (!is.null(rr)) 1 else numeric(0)
+  for (j in seq_len(nr)) {
+    lpSolveAPI::set.column(lp, j, c(XR[j, ], YR[j, ], 0, 0, rts_row))
+  }
+  w_in <- 1 / ((p + q) * xo)
+  w_out <- 1 / ((p + q) * yo)
+  for (i in seq_len(p)) {
+    lpSolveAPI::set.column(lp, nr + i, c(-1, w_in[i]), c(i, p + q + 2L))
+  }
+  for (r in seq_len(q)) {
+    lpSolveAPI::set.column(
+      lp, nr + p + r, c(1, -1 / (q * yo[r]), w_out[r]),
+      c(p + r, p + q + 1L, p + q + 2L)
+    )
+  }
+  eps <- 1e-10 * max(1, zstar)
+  lpSolveAPI::set.column(
+    lp, tau,
+    c(-xo, -yo, 1, -(zstar + eps), if (!is.null(rr)) -1),
+    seq_len(nrow_lp)
+  )
+  lpSolveAPI::set.constr.type(lp, c(
+    rep("<=", p), rep(">=", q), "=", "<=",
+    rr
+  ))
+  lpSolveAPI::set.rhs(lp, c(rep(0, p + q), 1, 0, if (!is.null(rr)) 0))
+  lpSolveAPI::set.objfn(lp, c(rep(0, nr), 1 / (p * xo), rep(0, q), 1))
+  lpSolveAPI::set.bounds(lp, upper = 0, columns = o)
+  if (!identical(solve(lp), 0L)) {
+    return(NA_real_)
+  }
+  lpSolveAPI::get.objective(lp)
 }
 
 # The sweep. Only the objective changes between measures, and only MIP's

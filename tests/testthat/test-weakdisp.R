@@ -32,9 +32,9 @@ test_that("the bad output row is an equality, which is the whole model", {
   expect_lt(max(abs(lhs - rhs)), 1e-7)
   # The good-output row is an inequality and the input row too.
   expect_gt(min(as.numeric(w$lambda[ok, , drop = FALSE] %*% f$y) -
-                  (f$y[ok, 1] + w$eff[ok] * f$y[ok, 1])), -1e-7)
+    (f$y[ok, 1] + w$eff[ok] * f$y[ok, 1])), -1e-7)
   expect_lt(max(as.numeric(w$lambda[ok, , drop = FALSE] %*% f$x[, 1]) -
-                  f$x[ok, 1]), 1e-7)
+    f$x[ok, 1]), 1e-7)
 })
 
 test_that("Kuosmanen contains Fare-Grosskopf and coincides with it under crs", {

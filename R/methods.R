@@ -298,6 +298,11 @@ slacks.dea <- function(object, ...) {
           "The directional model projects onto the frontier along g and does ",
           "not run a second-stage slack program."
         )
+      } else if (identical(object$model, "congestion")) {
+        paste0(
+          "dea_congestion() compares two radial output scores and does not ",
+          "run a second-stage slack program."
+        )
       } else if (identical(object$model, "weak")) {
         paste0(
           "The weak-disposability model projects onto the frontier along its ",
@@ -331,6 +336,15 @@ fitted.dea <- function(object, ...) {
   Y <- object$y
   if (identical(object$model, "weak")) {
     return(.dea_fitted_weak(object))
+  }
+  if (identical(object$model, "congestion")) {
+    # The point on the weak-disposability frontier: the congested inputs are
+    # held at the DMU's own levels by construction, and the outputs scaled by
+    # phi_weak. No slack stage is run.
+    out <- cbind(X, Y * object$phi_weak)
+    colnames(out) <- c(colnames(X), colnames(Y))
+    rownames(out) <- object$dmu
+    return(out)
   }
   if (identical(object$model, "ddf")) {
     px <- X - object$eff * object$g[, seq_len(object$p), drop = FALSE]
@@ -377,7 +391,7 @@ fitted.dea <- function(object, ...) {
   # Seiford-Zhu: the fit's outputs include trans - bad. Report the bad
   # itself, which is what the caller supplied and the slack is a cut in.
   if (inherits(object, "dea_undesirable") &&
-        identical(object$bad_method, "translate")) {
+    identical(object$bad_method, "translate")) {
     j <- ncol(X) + ncol(Y) - object$nbad + seq_len(object$nbad)
     out[, j] <- sweep(-out[, j, drop = FALSE], 2L, object$bad_trans, "+")
     colnames(out)[j] <- colnames(object$bad)

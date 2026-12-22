@@ -2,6 +2,7 @@ export(dea, dea_sbm, dea_ddf, dea_add, dea_rts, dea_rts_test, dea_boot,
        dea_sim, dea_rate,
        dea_panel, dea_malmquist, dea_wr, dea_cone, dea_reg, dea_undesirable,
        dea_mult, dea_categorical, dea_nd, dea_weak, dea_subsample,
+       dea_congestion,
        dea_hyperbolic,
        dea_outlier,
        dea_facets,
@@ -52,6 +53,7 @@ S3method(print, dea_restriction)
 S3method(c,     dea_restriction)
 
 S3method(print,   dea_weak)
+S3method(print,   dea_congestion)
 
 S3method(print,   dea_nd)
 

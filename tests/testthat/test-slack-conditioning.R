@@ -14,13 +14,13 @@ slack_dominated <- function(X, Y) {
 }
 
 slack_cases <- list(
-  list(100, 5, 3, "vrs", "out", 2),  list(100, 5, 3, "vrs", "out", 8),
+  list(100, 5, 3, "vrs", "out", 2), list(100, 5, 3, "vrs", "out", 8),
   list(100, 5, 3, "vrs", "out", 14), list(100, 5, 3, "vrs", "out", 17),
-  list(100, 5, 3, "ndrs", "out", 1),  list(100, 5, 3, "ndrs", "out", 2),
-  list(100, 5, 3, "ndrs", "out", 8),  list(100, 5, 3, "ndrs", "out", 13),
+  list(100, 5, 3, "ndrs", "out", 1), list(100, 5, 3, "ndrs", "out", 2),
+  list(100, 5, 3, "ndrs", "out", 8), list(100, 5, 3, "ndrs", "out", 13),
   list(200, 2, 1, "vrs", "out", 16), list(200, 2, 1, "ndrs", "out", 16),
-  list(200, 3, 2, "ndrs", "out", 3),  list(200, 5, 3, "vrs", "in", 11),
-  list(200, 5, 3, "vrs", "out", 7),  list(200, 5, 3, "vrs", "out", 11),
+  list(200, 3, 2, "ndrs", "out", 3), list(200, 5, 3, "vrs", "in", 11),
+  list(200, 5, 3, "vrs", "out", 7), list(200, 5, 3, "vrs", "out", 11),
   list(200, 5, 3, "ndrs", "in", 19), list(200, 5, 3, "ndrs", "out", 14)
 )
 

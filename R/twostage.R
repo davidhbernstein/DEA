@@ -272,7 +272,7 @@ dea_reg <- function(object, z, data = NULL,
     r <- (y - mu) / s
     a <- (ll - mu) / s
     lam <- exp(stats::dnorm(a, log = TRUE) -
-                 stats::pnorm(a, lower.tail = FALSE, log.p = TRUE))
+      stats::pnorm(a, lower.tail = FALSE, log.p = TRUE))
     if (any(!is.finite(lam))) {
       return(rep(0, k + 1L))
     }

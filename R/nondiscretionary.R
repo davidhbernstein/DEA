@@ -244,7 +244,7 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   }
   if (is.numeric(nd)) {
     if (any(!is.finite(nd)) || any(nd != as.integer(nd)) ||
-          any(nd < 1) || any(nd > k)) {
+      any(nd < 1) || any(nd > k)) {
       stop("`", what, "` given as positions must be whole numbers in 1:", k,
         ".",
         call. = FALSE

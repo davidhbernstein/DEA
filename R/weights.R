@@ -169,7 +169,7 @@ wr_linear <- function(v = NULL, u = NULL, type = c("<=", ">=", "="), rhs = 0) {
 
 .wr_index <- function(i, what) {
   if (!is.numeric(i) || length(i) != 1L || is.na(i) ||
-        i != as.integer(i) || i < 1) {
+    i != as.integer(i) || i < 1) {
     stop("`", what, "` must be a single positive whole number (a column ",
       "position), got ", paste(utils::head(i, 3), collapse = ", "), ".",
       call. = FALSE

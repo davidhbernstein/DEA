@@ -42,15 +42,23 @@ test_that("the maximal faces agree with deaR::maximal_friends", {
       paste(sort(s), collapse = ",")
     }, character(1)))
   }
-  expect_identical(key(dea_facets(d$x, d$y, rts = "crs")),
-                   c("3,10,25", "3,6,25", "4,11,17", "4,11,20", "4,6,17",
-                     "6,17,25"))
-  expect_identical(key(dea_facets(d$x, d$y, rts = "vrs")),
-                   c("1,11,13,20", "1,11,13,22", "1,2,13,22", "1,2,5,13",
-                     "1,2,5,22", "1,5,11,22", "10,11,22,25", "11,17,22,25",
-                     "3,10,16", "3,10,22,25", "3,17,22,25", "3,6,17,22",
-                     "3,6,17,25", "4,6,11,17", "4,6,11,20", "5,10,11,22",
-                     "6,11,13,20", "6,11,13,22", "6,11,17,22"))
+  expect_identical(
+    key(dea_facets(d$x, d$y, rts = "crs")),
+    c(
+      "3,10,25", "3,6,25", "4,11,17", "4,11,20", "4,6,17",
+      "6,17,25"
+    )
+  )
+  expect_identical(
+    key(dea_facets(d$x, d$y, rts = "vrs")),
+    c(
+      "1,11,13,20", "1,11,13,22", "1,2,13,22", "1,2,5,13",
+      "1,2,5,22", "1,5,11,22", "10,11,22,25", "11,17,22,25",
+      "3,10,16", "3,10,22,25", "3,17,22,25", "3,6,17,22",
+      "3,6,17,25", "4,6,11,17", "4,6,11,20", "5,10,11,22",
+      "6,11,13,20", "6,11,13,22", "6,11,17,22"
+    )
+  )
 })
 
 test_that("extreme efficient is exactly radial super-efficiency above 1", {
@@ -61,7 +69,8 @@ test_that("extreme efficient is exactly radial super-efficiency above 1", {
       a <- dea(d$x, d$y, rts = rts, super = TRUE)
       ext <- f$class == "extreme efficient"
       expect_identical(unname(ext), unname(is.na(a$eff) | a$eff > 1 + 1e-9),
-                       info = paste(s, rts))
+        info = paste(s, rts)
+      )
     }
   }
 })

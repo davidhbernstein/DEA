@@ -44,7 +44,14 @@ then.
   the efficient DMUs, agreeing with `deaR::model_sbmsupereff` and
   `DJL::dm.sbm(se = TRUE)`. `dea_add(measure = "mip", super = TRUE)` adds
   `super_eff`, the additive super-efficiency of Du, Liang and Zhu (2010),
-  agreeing with `deaR::model_addsupereff` (#8, C3).
+  agreeing with `deaR::model_addsupereff` (#8, C3). Where tied data give the
+  program several minimisers, it reports the smallest super-efficiency among
+  them, so the score does not depend on the order of the rows; `deaR` reports
+  whichever its solver reaches (#51).
+* New `dea_congestion()`: input congestion after Färe, Grosskopf and Lovell,
+  the ratio of the output scores with and without the chosen inputs held at
+  the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
+  reference set internally (#8, C6).
 * `dea_boot()` gains `method = "heterogeneous"`, the bootstrap of Simar and
   Wilson (2000), which lets the inefficiency distribution vary with the
   input-output mix. The default, `method = "homogeneous"`, is unchanged (#8,

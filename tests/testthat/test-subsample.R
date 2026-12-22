@@ -165,9 +165,9 @@ test_that("the seed reproduces and leaves the stream alone", {
   before <- runif(1)
   set.seed(42)
   invisible(suppressWarnings(dea_subsample(f$fit,
-              m = 12, B = 30,
-              seed = 9, progress = FALSE
-            )))
+    m = 12, B = 30,
+    seed = 9, progress = FALSE
+  )))
   after <- runif(1)
   expect_equal(before, after)
 })
