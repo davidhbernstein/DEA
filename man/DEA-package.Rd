@@ -55,6 +55,8 @@ to say so:
   \item{\code{\link{dea_outlier}}}{Wilson's (1993) statistic: the single DMUs
   and groups whose removal takes the largest share of the data's volume, found
   before any frontier is fitted.}
+  \item{\code{\link{dea_facets}}}{which efficient DMUs are corners of the
+  frontier, and the efficient faces and facets they span.}
   \item{\code{\link{dea_orderm}}, \code{\link{dea_orderalpha}}}{partial
   frontiers that one extreme unit cannot drag, with the units beyond them as
   outlier candidates.}
