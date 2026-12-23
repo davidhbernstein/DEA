@@ -354,3 +354,40 @@ test_that("the one-sided directions flag the same DMUs as dea()", {
   # The check bites: some DMUs have beta = 0 and slack left.
   expect_gt(flat, 0)
 })
+
+test_that("a DMU beyond a reference set's ideal point is infeasible", {
+  # Better than every reference DMU in every input and output, so the clamp
+  # sends its range direction to zero. It is not the ideal point -- it lies
+  # outside the technology -- so it has no beta, and it is not efficient.
+  xr <- cbind(c(2, 3, 4))
+  yr <- cbind(c(2, 3, 3.5))
+  x <- cbind(c(1, 2.5, 2))
+  y <- cbind(c(5, 2.5, 3.5))
+  w <- character()
+  f <- withCallingHandlers(
+    dea_ddf(x, y, direction = "range", rts = "vrs", xref = xr, yref = yr),
+    warning = function(cond) {
+      w <<- c(w, conditionMessage(cond))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(is.na(f$beta[1]))
+  expect_identical(f$status[1], 2L)
+  expect_false(isTRUE(f$efficient[1]))
+  expect_true(any(grepl("INFEASIBLE", w)))
+  # The DMU on the frontier, and the one that is exactly the ideal point
+  # (2, 3.5), which no reference DMU attains, so it is outside too.
+  expect_equal(unname(f$beta[2]), 0)
+  expect_identical(f$status[2], 0L)
+  expect_true(is.na(f$beta[3]))
+  expect_identical(f$status[3], 2L)
+
+  # The ideal point that a reference DMU attains keeps beta = 0.
+  g <- suppressWarnings(dea_ddf(cbind(2), cbind(3.5),
+    direction = "range", rts = "vrs",
+    xref = rbind(xr, 2), yref = rbind(yr, 3.5)
+  ))
+  expect_equal(unname(g$beta), 0)
+  expect_identical(g$status, 0L)
+  expect_true(g$efficient)
+})
