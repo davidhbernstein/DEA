@@ -1,6 +1,7 @@
 \name{dea_merge}
 \alias{dea_merge}
 \alias{print.dea_merge}
+\alias{plot.dea_merge}
 \title{Potential gains from mergers}
 \description{
 Scores hypothetical mergers against the existing technology and splits the
@@ -15,11 +16,13 @@ dea_merge(x, y, groups, data = NULL,
           xref = NULL, yref = NULL, dataref = NULL, \dots)
 
 \method{print}{dea_merge}(x, digits = 4, \dots)
+
+\method{plot}{dea_merge}(x, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs of the DMUs that may merge, in any of the
-forms accepted by \code{\link{dea}}. For \code{print}, an object of class
-\code{"dea_merge"}.}
+forms accepted by \code{\link{dea}}. For \code{print} and \code{plot}, an
+object of class \code{"dea_merge"}.}
 \item{groups}{A list with one element per merger, each giving the DMUs that
 merge, by position or by name: \code{list(c(1, 2), c("C", "D"))}. Mergers may
 share DMUs, since they are alternatives rather than one plan. Names on the list
@@ -33,7 +36,8 @@ argument.}
 reference set, both the partners and the merged units are scored against it;
 it may have a different number of DMUs.}
 \item{digits}{Rounding for \code{print}.}
-\item{\dots}{Ignored by \code{print}; refused by \code{dea_merge}.}
+\item{\dots}{Ignored by \code{print}; passed to \code{\link[graphics]{barplot}}
+by \code{plot}; refused by \code{dea_merge}.}
 }
 \value{
 An object of class \code{"dea_merge"}:

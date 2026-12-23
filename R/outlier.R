@@ -302,3 +302,5 @@ plot.dea_outlier <- function(x, xlab = "Number of DMUs removed",
   graphics::lines(seq_len(R), x$ratio[2L, ], lty = "dashed")
   invisible(x$ratio)
 }
+
+nobs.dea_outlier <- function(object, ...) object$n

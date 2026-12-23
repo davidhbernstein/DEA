@@ -217,3 +217,19 @@ print.dea_facets <- function(x, ...) {
   }
   invisible(x)
 }
+
+# How many DMUs fall in each class, the table print() shows.
+plot.dea_facets <- function(x, ...) {
+  tb <- table(factor(x$class, levels = c(
+    "extreme efficient", "efficient",
+    "weakly efficient", "inefficient"
+  )))
+  args <- utils::modifyList(list(
+    height = tb, ylab = "DMUs",
+    main = paste0("DMU classes, ", toupper(x$rts))
+  ), list(...))
+  do.call(graphics::barplot, args)
+  invisible(x)
+}
+
+nobs.dea_facets <- function(object, ...) object$n

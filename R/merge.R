@@ -271,3 +271,28 @@ print.dea_merge <- function(x, digits = 4, ...) {
   print(tb, row.names = FALSE)
   invisible(x)
 }
+
+# The decomposition eff = learning x harmony x size, one group of bars per
+# merger, with a line at 1 (no effect) and eff marked over each group.
+plot.dea_merge <- function(x, ...) {
+  tb <- x$table
+  comp <- rbind(learning = tb$learning, harmony = tb$harmony, size = tb$size)
+  colnames(comp) <- tb$merger
+  if (all(is.na(comp))) {
+    stop("No merger in this fit has a score to plot: all ", ncol(comp),
+      " lie outside the reference technology (see `status`).",
+      call. = FALSE
+    )
+  }
+  args <- utils::modifyList(list(
+    height = comp, beside = TRUE, legend.text = rownames(comp),
+    ylim = c(0, max(c(comp, tb$eff, 1), na.rm = TRUE) * 1.1),
+    ylab = "factor", main = "eff = learning x harmony x size"
+  ), list(...))
+  mids <- do.call(graphics::barplot, args)
+  graphics::abline(h = 1, lty = 2)
+  graphics::points(colMeans(mids), tb$eff, pch = 19)
+  invisible(x)
+}
+
+nobs.dea_merge <- function(object, ...) object$n

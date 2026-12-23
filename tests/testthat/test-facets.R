@@ -92,3 +92,13 @@ test_that("dea_facets() refuses what it does not offer", {
   expect_error(dea_facets(d$x, d$y, rts = "fdh"), "rts")
   expect_error(dea_facets(d$x, d$y, max_sets = 3), "raise `max_sets`")
 })
+
+test_that("plot and nobs read a facets fit", {
+  d <- dea_sim(25, 2, 1, seed = 3)
+  f <- dea_facets(d$x, d$y)
+  expect_identical(nobs(f), 25L)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_identical(plot(f), f)
+  expect_identical(plot(f, main = "classes"), f)
+})

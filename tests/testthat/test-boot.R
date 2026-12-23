@@ -107,3 +107,9 @@ test_that(paste0(
   expect_lt(max(b$boot[78, ]), 1e3)
   expect_true(all(is.finite(b$table$bias)) && all(is.finite(b$table$se)))
 })
+
+test_that("nobs() on a bootstrap fit is the number of DMUs", {
+  d <- dea_sim(20, 1, 1, seed = 5)
+  b <- dea_boot(dea(d$x, d$y), B = 10, seed = 1, progress = FALSE)
+  expect_identical(nobs(b), 20L)
+})

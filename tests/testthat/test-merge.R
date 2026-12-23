@@ -214,3 +214,22 @@ test_that("print shows the decomposition", {
   m2 <- dea_merge(d$x, d$y, list(1:2), rts = "vrs", orientation = "out")
   expect_output(print(m2), "expand its outputs")
 })
+
+test_that("plot and nobs read a merger fit", {
+  d <- dea_sim(30, 2, 1, seed = 2)
+  m <- dea_merge(d$x, d$y, list(1:2, 3:5), rts = "crs")
+  expect_identical(nobs(m), 30L)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_identical(plot(m), m)
+  expect_identical(plot(m, main = "two mergers"), m)
+  # Mergers outside a vrs technology: their eff, learning and size are NA,
+  # and the harmony bars that remain are still drawn.
+  x <- cbind(a = c(1, 4, 2, 4, 3), b = c(4, 1, 2, 4, 6))
+  y <- cbind(q = rep(1, 5))
+  v <- suppressWarnings(dea_merge(x, y, list(c(1, 2), c(3, 4)), rts = "vrs"))
+  expect_identical(plot(v), v)
+  # With no component left at all there is nothing to draw, and it says why.
+  v$table[c("learning", "harmony", "size")] <- NA_real_
+  expect_error(plot(v), "No merger in this fit has a score", fixed = TRUE)
+})
