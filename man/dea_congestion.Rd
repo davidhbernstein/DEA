@@ -70,7 +70,10 @@ reference set's has no convex combination matching them exactly. That DMU's
 names it. With the DMU's own sample as reference the program is always
 feasible, since the DMU can match itself.
 
-\code{slacks()} has no meaning here and says so; \code{fitted()} gives the weak
+\eqn{C} is not an efficiency score, and an inefficient DMU can have
+\eqn{C = 1}, so \code{\link{efficiency}(fit, "score")} refuses;
+\code{1 / fit$phi_strong} and \code{1 / fit$phi_weak} are the two efficiency
+scores. \code{slacks()} has no meaning here and says so; \code{fitted()} gives the weak
 projection, inputs unchanged and outputs times \eqn{\phi_W}.
 }
 \section{Congestion is found where there is none}{

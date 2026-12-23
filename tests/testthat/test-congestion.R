@@ -149,6 +149,27 @@ test_that("the methods read a congestion fit", {
   expect_s3_class(peers(f), "data.frame")
 })
 
+test_that("C is labelled congestion and is not offered as a score", {
+  # DMU 2 of the toy sample below is technically inefficient and uncongested,
+  # so reading C = 1 as "efficient" would be wrong.
+  x <- c(1, 2, 3, 4, 5)
+  y <- c(1, 1, 4, 3, 2)
+  f <- suppressWarnings(dea_congestion(x, y))
+  expect_equal(unname(f$congestion[2]), 1)
+  expect_gt(f$phi_strong[2], 1)
+  expect_error(efficiency(f, "score"), "congestion ratio", fixed = TRUE)
+  expect_identical(efficiency(f), f$congestion)
+  out <- capture.output(summary(f))
+  expect_true(any(grepl("congestion by DMU", out, fixed = TRUE)))
+  expect_false(any(grepl("efficiency by DMU", out, fixed = TRUE)))
+  expect_true(any(grepl("dmu +phi_strong +phi_weak +C", out)))
+  expect_match(.dea_measure_label(f), "congestion", fixed = TRUE)
+  expect_match(.dea_model_label(f), "congestion", fixed = TRUE)
+  # Other fits keep their heading and column.
+  g <- capture.output(summary(suppressWarnings(dea(x, y))))
+  expect_true(any(grepl("efficiency by DMU", g, fixed = TRUE)))
+})
+
 test_that("dea_weak() still solves its own self-referenced fits", {
   d <- toy(40, 2, 1, 9)
   b <- d$y[, 1] * 0.3 + 0.1

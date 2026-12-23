@@ -57,11 +57,13 @@ then.
 * New `dea_congestion()`: input congestion after Färe, Grosskopf and Lovell,
   the ratio of the output scores with and without the chosen inputs held at
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
-  reference set internally (#8, C6).
+  reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
+  fit, because the ratio is not an efficiency score.
 * `dea_boot()` gains `method = "heterogeneous"`, the bootstrap of Simar and
   Wilson (2000), which lets the inefficiency distribution vary with the
   input-output mix. The default, `method = "homogeneous"`, is unchanged (#8,
-  C1).
+  C1). A warning names the DMUs that lay outside every pseudo-technology, and
+  so have no interval, and counts those scored in fewer than half (#56).
 * `dea_malmquist()` and `dea_window()` warn when a period's or window's frontier
   has fewer than 3(p + q) DMUs, naming them; `dea()`'s own warning is
   suppressed inside each pair or window.
@@ -84,6 +86,7 @@ then.
 * An `xref`/`yref` whose column names match none of `x`'s or `y`'s is still read
   by position, as in 1.1.0, but now with a warning that says to `unname()` it if
   the pairing is right or to rename its columns if not.
+
 
 ## Bug fixes
 

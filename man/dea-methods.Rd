@@ -79,7 +79,10 @@ an additive distance measured in units of \eqn{g} and there is no ratio it
 corresponds to; a formula such as \eqn{(1-\beta)/(1+\beta)} would produce a
 number that looks comparable to a Farrell score and is not. For the same
 reason it fails for a \code{\link{dea_weak}} fit, whose \eqn{\beta} is a
-directional distance on goods and bads.
+directional distance on goods and bads. It also fails for a
+\code{\link{dea_congestion}} fit, whose \code{eff} is a congestion ratio: the
+efficiency scores it compares are \code{1 / fit$phi_strong} and
+\code{1 / fit$phi_weak}.
 
 \code{fitted()} returns the frontier projection: where each DMU would sit if it
 were efficient. For a radial fit with slacks that is the radial projection with

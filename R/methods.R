@@ -77,11 +77,25 @@ print.dea <- function(x, ...) {
 summary.dea <- function(object, ...) {
   print(object)
   n <- object$n
-  cat("\nefficiency by DMU (first ", min(10L, n), " of ", n, ")\n", sep = "")
-  tb <- data.frame(
-    dmu = object$dmu, eff = round(object$eff, 4),
-    row.names = NULL, stringsAsFactors = FALSE
+  # dea_congestion()'s eff is a congestion ratio, not an efficiency, so it is
+  # shown under its own name beside the two scores it compares.
+  cong <- identical(object$model, "congestion")
+  cat("\n", if (cong) "congestion" else "efficiency", " by DMU (first ",
+    min(10L, n), " of ", n, ")\n",
+    sep = ""
   )
+  tb <- if (cong) {
+    data.frame(
+      dmu = object$dmu, phi_strong = round(object$phi_strong, 4),
+      phi_weak = round(object$phi_weak, 4), C = round(object$eff, 4),
+      row.names = NULL, stringsAsFactors = FALSE
+    )
+  } else {
+    data.frame(
+      dmu = object$dmu, eff = round(object$eff, 4),
+      row.names = NULL, stringsAsFactors = FALSE
+    )
+  }
   if (!is.null(object$slack_x)) {
     tb$slack <- round(rowSums(object$slack_x) + rowSums(object$slack_y), 6)
   }
@@ -149,6 +163,7 @@ summary.dea <- function(object, ...) {
         unweighted = "unweighted"
       ), " measure"
     ),
+    congestion = "input congestion (Fare, Grosskopf and Lovell)",
     x$model
   )
 }
@@ -173,6 +188,7 @@ summary.dea <- function(object, ...) {
     } else {
       "rho_MIP (1 = Pareto-Koopmans efficient)"
     },
+    congestion = "C (congestion: 1 = none, smaller is more)",
     "efficiency"
   )
 }
@@ -236,6 +252,14 @@ efficiency.dea <- function(object, type = c("natural", "score"), ...) {
       "direction g (0 means efficient, larger is worse), and ",
       "there is no Farrell ratio it corresponds to. Use ",
       "type = \"natural\" and report beta.",
+      call. = FALSE
+    ),
+    congestion = stop("type = \"score\" is not defined for a ",
+      "dea_congestion() fit. Its eff is C = phi_weak / phi_strong, a ",
+      "congestion ratio rather than an efficiency score: an inefficient ",
+      "DMU can have C = 1. Use type = \"natural\" for C, or ",
+      "1 / fit$phi_strong and 1 / fit$phi_weak for the efficiency scores ",
+      "it compares.",
       call. = FALSE
     ),
     object$eff
