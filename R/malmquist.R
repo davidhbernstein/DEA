@@ -52,6 +52,7 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
                           orientation = c("in", "out"),
                           scale_decomposition = TRUE,
                           scaling = TRUE, ...) {
+  .dea_check_flags(scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_malmquist",
     parent.frame()

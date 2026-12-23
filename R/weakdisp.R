@@ -82,6 +82,7 @@ dea_weak <- function(x, y, bad, data = NULL,
                      rts = c("vrs", "crs"),
                      technology = c("kuosmanen", "fare"),
                      peers = TRUE, scaling = TRUE) {
+  .dea_check_flags(peers = peers, scaling = scaling)
   call <- match.call()
   .dea_check_data_arg(data)
   rts <- .match_arg_ci(rts, c("vrs", "crs"), "rts")

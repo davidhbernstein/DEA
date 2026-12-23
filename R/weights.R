@@ -287,6 +287,7 @@ dea_wr <- function(x, y, restrictions, data = NULL,
                    orientation = c("in", "out"),
                    scaling = TRUE,
                    xref = NULL, yref = NULL, dataref = NULL) {
+  .dea_check_flags(scaling = scaling)
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")

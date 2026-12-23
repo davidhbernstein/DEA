@@ -46,6 +46,7 @@ dea_reg <- function(object, z, data = NULL,
                     algorithm = c("sw2", "sw1"),
                     L1 = 100L, L2 = 2000L, alpha = 0.05,
                     seed = NULL, progress = interactive()) {
+  .dea_check_flags(progress = progress)
   call <- match.call()
   algorithm <- .match_arg_ci(algorithm, c("sw2", "sw1"), "algorithm")
   if (!inherits(object, "dea")) {

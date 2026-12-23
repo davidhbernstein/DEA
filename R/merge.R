@@ -46,6 +46,7 @@ dea_merge <- function(x, y, groups, data = NULL,
                       rts = c("vrs", "crs", "nirs", "ndrs"),
                       orientation = c("in", "out"), scaling = TRUE,
                       xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_merge",
     parent.frame()

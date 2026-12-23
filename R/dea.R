@@ -30,6 +30,10 @@ dea <- function(x, y, data = NULL,
                 peers = TRUE,
                 scaling = TRUE,
                 xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(
+    slack = slack, super = super, multipliers = multipliers,
+    peers = peers, scaling = scaling
+  )
   .dea_reject_dots(match.call(expand.dots = FALSE)$..., "dea", parent.frame())
 
   call <- match.call()

@@ -727,3 +727,25 @@
 
 # "1 input", "2 inputs": a count with its noun, singular when it is one.
 .dea_count <- function(k, noun) paste0(k, " ", noun, if (k == 1L) "" else "s")
+
+# Each named argument must be a single TRUE or FALSE. Without this check a
+# string, NA or a vector reached the first `if ()` or `&&` that read the flag
+# and failed with base R's wording ("argument is not interpretable as
+# logical", "invalid 'x' type in 'x && y'"), which never named the argument.
+# A single 0 or 1 is let through, because `if ()` always accepted it and
+# callers may pass one.
+.dea_check_flags <- function(...) {
+  flags <- list(...)
+  for (nm in names(flags)) {
+    v <- flags[[nm]]
+    ok <- length(v) == 1L && !is.na(v) &&
+      (is.logical(v) || (is.numeric(v) && v %in% c(0, 1)))
+    if (!ok) {
+      stop("`", nm, "` must be TRUE or FALSE; got ",
+        if (is.null(v)) "NULL" else paste(deparse(v), collapse = " "), ".",
+        call. = FALSE
+      )
+    }
+  }
+  invisible(NULL)
+}

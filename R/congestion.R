@@ -51,6 +51,7 @@
 dea_congestion <- function(x, y, data = NULL, congested = NULL,
                            rts = c("vrs", "crs"), peers = TRUE, scaling = TRUE,
                            xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_congestion",
     parent.frame()

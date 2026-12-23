@@ -189,3 +189,51 @@ test_that(paste0(
     fixed = TRUE
   )
 })
+
+test_that("every logical flag names itself when given something else", {
+  # Until 1.2.0 these reached the first if () or && that read them and
+  # failed in base R's words, none of which named the argument.
+  d <- toy(15, 2, 1, 3)
+  x <- d$x
+  y <- d$y
+  fits <- list(
+    dea = function(...) dea(x, y, ...),
+    dea_sbm = function(...) dea_sbm(x, y, ...),
+    dea_ddf = function(...) dea_ddf(x, y, ...),
+    dea_add = function(...) dea_add(x, y, ...),
+    dea_hyperbolic = function(...) dea_hyperbolic(x, y, ...),
+    dea_congestion = function(...) dea_congestion(x, y, ...),
+    dea_merge = function(...) dea_merge(x, y, list(1:2), ...),
+    dea_cross = function(...) dea_cross(x, y, ...),
+    dea_cost = function(...) dea_cost(x, y, w = c(1, 2), ...)
+  )
+  flags <- list(
+    dea = c("slack", "super", "multipliers", "peers", "scaling"),
+    dea_sbm = c("peers", "scaling", "super"),
+    dea_ddf = c("slack", "peers", "scaling"),
+    dea_add = c("peers", "scaling", "super"),
+    dea_hyperbolic = c("slack", "peers", "scaling"),
+    dea_congestion = c("peers", "scaling"),
+    dea_merge = "scaling",
+    dea_cross = "scaling",
+    dea_cost = c("peers", "scaling")
+  )
+  for (nm in names(fits)) {
+    for (fl in flags[[nm]]) {
+      for (bad in list("yes", NA, c(TRUE, FALSE))) {
+        args <- stats::setNames(list(bad), fl)
+        expect_error(do.call(fits[[nm]], args), paste0("`", fl, "` must be"),
+          fixed = TRUE, info = paste(nm, fl, deparse(bad))
+        )
+      }
+    }
+  }
+  # A single 0 or 1 always worked in if (), and still does.
+  expect_identical(dea(x, y, slack = 0)$eff, dea(x, y, slack = FALSE)$eff)
+  expect_error(dea(x, y, peers = 2), "`peers` must be", fixed = TRUE)
+  fit <- dea(x, y)
+  expect_error(dea_boot(fit, B = 5, progress = "no"),
+    "`progress` must be TRUE or FALSE; got \"no\".",
+    fixed = TRUE
+  )
+})

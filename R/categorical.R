@@ -48,6 +48,7 @@ dea_categorical <- function(x, y, category, data = NULL,
                             rts = c("vrs", "crs", "nirs", "ndrs"),
                             orientation = c("in", "out"),
                             slack = TRUE, peers = TRUE, scaling = TRUE) {
+  .dea_check_flags(slack = slack, peers = peers, scaling = scaling)
   call <- match.call()
   .dea_check_data_arg(data)
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
