@@ -178,3 +178,56 @@ test_that("efficiency(type = 'score') puts partial frontiers on input scale", {
   expect_true(any(efficiency(f, type = "score") > 1))
   expect_true(any(efficiency(dea_orderm(s$x, s$y, m = 10), type = "score") > 1))
 })
+
+test_that("an FDH output score is not capped by a zero output", {
+  # DMU 2 uses 3 units of input for outputs (0, 4). Only DMU 1 (input 2) and
+  # DMU 2 itself use no more input, and DMU 1 makes just 1 of output 2, so
+  # DMU 2 is on the FDH frontier: phi = 1. A zero output of DMU 2 places no
+  # limit on its expansion, whatever the peer's value there. 1.1.0 read 0/0
+  # as 0 through DMU 2 itself and scored it 0.25; DMU 3 (outputs (4, 0))
+  # likewise 0.5 instead of 1.
+  x <- cbind(c(2, 3, 4, 5))
+  y <- cbind(c(2, 0, 4, 3), c(1, 4, 0, 2))
+  f <- suppressWarnings(dea(x, y, rts = "fdh", orientation = "out"))
+  expect_equal(unname(f$eff), c(1, 1, 1, 1))
+  expect_true(all(f$status == 0L))
+  # The order-m and order-alpha estimators share the ratios.
+  expect_equal(
+    unname(suppressWarnings(dea_orderalpha(x, y, alpha = 1,
+      orientation = "out"
+    ))$eff),
+    c(1, 1, 1, 1)
+  )
+  expect_true(all(suppressWarnings(dea_orderm(x, y,
+    m = 50,
+    orientation = "out"
+  ))$eff >= 1 - 1e-6))
+  # An evaluated DMU with every output zero, scored against an external
+  # reference set, can expand without limit: NA with status 3 (unbounded),
+  # as the linear programs report it, not a score.
+  x0 <- cbind(c(4, 3))
+  y0 <- cbind(c(0, 2), c(0, 4))
+  g <- suppressWarnings(dea(x0, y0,
+    rts = "fdh", orientation = "out",
+    xref = x, yref = y
+  ))
+  expect_true(is.na(g$eff[1]))
+  expect_identical(g$status, c(3L, 0L))
+  # The second, (3; 2, 4), lies outside the reference technology: DMU 1 gives
+  # min(2/2, 1/4) = 0.25 and DMU 2 min(0/2, 4/4) = 0, so phi = 0.25.
+  expect_equal(unname(g$eff[2]), 0.25)
+  msgs <- character(0)
+  withCallingHandlers(
+    dea(x0, y0, rts = "fdh", orientation = "out", xref = x, yref = y),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true(any(grepl("UNBOUNDED", msgs, fixed = TRUE)))
+  h <- suppressWarnings(dea_orderalpha(x0, y0,
+    alpha = 1, orientation = "out",
+    xref = x, yref = y
+  ))
+  expect_identical(h$status, c(3L, 0L))
+})

@@ -620,7 +620,8 @@ dea <- function(x, y, data = NULL,
   # case .dea_report_unsolved() already calls expected.
   list(
     eff = f$eff, lambda = L, sx = sx, sy = sy,
-    status = ifelse(ok, 0L, 2L), sum_lambda = ifelse(ok, 1, NA_real_)
+    status = ifelse(ok, 0L, ifelse(f$unbounded, 3L, 2L)),
+    sum_lambda = ifelse(ok, 1, NA_real_)
   )
 }
 

@@ -95,10 +95,14 @@ dea_orderalpha <- function(x, y, data = NULL, alpha = 0.95,
 
   eff <- fdh <- rep(NA_real_, n)
   k <- integer(n)
+  unbounded <- logical(n)
   inp <- identical(orientation, "in")
   for (o in seq_len(n)) {
     r <- .fdh_ratios(Xs, Ys, sc$X, sc$Y, o, orientation)
     if (is.null(r)) next
+    # Output-oriented, every comparable peer at Inf means every output of o
+    # is zero: no limit on its expansion (status 3, as dea() reports it).
+    unbounded[o] <- !inp && all(r[r > -Inf] == Inf)
     r <- sort(r[is.finite(r)])
     # Empty when every comparable peer is out of reach through a zero input.
     if (!length(r)) next
@@ -111,7 +115,7 @@ dea_orderalpha <- function(x, y, data = NULL, alpha = 0.95,
       .orderalpha_value(r, par, inp)
     }
   }
-  status <- ifelse(is.finite(eff), 0L, 2L)
+  status <- ifelse(is.finite(eff), 0L, ifelse(unbounded, 3L, 2L))
   # Only an external reference set can leave a DMU with nothing comparable:
   # self-referenced, the DMU is always in its own comparison set.
   .dea_report_unsolved(status, n, d$self, paste0("dea_", type),
