@@ -103,7 +103,11 @@ corresponds to; a formula such as \\(1-\beta)/(1+\beta)\\ would produce
 a number that looks comparable to a Farrell score and is not. For the
 same reason it fails for a
 [`dea_weak`](https://davidhbernstein.github.io/DEA/reference/dea_weak.md)
-fit, whose \\\beta\\ is a directional distance on goods and bads.
+fit, whose \\\beta\\ is a directional distance on goods and bads. It
+also fails for a
+[`dea_congestion`](https://davidhbernstein.github.io/DEA/reference/dea_congestion.md)
+fit, whose `eff` is a congestion ratio: the efficiency scores it
+compares are `1 / fit$phi_strong` and `1 / fit$phi_weak`.
 
 [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) returns the
 frontier projection: where each DMU would sit if it were efficient. For
@@ -200,7 +204,7 @@ summary(fit)
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 60   inputs: 1   outputs: 1   (0.005 sec)
+#> DMUs: 60   inputs: 1   outputs: 1   (0.006 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

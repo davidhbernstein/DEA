@@ -97,12 +97,17 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   [`dea_weak()`](https://davidhbernstein.github.io/DEA/reference/dea_weak.md)’s
   solver, which now accepts a reference set internally
   ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C6).
+  `efficiency(fit, "score")` refuses such a fit, because the ratio is
+  not an efficiency score.
 
 - [`dea_boot()`](https://davidhbernstein.github.io/DEA/reference/dea_boot.md)
   gains `method = "heterogeneous"`, the bootstrap of Simar and Wilson
   (2000), which lets the inefficiency distribution vary with the
   input-output mix. The default, `method = "homogeneous"`, is unchanged
-  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C1).
+  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C1). A
+  warning names the DMUs that lay outside every pseudo-technology, and
+  so have no interval, and counts those scored in fewer than half
+  ([\#56](https://github.com/davidhbernstein/DEA/issues/56)).
 
 - [`dea_malmquist()`](https://davidhbernstein.github.io/DEA/reference/dea_malmquist.md)
   and

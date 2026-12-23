@@ -137,7 +137,10 @@ reference set's has no convex combination matching them exactly. That DMU's
 \(\phi_W\) and \(C\) are <code>NA</code> with <code>status</code> 2, and a warning
 names it. With the DMU's own sample as reference the program is always
 feasible, since the DMU can match itself.</p>
-<p><code><a href="dea-methods.html">slacks()</a></code> has no meaning here and says so; <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> gives the weak
+<p>\(C\) is not an efficiency score, and an inefficient DMU can have
+\(C = 1\), so <code><a href="dea-methods.html">efficiency</a>(fit, "score")</code> refuses;
+<code>1 / fit$phi_strong</code> and <code>1 / fit$phi_weak</code> are the two efficiency
+scores. <code><a href="dea-methods.html">slacks()</a></code> has no meaning here and says so; <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> gives the weak
 projection, inputs unchanged and outputs times \(\phi_W\).</p>
     </div>
     <div class="section level2">
@@ -183,7 +186,7 @@ Frontiers</em>. Cambridge: Cambridge University Press.</p>
 <span class="r-in"><span><span class="va">cg</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Input congestion (Fare, Grosskopf and Lovell) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, output orientation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 5   inputs: 1   outputs: 1   (0.005 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 5   inputs: 1   outputs: 1   (0.003 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> held at observed levels: x</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> congestion C = phi_weak / phi_strong (1 = none, smaller is more)</span>

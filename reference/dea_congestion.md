@@ -97,6 +97,11 @@ DMU's \\\phi_W\\ and \\C\\ are `NA` with `status` 2, and a warning names
 it. With the DMU's own sample as reference the program is always
 feasible, since the DMU can match itself.
 
+\\C\\ is not an efficiency score, and an inefficient DMU can have \\C =
+1\\, so
+[`efficiency`](https://davidhbernstein.github.io/DEA/reference/dea-methods.md)`(fit, "score")`
+refuses; `1 / fit$phi_strong` and `1 / fit$phi_weak` are the two
+efficiency scores.
 [`slacks()`](https://davidhbernstein.github.io/DEA/reference/dea-methods.md)
 has no meaning here and says so;
 [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) gives the weak
@@ -163,7 +168,7 @@ cg <- suppressWarnings(dea_congestion(x, y))
 cg
 #> --- Input congestion (Fare, Grosskopf and Lovell) ---
 #> technology:  VRS, output orientation
-#> DMUs: 5   inputs: 1   outputs: 1   (0.005 sec)
+#> DMUs: 5   inputs: 1   outputs: 1   (0.003 sec)
 #> held at observed levels: x
 #> 
 #> congestion C = phi_weak / phi_strong (1 = none, smaller is more)

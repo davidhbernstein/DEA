@@ -143,7 +143,10 @@ an additive distance measured in units of \(g\) and there is no ratio it
 corresponds to; a formula such as \((1-\beta)/(1+\beta)\) would produce a
 number that looks comparable to a Farrell score and is not. For the same
 reason it fails for a <code><a href="dea_weak.html">dea_weak</a></code> fit, whose \(\beta\) is a
-directional distance on goods and bads.</p>
+directional distance on goods and bads. It also fails for a
+<code><a href="dea_congestion.html">dea_congestion</a></code> fit, whose <code>eff</code> is a congestion ratio: the
+efficiency scores it compares are <code>1 / fit$phi_strong</code> and
+<code>1 / fit$phi_weak</code>.</p>
 <p><code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> returns the frontier projection: where each DMU would sit if it
 were efficient. For a radial fit with slacks that is the radial projection with
 the remaining slack removed, so the result is a Pareto-Koopmans point. For a
@@ -218,7 +221,7 @@ largely to deal with the consequences.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Data envelopment analysis ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model:       radial (Debreu-Farrell)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, input orientation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 60   inputs: 1   outputs: 1   (0.005 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 60   inputs: 1   outputs: 1   (0.006 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> theta (input-oriented, 1 = on the frontier)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span>
