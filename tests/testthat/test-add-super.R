@@ -155,3 +155,44 @@ test_that("ties: the smallest delta among the program's minimisers", {
     )
   }
 })
+
+test_that("the tie program goes through the retry ladder", {
+  # No data set is known on which the second program fails, so the first
+  # solve of every one of them is made to fail here. Without the ladder the
+  # first stage's delta would be kept, and on this data (the tied example
+  # above) that depends on the row order.
+  X <- cbind(
+    c(6, 4, 6, 6, 5, 4, 4, 3, 3),
+    c(3, 2, 1, 3, 5, 1, 1, 3, 6),
+    c(3, 6, 5, 5, 4, 6, 4, 6, 5)
+  )
+  Y <- cbind(
+    c(5, 4, 3, 5, 3, 4, 1, 5, 2),
+    c(6, 5, 1, 6, 5, 2, 6, 6, 3)
+  )
+  fit <- function(i) {
+    suppressWarnings(dea_add(X[i, ], Y[i, ],
+      measure = "mip", rts = "vrs", super = TRUE
+    ))$super_eff[order(i)]
+  }
+  want <- fit(1:9)
+  build_tie <- .dea_add_super_tie_lp
+  built <- 0L
+  broken <- function(...) {
+    built <<- built + 1L
+    lp <- build_tie(...)
+    # An infeasible row on the first build only: status 2, which the ladder
+    # must not take as an answer when the first stage's delta is finite.
+    if (built %% 2L == 1L) {
+      lpSolveAPI::add.constraint(lp, 1, "<=", -1, indices = 1L)
+    }
+    lp
+  }
+  local_mocked_bindings(.dea_add_super_tie_lp = broken)
+  set.seed(3)
+  for (k in 1:10) {
+    built <- 0L
+    expect_equal(unname(fit(sample(9))), unname(want), tolerance = 1e-9)
+    expect_gt(built, 1L)
+  }
+})

@@ -268,7 +268,8 @@ dea_add <- function(x, y, data = NULL,
     if (delta[o] > 1) {
       d2 <- .dea_add_super_tie(
         X[o, ], Y[o, ], XR, YR, rr, o, nr, p, q,
-        lpSolveAPI::get.objective(z$lp)
+        lpSolveAPI::get.objective(z$lp),
+        feasible = is.finite(delta[o])
       )
       # The second stage may sit a hair (eps) above z*, which moves delta by
       # about 1e-8; only a real tie, a gap well beyond that, is taken.
@@ -292,9 +293,30 @@ dea_add <- function(x, y, data = NULL,
 #        sum(w T) <= (z* + eps) tau     (stay at the first stage's minimum z*)
 #        the returns-to-scale row with tau on its right, and L_o = 0.
 #
-# Returns NA when the program does not solve, and the caller keeps the first
-# stage's delta.
-.dea_add_super_tie <- function(xo, yo, XR, YR, rr, o, nr, p, q, zstar) {
+# Solved through .lp_solve_retry(), as the first stage is: keeping the first
+# stage's delta because one solve gave up would bring back the dependence on
+# row order this program exists to remove. `feasible` says that the first
+# stage's own delta was finite. Its solution then satisfies every row here, so
+# a status 2 is a solver failure and is retried; where it was Inf there may be
+# no minimiser with a positive denominator, and 2 is an answer.
+#
+# Returns NA when the program has no solution or none of the retries solves
+# it, and the caller keeps the first stage's delta.
+.dea_add_super_tie <- function(xo, yo, XR, YR, rr, o, nr, p, q, zstar,
+                               feasible = TRUE) {
+  build <- function() {
+    .dea_add_super_tie_lp(xo, yo, XR, YR, rr, o, nr, p, q, zstar)
+  }
+  z <- .lp_solve_retry(build(), build,
+    final = if (feasible) c(0L, 1L) else c(0L, 1L, 2L)
+  )
+  if (!z$status %in% c(0L, 1L)) {
+    return(NA_real_)
+  }
+  lpSolveAPI::get.objective(z$lp)
+}
+
+.dea_add_super_tie_lp <- function(xo, yo, XR, YR, rr, o, nr, p, q, zstar) {
   nc <- nr + p + q + 1L
   tau <- nc
   nrow_lp <- p + q + 2L + (!is.null(rr))
@@ -331,10 +353,7 @@ dea_add <- function(x, y, data = NULL,
   lpSolveAPI::set.rhs(lp, c(rep(0, p + q), 1, 0, if (!is.null(rr)) 0))
   lpSolveAPI::set.objfn(lp, c(rep(0, nr), 1 / (p * xo), rep(0, q), 1))
   lpSolveAPI::set.bounds(lp, upper = 0, columns = o)
-  if (!identical(solve(lp), 0L)) {
-    return(NA_real_)
-  }
-  lpSolveAPI::get.objective(lp)
+  lp
 }
 
 # The sweep. Only the objective changes between measures, and only MIP's
