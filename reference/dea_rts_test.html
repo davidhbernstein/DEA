@@ -378,6 +378,14 @@ kind, and both will run the input-oriented test on such a design without
 comment.</p>
 <p>The subsampling version shares this limitation: it changes the null
 distribution, not the statistic, and the statistic is what fails to converge.</p>
+<p><strong>Tests this package does not implement.</strong> Kneip, Simar and Wilson (2016)
+test returns to scale differently: they split the sample in two, estimate the
+mean score under each technology on a different half, and compare the
+bias-corrected means against the normal limits of Kneip, Simar and Wilson
+(2015). Because the halves are independent, the test does not need a bootstrap
+of the frontier. Kneip, Simar and Wilson (2026) extend this with conical FDH
+estimators. Neither is available here; <code>dea_rts_test()</code> offers the
+bootstrap of Simar and Wilson (2002) and the subsampling version above.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -389,6 +397,15 @@ how to bootstrap in nonparametric frontier models.
 <p>Simar, L. and Wilson, P. W. (2011). Inference by the \(m\) out of \(n\)
 bootstrap in nonparametric frontier models.
 <em>Journal of Productivity Analysis</em> 36, 33–53.</p>
+<p>Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
+central limit theorems for DEA and FDH efficiency scores. <em>Econometric
+Theory</em> 31, 394–422. <a href="https://doi.org/10.1017/S0266466614000413" class="external-link">doi:10.1017/S0266466614000413</a></p>
+<p>Kneip, A., Simar, L. and Wilson, P. W. (2016). Testing hypotheses in
+nonparametric models of production. <em>Journal of Business &amp; Economic
+Statistics</em> 34, 435–456. <a href="https://doi.org/10.1080/07350015.2015.1049747" class="external-link">doi:10.1080/07350015.2015.1049747</a></p>
+<p>Kneip, A., Simar, L. and Wilson, P. W. (2026). Conical FDH estimators for
+testing returns to scale and making inference about changes in productivity.
+<em>Econometric Reviews</em> 45, 482–517. <a href="https://doi.org/10.1080/07474938.2025.2584132" class="external-link">doi:10.1080/07474938.2025.2584132</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -409,7 +426,7 @@ efficiency, <code><a href="dea_boot.html">dea_boot</a></code> for the resampling
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Simar-Wilson test of returns to scale ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: the technology is CRS    H1: VRS    (output orientation)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 299   n = 80   2.32 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 299   n = 80   1.55 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> statistic lies in (0, 1]; the test rejects for SMALL values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                statistic p_value reject</span>

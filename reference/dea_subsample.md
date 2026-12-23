@@ -266,7 +266,7 @@ r
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, output orientation
 #> n = 80   m = 20  (supplied)   kappa = 0.5
-#> B = 200   0.95 sec
+#> B = 200   0.64 sec
 #> 
 #> mean interval width: 0.1246   mean correction: 0.0432
 #> usable replications: median 200 of 200, fewest 40
@@ -294,7 +294,7 @@ summary(sel)
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, output orientation
 #> n = 80   m = 35  (minimum volatility)   kappa = 0.5
-#> B = 200   B_select = 50   2.91 sec
+#> B = 200   B_select = 50   2.13 sec
 #> 
 #> m chosen from: 20 25 30 35 40 45 50
 #> 

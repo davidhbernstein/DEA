@@ -142,7 +142,7 @@ x <- c(1, 2, 3, 4, 1); y <- c(1, 3, 4, 5, 0.5)
 f <- suppressWarnings(dea_facets(x, y, rts = "vrs"))
 f
 #> --- Extreme-efficient DMUs and efficient faces ---
-#> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0.01 sec)
+#> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0 sec)
 #> 
 #> 
 #> extreme efficient         efficient  weakly efficient       inefficient 
@@ -160,7 +160,7 @@ f$class
 sim <- dea_sim(30, 2, 1, seed = 2)
 dea_facets(sim$x, sim$y, rts = "crs")
 #> --- Extreme-efficient DMUs and efficient faces ---
-#> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0.01 sec)
+#> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0 sec)
 #> 
 #> 
 #> extreme efficient         efficient  weakly efficient       inefficient 

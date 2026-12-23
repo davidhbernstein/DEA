@@ -112,7 +112,7 @@ ccr
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  CRS, input orientation
-#> DMUs: 70   inputs: 5   outputs: 3   (0.014 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.012 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -148,7 +148,7 @@ suppressWarnings(dea(x[inp, ], y[inp, ], rts = "vrs", orientation = "in",
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 49   inputs: 5   outputs: 3   (0.008 sec)
+#> DMUs: 49   inputs: 5   outputs: 3   (0.007 sec)
 #> scored against an EXTERNAL reference set of 21 DMUs; scores are not bounded by 1
 #> 
 #> theta (input-oriented, 1 = on the frontier)

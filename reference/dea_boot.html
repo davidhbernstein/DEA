@@ -263,10 +263,22 @@ frontier point at its level (an output beyond what the sample can produce,
 under variable returns) is redrawn; the count is returned as <code>redraws</code>.
 The paper deletes out-of-support draws instead; redrawing keeps \(n\)
 pseudo-DMUs.</p></li>
-<li><p><em>Re-estimate and read off</em> exactly as in steps 7 and 8 above. An
-observed DMU can lie outside a pseudo-technology (an output above every
-pseudo-DMU's, under variable returns) and then has no score in that
-replication, as in the paper's own example; <code>n_missing</code> counts these.</p></li>
+<li><p><em>Re-estimate and read off</em> exactly as in steps 7 and 8 above. Under
+variable returns an observed DMU can lie outside a pseudo-technology and then has no
+score in that replication, as in the paper's own example; <code>n_missing</code>
+counts these. The pseudo-DMUs are smoothed draws, so the edges of the sample
+are not reproduced:</p><ul><li><p>input orientation: a DMU whose outputs are above every pseudo-DMU's is
+outside. Each DMU with the largest value of some output always is, in every
+replication;</p></li>
+<li><p>output orientation: a DMU whose inputs no convex combination of the
+pseudo-DMUs' inputs can match is outside. Each DMU with the smallest value of
+some input always is, and with \(p &gt; 1\) usually others at the low-input end
+of the frontier as well. On <code>dea_sim(40, p = 2, q = 1)</code>, seeds 1 to 4,
+two to four DMUs had no score in any replication and so have <code>NA</code>
+intervals, and 10 to 14 more lost some replications.</p></li>
+</ul><p>Under constant returns no DMU is ever outside. Where a DMU's interval matters
+and it is <code>NA</code>, the homogeneous bootstrap, which keeps every pseudo-DMU's
+mix and moves it only radially, scores every DMU.</p></li>
 </ol><p><strong>Bandwidth.</strong> The default \(h = (4/(p+q+2))^{1/(p+q+4)}
 n^{-1/(p+q+4)}\) is the paper's normal reference rule. The paper itself
 prefers a weighted least-squares cross-validation (its appendix), which is not
@@ -286,7 +298,19 @@ is <code>tools/c1_coverage.R</code> in the package's development repository.</p>
     </div>
     <div class="section level2">
     <h2 id="what-is-assumed-and-when-it-fails">What is assumed, and when it fails<a class="anchor" aria-label="anchor" href="#what-is-assumed-and-when-it-fails"></a></h2>
-    <p><strong>Homogeneity.</strong> This is the <em>homogeneous</em> bootstrap: it assumes the
+    <p><strong>Individual scores, not mean efficiency.</strong> Both bootstraps give bias
+corrections and intervals for each DMU's score. Neither is inference about
+<em>mean</em> efficiency. Under variable returns the bias of a mean of DEA
+scores shrinks like \(n^{-2/(p+q+1)}\) while its standard error shrinks like
+\(n^{-1/2}\), so from \(p + q = 3\) the bias is not negligible and beyond
+it dominates: an interval for the mean built from the scores' sample variance
+does not cover at its nominal rate however large \(n\) is. Kneip,
+Simar and Wilson (2015) give central limit theorems for means with a
+generalised-jackknife bias correction, and Kneip, Simar and Wilson (2016) the
+tests built on them (comparing mean efficiency across groups, convexity,
+returns to scale), using sample splitting. This package does not implement
+them.</p>
+<p><strong>Homogeneity.</strong> This is the <em>homogeneous</em> bootstrap: it assumes the
 distribution of inefficiency does not depend on the input-output mix, so that
 one common density of \(\theta\) may be resampled for every DMU. Where
 inefficiency varies systematically with the inputs — large units
@@ -365,6 +389,12 @@ semi-parametric models of production processes. <em>Journal of Econometrics</em>
 nonparametric frontier models. Discussion paper 9811, Institut de Statistique,
 Universite catholique de Louvain. (The working-paper version of the 2000
 article, whose equation and step numbers are cited above.)</p>
+<p>Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
+central limit theorems for DEA and FDH efficiency scores. <em>Econometric
+Theory</em> 31, 394–422. <a href="https://doi.org/10.1017/S0266466614000413" class="external-link">doi:10.1017/S0266466614000413</a></p>
+<p>Kneip, A., Simar, L. and Wilson, P. W. (2016). Testing hypotheses in
+nonparametric models of production. <em>Journal of Business &amp; Economic
+Statistics</em> 34, 435–456. <a href="https://doi.org/10.1080/07350015.2015.1049747" class="external-link">doi:10.1080/07350015.2015.1049747</a></p>
 <p>Campbell, N. A. (1980). Robust procedures in multivariate analysis I: robust
 covariance estimation. <em>Applied Statistics</em> 29, 231–237.</p>
 <p>Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH efficiency score
@@ -389,7 +419,7 @@ full-sample bootstrap's consistency is in doubt; <code><a href="dea.html">dea</a
 <span class="r-in"><span><span class="va">b</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Simar-Wilson bootstrap (homogeneous, 1998) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model: radial, vrs, input orientation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 50   bandwidth = 0.07055 (silverman)   0.13 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 50   bandwidth = 0.07055 (silverman)   0.09 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mean bias: 0.02879   mean se: 0.02022</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bias correction worthwhile (|bias|/se &gt; 1/sqrt(3)) for 40 of 40 DMUs</span>
