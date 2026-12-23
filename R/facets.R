@@ -49,6 +49,15 @@ dea_facets <- function(x, y, data = NULL,
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
   orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")
+  # Checked here: a value below 1 used to run and then stop with "examined
+  # more than -1 sets", which blamed the data rather than the argument.
+  if (!is.numeric(max_sets) || length(max_sets) != 1L || is.na(max_sets) ||
+    max_sets < 1) {
+    stop("`max_sets` must be a single number of at least 1, such as the ",
+      "default 1e5.",
+      call. = FALSE
+    )
+  }
   t0 <- proc.time()[["elapsed"]]
   d <- .dea_data(x, y, data, NULL, NULL, NULL, FALSE, "dea_facets")
   X <- d$X
