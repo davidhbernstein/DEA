@@ -201,10 +201,25 @@ under variable returns) is redrawn; the count is returned as \code{redraws}.
 The paper deletes out-of-support draws instead; redrawing keeps \eqn{n}
 pseudo-DMUs.
 
-\item \emph{Re-estimate and read off} exactly as in steps 7 and 8 above. An
-observed DMU can lie outside a pseudo-technology (an output above every
-pseudo-DMU's, under variable returns) and then has no score in that
-replication, as in the paper's own example; \code{n_missing} counts these.
+\item \emph{Re-estimate and read off} exactly as in steps 7 and 8 above. Under
+variable returns an observed DMU can lie outside a pseudo-technology and then has no
+score in that replication, as in the paper's own example; \code{n_missing}
+counts these. The pseudo-DMUs are smoothed draws, so the edges of the sample
+are not reproduced:
+\itemize{
+\item input orientation: a DMU whose outputs are above every pseudo-DMU's is
+outside. Each DMU with the largest value of some output always is, in every
+replication;
+\item output orientation: a DMU whose inputs no convex combination of the
+pseudo-DMUs' inputs can match is outside. Each DMU with the smallest value of
+some input always is, and with \eqn{p > 1} usually others at the low-input end
+of the frontier as well. On \code{dea_sim(40, p = 2, q = 1)}, seeds 1 to 4,
+two to four DMUs had no score in any replication and so have \code{NA}
+intervals, and 10 to 14 more lost some replications.
+}
+Under constant returns no DMU is ever outside. Where a DMU's interval matters
+and it is \code{NA}, the homogeneous bootstrap, which keeps every pseudo-DMU's
+mix and moves it only radially, scores every DMU.
 }
 
 \strong{Bandwidth.} The default \eqn{h = (4/(p+q+2))^{1/(p+q+4)}
@@ -235,6 +250,19 @@ is \code{tools/c1_coverage.R} in the package's development repository.
 }
 
 \section{What is assumed, and when it fails}{
+\strong{Individual scores, not mean efficiency.} Both bootstraps give bias
+corrections and intervals for each DMU's score. Neither is inference about
+\emph{mean} efficiency. Under variable returns the bias of a mean of DEA
+scores shrinks like \eqn{n^{-2/(p+q+1)}} while its standard error shrinks like
+\eqn{n^{-1/2}}, so from \eqn{p + q = 3} the bias is not negligible and beyond
+it dominates: an interval for the mean built from the scores' sample variance
+does not cover at its nominal rate however large \eqn{n} is. Kneip,
+Simar and Wilson (2015) give central limit theorems for means with a
+generalised-jackknife bias correction, and Kneip, Simar and Wilson (2016) the
+tests built on them (comparing mean efficiency across groups, convexity,
+returns to scale), using sample splitting. This package does not implement
+them.
+
 \strong{Homogeneity.} This is the \emph{homogeneous} bootstrap: it assumes the
 distribution of inefficiency does not depend on the input-output mix, so that
 one common density of \eqn{\theta} may be resampled for every DMU. Where
@@ -324,6 +352,14 @@ Simar, L. and Wilson, P. W. (1998). A general methodology for bootstrapping in
 nonparametric frontier models. Discussion paper 9811, Institut de Statistique,
 Universite catholique de Louvain. (The working-paper version of the 2000
 article, whose equation and step numbers are cited above.)
+
+Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
+central limit theorems for DEA and FDH efficiency scores. \emph{Econometric
+Theory} 31, 394--422. \doi{10.1017/S0266466614000413}
+
+Kneip, A., Simar, L. and Wilson, P. W. (2016). Testing hypotheses in
+nonparametric models of production. \emph{Journal of Business & Economic
+Statistics} 34, 435--456. \doi{10.1080/07350015.2015.1049747}
 
 Campbell, N. A. (1980). Robust procedures in multivariate analysis I: robust
 covariance estimation. \emph{Applied Statistics} 29, 231--237.

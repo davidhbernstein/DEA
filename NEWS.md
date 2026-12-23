@@ -147,6 +147,12 @@ then.
 
 ## Documentation
 
+* `?dea_boot` says which DMUs the heterogeneous bootstrap cannot score under
+  variable returns (the largest output input-oriented; the smallest inputs, and
+  with p > 1 often more of the low-input frontier, output-oriented), and that
+  neither bootstrap is inference on mean efficiency. `?dea_boot` and
+  `?dea_rts_test` name the Kneip, Simar and Wilson (2015, 2016) procedures this
+  package does not implement.
 * A documentation site, https://davidhbernstein.github.io/DEA/, built with
   pkgdown from the help pages, vignettes and NEWS on every push to `main`. It
   documents the development version and says so on every page; its

@@ -336,6 +336,15 @@ comment.
 
 The subsampling version shares this limitation: it changes the null
 distribution, not the statistic, and the statistic is what fails to converge.
+
+\strong{Tests this package does not implement.} Kneip, Simar and Wilson (2016)
+test returns to scale differently: they split the sample in two, estimate the
+mean score under each technology on a different half, and compare the
+bias-corrected means against the normal limits of Kneip, Simar and Wilson
+(2015). Because the halves are independent, the test does not need a bootstrap
+of the frontier. Kneip, Simar and Wilson (2026) extend this with conical FDH
+estimators. Neither is available here; \code{dea_rts_test()} offers the
+bootstrap of Simar and Wilson (2002) and the subsampling version above.
 }
 \references{
 Simar, L. and Wilson, P. W. (1998). Sensitivity analysis of efficiency scores:
@@ -348,6 +357,18 @@ Simar, L. and Wilson, P. W. (2002). Non-parametric tests of returns to scale.
 Simar, L. and Wilson, P. W. (2011). Inference by the \eqn{m} out of \eqn{n}
 bootstrap in nonparametric frontier models.
 \emph{Journal of Productivity Analysis} 36, 33--53.
+
+Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
+central limit theorems for DEA and FDH efficiency scores. \emph{Econometric
+Theory} 31, 394--422. \doi{10.1017/S0266466614000413}
+
+Kneip, A., Simar, L. and Wilson, P. W. (2016). Testing hypotheses in
+nonparametric models of production. \emph{Journal of Business & Economic
+Statistics} 34, 435--456. \doi{10.1080/07350015.2015.1049747}
+
+Kneip, A., Simar, L. and Wilson, P. W. (2026). Conical FDH estimators for
+testing returns to scale and making inference about changes in productivity.
+\emph{Econometric Reviews} 45, 482--517. \doi{10.1080/07474938.2025.2584132}
 }
 \seealso{\code{\link{dea_rts}} for the per-DMU classification and scale
 efficiency, \code{\link{dea_boot}} for the resampling scheme this builds on,

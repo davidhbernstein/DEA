@@ -158,6 +158,37 @@ test_that("method = \"heterogeneous\" runs both ways and reports skips", {
   expect_equal(sum(b$n_missing), 0)
 })
 
+test_that("under vrs the sample's edge DMUs have no heterogeneous score", {
+  # The pseudo-DMUs are smoothed draws, so the edges of the sample are not
+  # reproduced. Input-oriented, the DMU with the largest output lies above every
+  # pseudo-technology; output-oriented, each DMU with the smallest value of some
+  # input lies below. Both lose every replication, which ?dea_boot documents.
+  s <- dea_sim(40, p = 2, q = 1, seed = 1)
+  B <- 40
+  edge <- list(
+    "in" = which(s$y[, 1] == max(s$y[, 1])),
+    "out" = unique(unlist(apply(s$x, 2, function(v) which(v == min(v)))))
+  )
+  for (ori in c("in", "out")) {
+    fit <- dea(s$x, s$y, rts = "vrs", orientation = ori)
+    # Unscored DMUs are what this test is about, so any warning about them
+    # (#56) is expected here rather than asserted.
+    b <- suppressWarnings(dea_boot(fit,
+      B = B, seed = 1, progress = FALSE,
+      method = "heterogeneous"
+    ))
+    lost <- which(b$n_missing == B)
+    expect_true(all(edge[[ori]] %in% lost))
+    # On this design every DMU that loses every replication is on the
+    # frontier, as the help page describes.
+    expect_true(all(fit$efficient[lost]))
+    expect_true(all(is.na(b$table$ci_lower[lost])))
+    # The homogeneous bootstrap moves each DMU radially and scores them all.
+    h <- dea_boot(fit, B = B, seed = 1, progress = FALSE)
+    expect_equal(sum(is.na(h$boot)), 0)
+  }
+})
+
 test_that("method = \"heterogeneous\" refuses what it cannot smooth", {
   s <- dea_sim(25, p = 2, q = 1, seed = 5)
   x <- s$x
