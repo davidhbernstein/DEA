@@ -78,6 +78,7 @@ reference:
     contents:
       - dea_boot
       - dea_subsample
+      - dea_mean
       - dea_rts_test
       - dea_reg
   - title: Reference sets, panels and windows
