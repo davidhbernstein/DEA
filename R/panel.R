@@ -45,6 +45,22 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   # sort() is the fallback. See the header -- this is the one place where a
   # silent mistake reverses every index downstream.
   lev <- if (is.factor(pd)) levels(droplevels(pd)) else sort(unique(pd))
+  # Character labels are sorted as text, which is a guess about time: "Jan",
+  # "Feb", "Mar" become Feb, Jan, Mar and "2", "10" become 10, 2. When that
+  # order differs from the order the periods first appear in the data, say so
+  # at the call, because the panel's print is the only other place it shows.
+  if (is.character(pd) && !identical(unique(pd), as.character(lev))) {
+    warning("`period` is character, so its labels were sorted as text: ",
+      paste(utils::head(lev, 6), collapse = ", "),
+      if (length(lev) > 6L) ", ...",
+      ". That is not the order they first appear in the data (",
+      paste(utils::head(unique(pd), 6), collapse = ", "),
+      if (length(lev) > 6L) ", ...",
+      "). If the sorted order is not the order in time, pass `period` as a ",
+      "factor with its levels in time order.",
+      call. = FALSE
+    )
+  }
   pd <- factor(as.character(pd), levels = as.character(lev))
   idc <- as.character(id)
 

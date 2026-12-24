@@ -43,7 +43,11 @@ test_that("period ORDER comes from the data, and a factor is how to set it", {
   # object is required to say which order it settled on.
   f <- panel_fixture(6)
   lab <- c("Q9", "Q10")[f$period]
-  expect_equal(dea_panel(f$x, f$y, f$id, lab)$periods, c("Q10", "Q9"))
+  expect_warning(
+    p <- dea_panel(f$x, f$y, f$id, lab),
+    "sorted as text: Q10, Q9"
+  )
+  expect_equal(p$periods, c("Q10", "Q9"))
   expect_equal(
     dea_panel(f$x, f$y, f$id, factor(lab, levels = c("Q9", "Q10")))$periods,
     c("Q9", "Q10")
@@ -217,4 +221,23 @@ test_that("print and summary work on both classes", {
   expect_output(print(o), "Malmquist")
   expect_output(summary(o), "techch")
   expect_equal(nobs(o), nrow(o$table))
+})
+
+test_that("character periods sorted out of their order in the data warn", {
+  f <- panel_fixture(6)
+  mon <- c("Jan", "Feb", "Mar")
+  x <- rbind(f$x, f$x[f$period == 1, , drop = FALSE] * 1.1)
+  y <- rbind(f$y, f$y[f$period == 1, , drop = FALSE])
+  id <- c(f$id, f$id[f$period == 1])
+  per <- mon[c(f$period, rep(3L, sum(f$period == 1)))]
+  expect_warning(
+    p <- dea_panel(x, y, id, per),
+    "sorted as text: Feb, Jan, Mar"
+  )
+  expect_equal(p$periods, c("Feb", "Jan", "Mar"))
+  # A factor, numbers, and labels that already sort into their order of
+  # appearance are left alone.
+  expect_no_warning(dea_panel(x, y, id, factor(per, levels = mon)))
+  expect_no_warning(dea_panel(x, y, id, match(per, mon)))
+  expect_no_warning(dea_panel(x, y, id, paste0("Q", match(per, mon))))
 })
