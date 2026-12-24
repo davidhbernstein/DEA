@@ -403,8 +403,8 @@ dea_hyperbolic <- function(x, y, data = NULL,
       SY[o, ] <- pmax(drop(lam %*% YRs) - py, 0)
     }
     # Same tolerances, in the same (solver's) units, as dea().
-    SX[!is.na(SX) & abs(SX) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-    SY[!is.na(SY) & abs(SY) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    SX <- .dea_zero_slack(SX, XR, sc$sx)
+    SY <- .dea_zero_slack(SY, YR, sc$sy)
     SX <- sweep(SX, 2L, sc$sx, "*")
     SY <- sweep(SY, 2L, sc$sy, "*")
     dimnames(SX) <- list(r$dmu, colnames(X))
