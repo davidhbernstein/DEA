@@ -191,7 +191,7 @@ fit
 #> --- Data envelopment analysis ---
 #> model:       hyperbolic graph (Fare, Grosskopf and Lovell 1985)
 #> technology:  CRS, graph orientation (inputs and outputs together)
-#> DMUs: 60   inputs: 2   outputs: 1   (0.011 sec)
+#> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)
 #> 
 #> delta (inputs times delta, outputs divided by delta; 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

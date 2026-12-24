@@ -105,7 +105,11 @@ than the frontier it is measured against: super-efficiency
 <code>efficiency()</code> takes the same <code>type</code> argument.</p></dd>
 
 <dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
-<dd><p>Intensity weights at or below this are not reported as peers.</p></dd>
+<dd><p>Intensity weights at or below this are not reported as peers.
+At the default, or any value below it, every weight the fit kept is a peer: a
+fit zeroes weights below <code>1e-8</code> unless the peer is so much larger than
+the DMU that even that weight supplies at least a millionth of the DMU's value
+in some input or output.</p></dd>
 
 <dt id="arg-count">count<a class="anchor" aria-label="anchor" href="#arg-count"></a></dt>
 <dd><p>For <code>peers()</code>: if <code>TRUE</code>, return one row per reference

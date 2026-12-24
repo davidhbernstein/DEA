@@ -370,7 +370,7 @@ dea(x = c("x1", "x2"), y = "y1", data = d, rts = "crs")
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  CRS, input orientation
-#> DMUs: 60   inputs: 2   outputs: 1   (0.006 sec)
+#> DMUs: 60   inputs: 2   outputs: 1   (0.01 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

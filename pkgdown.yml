@@ -4,7 +4,7 @@ pkgdown_sha: ~
 articles:
   coming_from_other_packages: coming_from_other_packages.html
   intro_to_DEA: intro_to_DEA.html
-last_built: 2026-12-24T23:26Z
+last_built: 2026-12-24T23:31Z
 urls:
   reference: https://davidhbernstein.github.io/DEA/reference
   article: https://davidhbernstein.github.io/DEA/articles

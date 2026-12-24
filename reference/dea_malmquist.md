@@ -164,6 +164,10 @@ honoured as given; anything else is sorted, which is right for numbers
 and for ISO-like dates and *wrong* for labels such as `"Q1"`, `"Q10"`,
 `"Q2"`. Reversing the order inverts every index, so the panel object
 prints the order it settled on and a factor is how to override it.
+Character labels draw a warning when they are numbers that text sorting
+puts out of order, or when they are neither numbers nor year-first dates
+and the sorted order differs from the order in which they first appear
+in the data.
 
 **An unbalanced panel is an ordinary case.** Each period pair uses the
 DMUs observed in both; anything seen in only one has no index for that

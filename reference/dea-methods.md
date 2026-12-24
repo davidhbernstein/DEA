@@ -62,7 +62,11 @@ nobs(object, ...)
 
 - threshold:
 
-  Intensity weights at or below this are not reported as peers.
+  Intensity weights at or below this are not reported as peers. At the
+  default, or any value below it, every weight the fit kept is a peer: a
+  fit zeroes weights below `1e-8` unless the peer is so much larger than
+  the DMU that even that weight supplies at least a millionth of the
+  DMU's value in some input or output.
 
 - count:
 
