@@ -338,8 +338,11 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 
   if (identical(method, "bootstrap")) {
     # Reflect the RESTRICTED scores about 1: they are the consistent estimator
-    # under H0, and the pseudo-sample has to come from an H0 world.
-    refl <- c(e0, 2 - e0)
+    # under H0, and the pseudo-sample has to come from an H0 world. As in
+    # dea_boot(), the distance smoothed is the one in [1, Inf): the Shephard
+    # input distance 1 / theta, or phi.
+    d0 <- if (orientation == "in") 1 / e0 else e0
+    refl <- c(d0, 2 - d0)
     h <- .dea_bandwidth(bw, refl, n)
     shrink <- sqrt(1 + h^2 / stats::sd(refl)^2)
 
@@ -347,27 +350,11 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
       beta <- sample(refl, n, replace = TRUE)
       mb <- mean(beta)
       tw <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
-      st <- if (orientation == "in") {
-        ifelse(tw > 1, 2 - tw,
-          tw
-        )
-      } else {
-        ifelse(tw < 1, 2 - tw, tw)
-      }
-      # As in dea_boot(): an input-oriented draw at or above 2 folds to
-      # theta <= 0, which is not an efficiency. Clamped to 1e-12, it put a
-      # pseudo-DMU at about 1e12 times its inputs, whose crs/vrs ratio then
-      # came out 0 or Inf. It is redrawn instead; a replication with no such
-      # draw uses the same random numbers as before.
-      if (orientation == "in") {
-        bad <- which(st <= 0)
-        while (length(bad)) {
-          b2 <- sample(refl, length(bad), replace = TRUE)
-          t2 <- mb + (b2 + h * stats::rnorm(length(bad)) - mb) / shrink
-          st[bad] <- ifelse(t2 > 1, 2 - t2, t2)
-          bad <- bad[st[bad] <= 0]
-        }
-      }
+      # Fold into [1, Inf), then back to theta for an input orientation. Every
+      # draw lands in (0, 1], so none needs the redraw that smoothing theta
+      # directly did.
+      st <- ifelse(tw < 1, 2 - tw, tw)
+      if (orientation == "in") st <- 1 / st
       st <- if (orientation == "in") {
         pmin(
           pmax(st, .DEA_CONSTANTS$MIN_POS),

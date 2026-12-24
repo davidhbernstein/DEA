@@ -125,7 +125,10 @@ packages agree to 1e-13.
 
 \strong{The null distribution} comes from the smoothed homogeneous bootstrap of
 \code{\link{dea_boot}}, driven by the \emph{restricted} scores rather than the
-variable-returns ones: resampling and smoothing \eqn{\{s, 2-s\}} and moving each
+variable-returns ones: resampling and smoothing \eqn{\{d, 2-d\}}, where \eqn{d}
+is the restricted score's distance in \eqn{[1, \infty)} (\eqn{1/\theta}
+input-oriented, \eqn{\phi} output-oriented, as in \code{\link{dea_boot}}),
+and moving each
 DMU so that its distance to the estimated restricted frontier is the resampled
 value gives a pseudo-sample whose own frontier satisfies the null by
 construction. Both technologies are then fitted to that pseudo-sample and the

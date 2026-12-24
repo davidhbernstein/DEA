@@ -420,3 +420,18 @@ test_that(paste0(
   expect_gt(min(r$boot_ratio), 0)
   expect_lte(max(r$boot_ratio), 1 + 1e-9)
 })
+
+test_that("the input-oriented bootstrap smooths the Shephard distance", {
+  # As in dea_boot(): the restricted scores enter as 1 / theta, which lies in
+  # [1, Inf), so the bandwidth is the rule applied to {d, 2 - d}, d = 1 / theta.
+  s <- dea_sim(40, 1, 1, seed = 2)
+  t <- suppressWarnings(dea_rts_test(s$x, s$y,
+    method = "bootstrap", B = 50, seed = 1, progress = FALSE
+  ))
+  d <- 1 / t$eff_h0
+  expect_equal(
+    t$bw,
+    DEA:::.dea_bandwidth("silverman", c(d, 2 - d), length(d))
+  )
+  expect_true(all(is.finite(t$boot)))
+})
