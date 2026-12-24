@@ -358,6 +358,22 @@
 # way out.  A DDF with a FIXED direction is NOT units invariant, so its
 # direction is scaled by the same factors -- which restores invariance rather
 # than breaking it.
+# Zero the slacks below TOL_SLACK of their column's size. S is in the
+# solver's units, so each column's cut is TOL_SLACK times the reference
+# column's mean absolute value, divided by the factor .dea_scale() divided
+# that column by. With scaling on the two are the same number and the cut is
+# TOL_SLACK, as it always was. With scaling off the solver's units are the
+# caller's, and a fixed 1e-8 there made `efficient` depend on the data's units:
+# a slack of 3e-8 in a column of size 1e5 turned a DMU on the frontier
+# inefficient.
+.dea_zero_slack <- function(S, ref, s) {
+  m <- colMeans(abs(ref))
+  m[!is.finite(m) | m <= 0] <- 1
+  tol <- .DEA_CONSTANTS$TOL_SLACK * m / s
+  S[!is.na(S) & abs(S) < rep(tol, each = nrow(S))] <- 0
+  S
+}
+
 .dea_scale <- function(X, Y, on = TRUE) {
   if (!on) {
     return(list(X = X, Y = Y, sx = rep(1, ncol(X)), sy = rep(1, ncol(Y))))

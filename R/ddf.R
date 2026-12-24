@@ -253,8 +253,8 @@ dea_ddf <- function(x, y, data = NULL,
     }
     # Zeroed in the solver's units, then unscaled, as in dea(): a tolerance
     # applied after unscaling made `efficient` move with the data's units.
-    sx[!is.na(sx) & abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-    sy[!is.na(sy) & abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sx <- .dea_zero_slack(sx, XR, sc$sx)
+    sy <- .dea_zero_slack(sy, YR, sc$sy)
     sx <- sweep(sx, 2L, sc$sx, "*")
     sy <- sweep(sy, 2L, sc$sy, "*")
     dimnames(sx) <- list(dmu, colnames(X))

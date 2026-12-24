@@ -176,8 +176,8 @@ dea <- function(x, y, data = NULL,
     # The tolerance is applied in the SOLVER's units, before unscaling. Applied
     # after, it made `efficient` depend on the units of the data: multiplying
     # every column by 1000 turned 2 of 50 DMUs from efficient to not.
-    sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-    sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sx <- .dea_zero_slack(sx, XR, sc$sx)
+    sy <- .dea_zero_slack(sy, YR, sc$sy)
     sx <- sweep(sx, 2L, sc$sx, "*") # back into the caller's units
     sy <- sweep(sy, 2L, sc$sy, "*")
     dimnames(sx) <- list(d$dmu, colnames(X))
