@@ -52,7 +52,7 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
                           orientation = c("in", "out"),
                           scale_decomposition = TRUE,
                           scaling = TRUE, ...) {
-  .dea_check_flags(scaling = scaling)
+  .dea_check_flags(scale_decomposition = scale_decomposition, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_malmquist",
     parent.frame()
@@ -67,7 +67,7 @@ dea_malmquist <- function(x, y = NULL, id = NULL, period = NULL, data = NULL,
     dea_panel(x, y, id, period, data = data)
   }
 
-  if (!identical(rts, "crs") && isTRUE(scale_decomposition)) {
+  if (!identical(rts, "crs") && scale_decomposition) {
     # Fare et al.'s pure/scale split is defined for the CRS-BASED index and
     # only for it: the scale part is what the crs frontier says and the vrs
     # frontier does not. Under vrs it is identically 1, a column of ones
