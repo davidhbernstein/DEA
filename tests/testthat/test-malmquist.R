@@ -43,7 +43,11 @@ test_that("period ORDER comes from the data, and a factor is how to set it", {
   # object is required to say which order it settled on.
   f <- panel_fixture(6)
   lab <- c("Q9", "Q10")[f$period]
-  expect_equal(dea_panel(f$x, f$y, f$id, lab)$periods, c("Q10", "Q9"))
+  expect_warning(
+    p <- dea_panel(f$x, f$y, f$id, lab),
+    "sorted as text: Q10, Q9"
+  )
+  expect_equal(p$periods, c("Q10", "Q9"))
   expect_equal(
     dea_panel(f$x, f$y, f$id, factor(lab, levels = c("Q9", "Q10")))$periods,
     c("Q9", "Q10")
@@ -217,4 +221,56 @@ test_that("print and summary work on both classes", {
   expect_output(print(o), "Malmquist")
   expect_output(summary(o), "techch")
   expect_equal(nobs(o), nrow(o$table))
+})
+
+test_that("character periods sorted out of their order in the data warn", {
+  f <- panel_fixture(6)
+  mon <- c("Jan", "Feb", "Mar")
+  x <- rbind(f$x, f$x[f$period == 1, , drop = FALSE] * 1.1)
+  y <- rbind(f$y, f$y[f$period == 1, , drop = FALSE])
+  id <- c(f$id, f$id[f$period == 1])
+  per <- mon[c(f$period, rep(3L, sum(f$period == 1)))]
+  expect_warning(
+    p <- dea_panel(x, y, id, per),
+    "sorted as text: Feb, Jan, Mar"
+  )
+  expect_equal(p$periods, c("Feb", "Jan", "Mar"))
+  # A factor, numbers, and labels that already sort into their order of
+  # appearance are left alone.
+  expect_no_warning(dea_panel(x, y, id, factor(per, levels = mon)))
+  expect_no_warning(dea_panel(x, y, id, match(per, mon)))
+  expect_no_warning(dea_panel(x, y, id, paste0("Q", match(per, mon))))
+})
+
+test_that("character numbers and year-first dates are judged by their value", {
+  # Units stacked one after another; the first unit enters late, so the labels
+  # first appear as 2, 3, 1. Correct labels must stay quiet all the same.
+  id <- c("a", "a", "b", "b", "b", "c", "c", "c")
+  t <- c(2, 3, 1, 2, 3, 1, 2, 3)
+  x <- matrix(c(4, 5, 3, 6, 7, 5, 4, 6))
+  y <- matrix(c(2, 3, 2, 3, 5, 3, 3, 4))
+  quiet <- list(
+    c("2001", "2002", "2003"), c("2001Q1", "2001Q2", "2002Q1"),
+    c("2001-Q4", "2002-Q1", "2002-Q2"), c("2001-11", "2001-12", "2002-01"),
+    c("2001-12-31", "2002-01-01", "2002-02-01")
+  )
+  for (lab in quiet) {
+    expect_no_warning(p <- dea_panel(x, y, id, lab[t]))
+    expect_equal(p$periods, lab)
+    # Newest first.
+    expect_no_warning(dea_panel(x[8:1, ], y[8:1, ], id[8:1], lab[t[8:1]]))
+  }
+  # "10" sorts before "9" as text, whatever order the data list them in.
+  num <- c("9", "10", "11")
+  expect_warning(dea_panel(x, y, id, num[t]), "As numbers they run 9, 10, 11")
+  o <- order(match(num[t], c("10", "11", "9")))
+  expect_warning(
+    dea_panel(x[o, ], y[o, ], id[o], num[t][o]),
+    "As numbers they run 9, 10, 11"
+  )
+  # Neither numbers nor year-first dates: the order of appearance decides.
+  expect_warning(
+    dea_panel(x, y, id, c("Jan", "Feb", "Mar")[t]),
+    "not the order they first appear"
+  )
 })

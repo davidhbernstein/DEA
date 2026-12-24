@@ -128,7 +128,7 @@ dea_categorical <- function(x, y, category, data = NULL,
   eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
   names(eff) <- dmu
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, X, Y)
     dimnames(L) <- list(dmu, dmu)
   }
   if (slack) {

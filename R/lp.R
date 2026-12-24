@@ -211,11 +211,22 @@
   nd_y <- S$nd_y
   # With a column excluded, infeasibility is an answer, not a failure.
   final <- if (is.null(exclude)) c(0L, 1L) else c(0L, 1L, 2L)
+  # A solve that reports success must also satisfy its own rows. On data
+  # whose columns span six or more orders of magnitude, lpSolve can return
+  # status 0 with lambda and slacks that miss a row by far more than its
+  # tolerance (by 600% at a spread of 1e8, round 28 on #8). Such a solution
+  # is treated as a failure, so it goes through the same retries, and if
+  # none of them satisfies the rows it is reported as numerical failure (5)
+  # rather than as slacks.
+  ok <- function(z) {
+    z$status %in% final &&
+      (!z$status %in% c(0L, 1L) ||
+        .lp_slack_rows_ok(z, XRs, YRs, rhs_x, rhs_y))
+  }
   z <- .lp_slack_at(S, rhs_x, rhs_y, exclude) # the hot path, as above
-  if (z$status %in% final) {
+  if (ok(z)) {
     return(z)
   }
-  ok <- function(z) z$status %in% final
   fresh <- function(opt = NULL) {
     S2 <- .lp_slack_build(XRs, YRs, rts, nd_x, nd_y)
     .lp_control(S2$lp, opt)
@@ -231,7 +242,30 @@
       return(z)
     }
   }
+  if (z$status %in% c(0L, 1L)) {
+    z <- list(
+      status = 5L, lambda = rep(NA_real_, length(z$lambda)),
+      sx = rep(NA_real_, length(z$sx)), sy = rep(NA_real_, length(z$sy))
+    )
+  }
   z
+}
+
+# Whether a slack-stage solution satisfies X'lambda + s- = x and
+# Y'lambda - s+ = y, each row to 1e-4 of the largest of its three terms, so
+# that a row which cancels two large terms down to a small right-hand side is
+# held only to the precision those terms carry. The floor of 1e-9 is the
+# solver's own scale, for rows near zero.
+.lp_slack_rows_ok <- function(z, XRs, YRs, rhs_x, rhs_y) {
+  if (anyNA(z$lambda)) {
+    return(TRUE)
+  }
+  ax <- drop(crossprod(XRs, z$lambda))
+  ay <- drop(crossprod(YRs, z$lambda))
+  size_x <- pmax(abs(ax), abs(z$sx), abs(rhs_x))
+  size_y <- pmax(abs(ay), abs(z$sy), abs(rhs_y))
+  all(abs(ax + z$sx - rhs_x) <= 1e-4 * size_x + 1e-9) &&
+    all(abs(ay - z$sy - rhs_y) <= 1e-4 * size_y + 1e-9)
 }
 
 # The radial sweep's own version of the three stages. It needs its own because
@@ -493,6 +527,7 @@
   n <- nrow(X)
   eff <- numeric(n)
   peer <- integer(n)
+  unbounded <- logical(n)
   for (o in seq_len(n)) {
     ratio <- .fdh_ratios(X, Y, XR, YR, o, orientation)
     if (is.null(ratio)) {
@@ -504,6 +539,9 @@
     if (!is.finite(best)) {
       eff[o] <- NA_real_
       peer[o] <- NA_integer_
+      # Output-oriented, Inf means every output of o is zero: the score can
+      # grow without limit, which the linear programs report as status 3.
+      unbounded[o] <- orientation != "in" && best == Inf
       next
     }
     # Ties are common under free disposal -- equal data, or a DMU and a peer
@@ -525,7 +563,7 @@
     }
     eff[o] <- best
   }
-  list(eff = eff, peer = peer)
+  list(eff = eff, peer = peer, unbounded = unbounded)
 }
 
 # The FDH ratio of every reference DMU to DMU o: for input orientation the
@@ -555,10 +593,14 @@
     if (!any(ok)) {
       return(NULL)
     }
-    # A zero output of o places no limit on its expansion (Inf), the same
-    # reading the linear program gives it.
+    # A zero output of o places no limit on its expansion: phi * 0 <= y_j
+    # holds for every peer, whatever y_j is, so the ratio is Inf -- the
+    # reading the linear program gives it. .fdh_div() is the input side's
+    # division, and read 0 / 0 as 0: a peer with none of that output either,
+    # the DMU itself included, then capped phi at 0, and an efficient DMU
+    # with a zero output scored below 1 (1.1.0 and 1.2.0 development).
     ratio <- do.call(pmin, lapply(seq_len(ncol(Y)), function(r) {
-      .fdh_div(YR[, r], Y[o, r])
+      if (Y[o, r] > 0) YR[, r] / Y[o, r] else rep(Inf, nrow(YR))
     }))
     ratio[!ok] <- -Inf
   }

@@ -120,7 +120,7 @@ dea_ladder <- function(object, dmu, max_steps = NULL, threshold = 1e-8) {
   for (k in seq_len(max_steps)) {
     # Peers other than the DMU itself. Its own column is what keeps the
     # program feasible and is never a candidate.
-    cand <- which(keep & lam > threshold)
+    cand <- which(keep & lam > .dea_peer_cut(threshold))
     cand <- cand[cand != o]
     if (!length(cand)) break
     # Largest lambda first; order() is stable, so a tie goes to the lower

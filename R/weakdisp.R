@@ -179,12 +179,12 @@ dea_weak <- function(x, y, bad, data = NULL,
   names(beta) <- dmu
   L <- res$lambda
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, cbind(Y, B), X, cbind(Y, B))
     dimnames(L) <- list(dmu, dmu)
   }
   M <- res$mu
   if (!is.null(M)) {
-    M[abs(M) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    M <- .dea_clean_lambda(M, X, cbind(Y, B), X, cbind(Y, B))
     dimnames(M) <- list(dmu, dmu)
   }
 

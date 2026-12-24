@@ -177,8 +177,8 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   sy <- out$sy
   if (!is.null(sx)) {
     # Zeroed in the solver's units, before unscaling, as in dea().
-    sx[abs(sx) < .DEA_CONSTANTS$TOL_SLACK] <- 0
-    sy[abs(sy) < .DEA_CONSTANTS$TOL_SLACK] <- 0
+    sx <- .dea_zero_slack(sx, XR, sc$sx)
+    sy <- .dea_zero_slack(sy, YR, sc$sy)
     sx <- sweep(sx, 2L, sc$sx, "*")
     sy <- sweep(sy, 2L, sc$sy, "*")
     dimnames(sx) <- list(d$dmu, colnames(X))
@@ -186,7 +186,7 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   }
   L <- out$lambda
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(d$dmu, d$ref)
   }
 

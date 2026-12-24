@@ -219,7 +219,7 @@ dea_profit <- function(x, y, w, r, data = NULL,
   nerl[is.finite(nerl) & abs(nerl) < .DEA_CONSTANTS$TOL_EFF] <- 0
 
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(d$dmu, d$ref)
   }
   names(nerl) <- names(tech) <- names(alloc) <- d$dmu
@@ -357,7 +357,7 @@ dea_profit <- function(x, y, w, r, data = NULL,
   OPTQ <- sweep(OPTQ, 2L, if (cost) sc$sx else sc$sy, "*")
   dimnames(OPTQ) <- list(d$dmu, colnames(if (cost) X else Y))
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(d$dmu, d$ref)
   }
   names(eff) <- names(tech) <- names(alloc) <- names(opt) <- names(obs) <- d$dmu

@@ -45,6 +45,7 @@ dea_panel <- function(x, y, id, period, data = NULL) {
   # sort() is the fallback. See the header -- this is the one place where a
   # silent mistake reverses every index downstream.
   lev <- if (is.factor(pd)) levels(droplevels(pd)) else sort(unique(pd))
+  if (is.character(pd)) .dea_warn_period_order(unique(pd), lev)
   pd <- factor(as.character(pd), levels = as.character(lev))
   idc <- as.character(id)
 
@@ -197,4 +198,51 @@ nobs.dea_panel <- function(object, ...) object$n
     call. = FALSE
   )
   invisible(TRUE)
+}
+
+# Character labels are sorted as text, which is a guess about time: "Jan",
+# "Feb", "Mar" become Feb, Jan, Mar and "2", "10" become 10, 2. Say so at the
+# call, because the panel's print is the only other place it shows.
+#
+# Labels that are numbers have a known order, so they are judged by it. Labels
+# that are dates written year first ("2001Q1", "2001-01", "2001-01-15"), all in
+# one format, sort correctly as text. For anything else the order of first
+# appearance is the only evidence. It is not used for the first two: a panel
+# stacked by unit, unbalanced or newest first, lists correct years out of order.
+.dea_warn_period_order <- function(seen, lev) {
+  num <- suppressWarnings(as.numeric(lev))
+  is_num <- !anyNA(num)
+  iso <- "^[0-9]{4}(-?Q[1-4]|-[0-9]{2}(-[0-9]{2})?)$"
+  if (is_num) {
+    if (!is.unsorted(num)) {
+      return(invisible(NULL))
+    }
+  } else if (identical(seen, lev) ||
+    (all(grepl(iso, lev)) && length(unique(nchar(lev))) == 1L)) {
+    return(invisible(NULL))
+  }
+  show <- function(v) {
+    paste0(
+      paste(utils::head(v, 6), collapse = ", "),
+      if (length(v) > 6L) ", ..."
+    )
+  }
+  warning("`period` is character, so its labels were sorted as text: ",
+    show(lev), ". ",
+    if (is_num) {
+      paste0(
+        "As numbers they run ", show(lev[order(num)]),
+        ". Pass `period` as a number, or as a factor with its levels in time ",
+        "order."
+      )
+    } else {
+      paste0(
+        "That is not the order they first appear in the data (", show(seen),
+        "). If the sorted order is not the order in time, pass `period` as a ",
+        "factor with its levels in time order."
+      )
+    },
+    call. = FALSE
+  )
+  invisible(NULL)
 }
