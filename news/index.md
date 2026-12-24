@@ -90,6 +90,19 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C7).
 
 - New
+  [`dea_mean()`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md):
+  a bias-corrected mean efficiency with a confidence interval and a
+  test, after Kneip, Simar and Wilson (2015), for
+  [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md) fits
+  under `"vrs"` and `"crs"`. The usual mean plus or minus two standard
+  errors is centred in the wrong place at any sample size once p + q
+  exceeds two or three.
+  [`?dea_mean`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
+  tabulates the test’s measured size: it holds in higher dimensions and
+  rejects a true null too often in low ones, up to 19% at a nominal 5%
+  ([\#8](https://github.com/davidhbernstein/DEA/issues/8), D3).
+
+- New
   [`dea_congestion()`](https://davidhbernstein.github.io/DEA/reference/dea_congestion.md):
   input congestion after Färe, Grosskopf and Lovell, the ratio of the
   output scores with and without the chosen inputs held at the DMU’s own
@@ -259,8 +272,8 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   [`?dea_boot`](https://davidhbernstein.github.io/DEA/reference/dea_boot.md)
   and
   [`?dea_rts_test`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
-  name the Kneip, Simar and Wilson (2015, 2016) procedures this package
-  does not implement.
+  name the Kneip, Simar and Wilson (2016) tests this package does not
+  implement.
 
 - A documentation site, <https://davidhbernstein.github.io/DEA/>, built
   with pkgdown from the help pages, vignettes and NEWS on every push to

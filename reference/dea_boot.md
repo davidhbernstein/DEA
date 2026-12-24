@@ -314,10 +314,11 @@ shrinks like \\n^{-1/2}\\, so from \\p + q = 3\\ the bias is not
 negligible and beyond it dominates: an interval for the mean built from
 the scores' sample variance does not cover at its nominal rate however
 large \\n\\ is. Kneip, Simar and Wilson (2015) give central limit
-theorems for means with a generalised-jackknife bias correction, and
-Kneip, Simar and Wilson (2016) the tests built on them (comparing mean
-efficiency across groups, convexity, returns to scale), using sample
-splitting. This package does not implement them.
+theorems for means with a generalised-jackknife bias correction, which
+[`dea_mean`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
+computes. Kneip, Simar and Wilson (2016) give the tests built on them
+(comparing mean efficiency across groups, convexity, returns to scale),
+using sample splitting. This package does not implement those.
 
 **Homogeneity.** This is the *homogeneous* bootstrap: it assumes the
 distribution of inefficiency does not depend on the input-output mix, so
@@ -454,7 +455,7 @@ b <- dea_boot(fit, B = 50, seed = 1, progress = FALSE)
 b
 #> --- Simar-Wilson bootstrap (homogeneous, 1998) ---
 #> model: radial, vrs, input orientation
-#> B = 50   bandwidth = 0.07055 (silverman)   0.12 sec
+#> B = 50   bandwidth = 0.07055 (silverman)   0.16 sec
 #> 
 #> mean bias: 0.02879   mean se: 0.02022
 #> bias correction worthwhile (|bias|/se > 1/sqrt(3)) for 40 of 40 DMUs

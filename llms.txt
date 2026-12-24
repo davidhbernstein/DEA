@@ -408,6 +408,9 @@ Intervals, tests and second-stage regression.
   [`summary(`*`<dea_subsample>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_subsample.md)
   [`plot(`*`<dea_subsample>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_subsample.md)
   : Confidence intervals by the m out of n bootstrap
+- [`dea_mean()`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
+  [`print(`*`<dea_mean>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
+  : Inference about mean efficiency
 - [`dea_rts_test()`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
   [`print(`*`<dea_rts_test>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
   [`summary(`*`<dea_rts_test>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
