@@ -331,9 +331,19 @@ test_that("the score density is reflected at the frontier, integrates to 1", {
   # Super-efficiency straddles 1: no reflection.
   k <- dea(s$x, s$y, rts = "crs", super = TRUE)
   expect_false(DEA:::.dea_density(k$eff, 1)$reflected)
-  # The bandwidth is dea_boot()'s, so the plot shows what it resamples.
+  # The bandwidth is the robust normal-reference rule on the reflected scores.
+  # (dea_boot() applies the same rule to the Shephard distances 1 / theta,
+  # which is what it resamples, so the two bandwidths differ.)
+  expect_equal(
+    d$bw,
+    DEA:::.dea_bandwidth("silverman", c(f$eff, 2 - f$eff), length(f$eff))
+  )
   b <- dea_boot(f, B = 20, seed = 1, progress = FALSE)
-  expect_equal(d$bw, b$bw)
+  dist <- 1 / f$eff
+  expect_equal(
+    b$bw,
+    DEA:::.dea_bandwidth("silverman", c(dist, 2 - dist), length(dist))
+  )
   # plot() draws it and returns it.
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())

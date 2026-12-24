@@ -17,9 +17,11 @@
 # points rather than a draw from a density.  Simar and Wilson smooth the
 # resample with a Gaussian kernel, which fixes that but would then leak
 # probability past the boundary at theta = 1 -- exactly where the mass is.
-# The fix is reflection: smooth the 2n-point set {theta_hat, 2 - theta_hat},
-# which is symmetric about 1 by construction, then fold draws back across 1.
-# No mass crosses the boundary because the density is symmetric there.
+# The fix is reflection: smooth the 2n-point set {delta_hat, 2 - delta_hat},
+# where delta is the Shephard input distance 1 / theta (or the output score
+# phi), which is symmetric about 1 by construction, then fold draws back
+# across 1. No mass crosses the boundary because the density is symmetric
+# there.
 #
 # The variance correction that follows the smoothing matters for the same
 # reason a kernel density is not a resample: adding h*epsilon inflates the
@@ -103,9 +105,16 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
     )
   }
 
-  # Reflect about 1. This holds in either orientation: theta lies in (0, 1]
-  # and phi in [1, Inf), and 1 is the boundary in both cases.
-  refl <- c(eff, 2 - eff)
+  # Smooth and reflect the distance that lies in [1, Inf): Simar and Wilson
+  # (1998) work with the Shephard input distance delta = 1 / theta, and the
+  # output score phi already lies there. Until 1.2.0 the input bootstrap
+  # smoothed theta itself, reflected about 1 into [1, 2). The two are not the
+  # same procedure: a kernel on theta puts its tail mass near theta = 0, which
+  # the fold then has to redraw, and its intervals covered about 4 points less
+  # than the published one (73.8% against 77.7% at n = 50, 80 replications on
+  # shared draws, round 30 on #8). `bw`, when a number, is in these units.
+  dist <- if (ori == "in") 1 / eff else eff
+  refl <- c(dist, 2 - dist)
   if (method == "homogeneous") {
     h <- .dea_bandwidth(bw, refl, n)
     sd_refl <- stats::sd(refl)
@@ -130,33 +139,11 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
     mb <- mean(beta)
     tw <- mb + (beta + h * stats::rnorm(n) - mb) / shrink
     # Fold back across the boundary. The smoothed density is symmetric about
-    # 1, so folding is a measure-preserving map onto the correct half-line.
-    st <- if (ori == "in") {
-      ifelse(tw > 1, 2 - tw, tw)
-    } else {
-      ifelse(tw < 1,
-        2 - tw, tw
-      )
-    }
-    # The fold always lands at or below 1 (input) or at or above 1 (output),
-    # but in input orientation a draw at or above 2, or at or below 0, lands
-    # at theta <= 0, which is not an efficiency. It used to be clamped to
-    # 1e-12, which multiplied that pseudo-DMU's inputs by about 1e12 and could
-    # give an observed DMU a score of 1e12 (or NA) in that replication. Such a
-    # draw is now redrawn -- a new resampled value, smoothed about the same
-    # mean -- so theta* comes from the smoothed density restricted to (0, 1].
-    # A replication with no such draw consumes the same random numbers as
-    # before and gives the same scores. Output orientation folds onto
-    # [1, Inf) and never needs it.
-    if (ori == "in") {
-      bad <- which(st <= 0)
-      while (length(bad)) {
-        b2 <- sample(refl, length(bad), replace = TRUE)
-        t2 <- mb + (b2 + h * stats::rnorm(length(bad)) - mb) / shrink
-        st[bad] <- ifelse(t2 > 1, 2 - t2, t2)
-        bad <- bad[st[bad] <= 0]
-      }
-    }
+    # 1, so folding is a measure-preserving map onto [1, Inf). Every draw
+    # lands there, so theta* = 1 / delta* lies in (0, 1] without the redraws
+    # that smoothing theta directly needed.
+    st <- ifelse(tw < 1, 2 - tw, tw)
+    if (ori == "in") st <- 1 / st
 
     # The pseudo-sample: move each DMU along its own orientation so that its
     # efficiency RELATIVE TO THE ESTIMATED FRONTIER is st instead of eff.

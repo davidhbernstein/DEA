@@ -83,7 +83,8 @@ score, in particular a large one on 1, so the pseudo-frontier is a fixed set of
 points rather than a draw from a density. Smoothing with a Gaussian kernel
 fixes that but would leak probability past the boundary at 1, exactly where the
 mass is. The remedy is reflection: smooth the \eqn{2n}-point set
-\eqn{\{\hat\theta_i\} \cup \{2 - \hat\theta_i\}}, which is symmetric about 1 by
+\eqn{\{\hat\delta_i\} \cup \{2 - \hat\delta_i\}}, where \eqn{\delta} is the
+distance that lies in \eqn{[1, \infty)}, which is symmetric about 1 by
 construction, then fold draws back across it.
 
 \strong{Whether to use the correction.} \code{bias_corrected} is
@@ -110,13 +111,17 @@ supplied \code{\link{dea}} object; it is not recomputed here. The fit must be
 scored against its own sample, because the procedure resamples the same units
 that span the technology.
 
-\item \emph{Reflect.} Form the \eqn{2n}-point set
-\eqn{\{\hat\theta_i\} \cup \{2 - \hat\theta_i\}}. This is exact in either
-orientation: \eqn{\theta \in (0, 1]} and \eqn{\phi \in [1, \infty)} both have
-their boundary at 1.
+\item \emph{Reflect.} Work with the distance in \eqn{[1, \infty)}: the
+Shephard input distance \eqn{\hat\delta_i = 1/\hat\theta_i} for an input
+orientation, as Simar and Wilson do, and \eqn{\hat\delta_i = \hat\phi_i} for
+an output one. Form the \eqn{2n}-point set
+\eqn{\{\hat\delta_i\} \cup \{2 - \hat\delta_i\}}. (Up to version 1.1.0 the
+input orientation smoothed \eqn{\hat\theta} itself, reflected into
+\eqn{[1, 2)}. That is a different procedure, and its intervals covered less.)
 
 \item \emph{Bandwidth.} \eqn{h} is computed on the reflected set of \eqn{2n}
-points, not on the \eqn{n} original scores. The default \code{"silverman"} is
+points, not on the \eqn{n} original scores, and a number given as \code{bw}
+is in units of \eqn{\delta}. The default \code{"silverman"} is
 the robust normal-reference rule \eqn{0.9 \min(s, IQR/1.349)(2n)^{-1/5}}.
 The alternatives are offered because the choice is genuinely open --- the
 reflected density is bimodal enough that a normal reference oversmooths it ---
@@ -124,21 +129,17 @@ and a positive number may be given directly.
 
 \item \emph{Resample and smooth.} Draw \eqn{\beta_i^*} with replacement from
 the reflected set and set
-\eqn{\tilde\theta_i^* = \bar\beta^* + (\beta_i^* + h\varepsilon_i - \bar\beta^*)/\sqrt{1 + h^2/s^2_{refl}}},
+\eqn{\tilde\delta_i^* = \bar\beta^* + (\beta_i^* + h\varepsilon_i - \bar\beta^*)/\sqrt{1 + h^2/s^2_{refl}}},
 with \eqn{\varepsilon_i} standard normal. The denominator is the variance
 correction: adding \eqn{h\varepsilon} inflates the variance by \eqn{h^2}, and
 without rescaling the pseudo-sample is overdispersed.
 
 \item \emph{Fold.} Map draws back across the boundary ---
-\eqn{\theta^* = 2 - \tilde\theta^*} where \eqn{\tilde\theta^* > 1} for an input
-orientation, and the mirror for an output orientation. The smoothed density is
-symmetric about 1 by construction, so folding is measure preserving and no mass
-crosses the boundary. In input orientation a smoothed draw at or above 2 (or at
-or below 0) would fold to \eqn{\theta^* \le 0}, which is not an efficiency;
-such a draw is redrawn, so \eqn{\theta^*} comes from the smoothed density
-restricted to \eqn{(0, 1]}. (Version 1.1.0 clamped it to \eqn{10^{-12}}, which
-could give an observed DMU a score near \eqn{10^{12}} in that replication.
-A replication with no such draw gives the same scores as before.)
+\eqn{\delta^* = 2 - \tilde\delta^*} where \eqn{\tilde\delta^* < 1} --- and,
+for an input orientation, set \eqn{\theta^* = 1/\delta^*}. The smoothed density
+is symmetric about 1 by construction, so folding is measure preserving and no
+mass crosses the boundary. Every folded draw lies in \eqn{[1, \infty)}, so
+\eqn{\theta^*} always lies in \eqn{(0, 1]}.
 
 \item \emph{Build the pseudo-sample.} Move each DMU along its own orientation
 so that its efficiency \emph{relative to the estimated frontier} becomes
