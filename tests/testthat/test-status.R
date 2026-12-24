@@ -581,3 +581,36 @@ test_that("unbounded programs are not reported as numerical failures", {
   expect_false(any(grepl("FAILED NUMERICALLY", msgs)))
   expect_true(is.na(f$eff))
 })
+
+test_that("a slack solution that misses its own rows is retried, not kept", {
+  # On data spanning many orders of magnitude lpSolve can return status 0 with
+  # lambda and slacks that do not satisfy X'lambda + s = x. The first solve
+  # here is made to do that; the retry's answer must be the one reported.
+  d <- toy(12, 2, 1, 5)
+  good <- dea(d$x, d$y, rts = "vrs")
+  real_at <- .lp_slack_at
+  calls <- 0L
+  local_mocked_bindings(.lp_slack_at = function(S, xo, yo, exclude = NULL) {
+    calls <<- calls + 1L
+    z <- real_at(S, xo, yo, exclude)
+    if (calls == 1L && z$status == 0L) z$sx <- z$sx + 1
+    z
+  })
+  f <- dea(d$x, d$y, rts = "vrs")
+  expect_gt(calls, nrow(d$x))
+  expect_equal(f$slack_x, good$slack_x, tolerance = 1e-8)
+  expect_identical(f$status, good$status)
+
+  # And when no attempt satisfies the rows, the DMU is reported as a
+  # numerical failure (5) with NA slacks, not as slacks. A DMU that is its own
+  # vertex is answered without a feasible solve, so it keeps status 0.
+  local_mocked_bindings(.lp_slack_at = function(S, xo, yo, exclude = NULL) {
+    z <- real_at(S, xo, yo, exclude)
+    if (z$status == 0L) z$sx <- z$sx + 1
+    z
+  })
+  g <- suppressWarnings(dea(d$x, d$y, rts = "vrs"))
+  expect_true(any(g$status == 5L))
+  expect_true(all(g$status %in% c(0L, 5L)))
+  expect_true(all(is.na(g$slack_x[g$status == 5L, ])))
+})
