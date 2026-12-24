@@ -409,7 +409,7 @@ dea_hyperbolic <- function(x, y, data = NULL,
     SY <- sweep(SY, 2L, sc$sy, "*")
     dimnames(SX) <- list(r$dmu, colnames(X))
     dimnames(SY) <- list(r$dmu, colnames(Y))
-    L[!is.na(L) & abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(r$dmu, r$ref)
     if (slack) {
       sx <- SX

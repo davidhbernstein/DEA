@@ -125,7 +125,7 @@ dea_congestion <- function(x, y, data = NULL, congested = NULL,
   names(phi_w) <- names(phi_s) <- names(cong) <- dmu
   L <- res$lambda
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(dmu, d$ref)
   }
 

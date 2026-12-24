@@ -7,7 +7,8 @@
 # be 0 or 1 actually is, not about statistical precision.
 .DEA_CONSTANTS <- list(
   TOL_EFF = 1e-9, # snap an efficiency this close to 1 onto 1
-  TOL_LAMBDA = 1e-8, # a lambda below this is not a peer
+  TOL_LAMBDA = 1e-8, # a lambda below this is not a peer...
+  TOL_PEER_SHARE = 1e-6, # ...unless it supplies this share of a DMU's value
   TOL_SLACK = 1e-8, # a slack below this is zero
   LP_EPSEL = 1e-12, # lpSolveAPI rounding epsilon
   MIN_POS = 1e-12, # floor for a denominator that must be positive
@@ -32,6 +33,37 @@
     list(simplextype = c("primal", "primal"))
   )
 )
+
+# Zero the intensity weights that are numerical noise, and keep the ones that
+# are small only because the peer is much larger than the DMU.
+#
+# A fixed cut on lambda is not enough. A DMU of size 1 whose only peer has
+# size 1e9 is enveloped at lambda = 1e-9, and zeroing that left the DMU with
+# no peer at all and a lambda row that no longer reproduced its projection.
+# So a lambda below TOL_LAMBDA is kept when it supplies at least
+# TOL_PEER_SHARE of the DMU's own value in some input or output: lambda_j
+# times the peer's value over the DMU's, at its largest. Columns where the
+# DMU has a zero are left out of that ratio, which is unbounded there. Every
+# lambda at or above TOL_LAMBDA is kept as before, so this only ever adds
+# peers. The ratio is unchanged by column scaling, so the data may be passed
+# in the caller's units or the solver's.
+.dea_clean_lambda <- function(L, X, Y, XR, YR) {
+  small <- !is.na(L) & abs(L) < .DEA_CONSTANTS$TOL_LAMBDA
+  rows <- which(rowSums(small & L != 0) > 0)
+  if (length(rows)) {
+    R <- abs(cbind(XR, YR))
+    D <- abs(cbind(X, Y))
+    for (o in rows) {
+      use <- D[o, ] > 0
+      if (!any(use)) next
+      ratio <- sweep(R[, use, drop = FALSE], 2L, D[o, use], "/")
+      share <- abs(L[o, ]) * apply(ratio, 1L, max)
+      small[o, ] <- small[o, ] & !(share >= .DEA_CONSTANTS$TOL_PEER_SHARE)
+    }
+  }
+  L[small] <- 0
+  L
+}
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
