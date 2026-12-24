@@ -215,7 +215,7 @@ test_that("every logical flag names itself when given something else", {
     dea_hyperbolic = c("slack", "peers", "scaling"),
     dea_congestion = c("peers", "scaling"),
     dea_merge = "scaling",
-    dea_cross = "scaling",
+    dea_cross = c("self", "scaling"),
     dea_cost = c("peers", "scaling")
   )
   for (nm in names(fits)) {
@@ -236,4 +236,27 @@ test_that("every logical flag names itself when given something else", {
     "`progress` must be TRUE or FALSE; got \"no\".",
     fixed = TRUE
   )
+})
+
+test_that("dea_malmquist() checks scale_decomposition, and reads 1 as TRUE", {
+  d <- toy(20, 2, 1, 3)
+  id <- rep(1:10, 2)
+  per <- rep(1:2, each = 10)
+  mq <- function(...) dea_malmquist(d$x, d$y, id, per, ...)
+  for (bad in list("yes", NA, c(TRUE, FALSE))) {
+    expect_error(mq(scale_decomposition = bad),
+      "`scale_decomposition` must be",
+      fixed = TRUE
+    )
+  }
+  # Under vrs the split is refused; a 1 used to slip past isTRUE() and get it.
+  # suppressWarnings() is for vrs's usual note on infeasible mixed distances.
+  suppressWarnings({
+    expect_warning(
+      one <- mq(rts = "vrs", scale_decomposition = 1),
+      "Ignoring scale_decomposition"
+    )
+    plain <- mq(rts = "vrs")
+  })
+  expect_identical(one$table, plain$table)
 })
