@@ -186,7 +186,10 @@ test_that("the period order comes from the panel, not from dea_window()", {
   # neighbours instead of failing.
   f <- window_fixture(n = 6, t = 3)
   lab <- c("Q9", "Q10", "Q11")[f$period]
-  sorted <- dea_window(f$x, f$y, f$id, lab, width = 2)
+  expect_warning(
+    sorted <- dea_window(f$x, f$y, f$id, lab, width = 2),
+    "sorted as text"
+  )
   expect_equal(sorted$panel$periods, c("Q10", "Q11", "Q9"))
   stated <- dea_window(f$x, f$y, f$id,
     factor(lab, levels = c("Q9", "Q10", "Q11")),
