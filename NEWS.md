@@ -54,6 +54,13 @@ then.
   with a warning rather than as Inf; under the default `rts = "vrs"`,
   `orientation = "in"` that is any merger whose summed outputs exceed what the
   reference set produces (#8, C7).
+* New `dea_mean()`: a bias-corrected mean efficiency with a confidence interval
+  and a test, after Kneip, Simar and Wilson (2015), for `dea()` fits under
+  `"vrs"` and `"crs"`. The usual mean plus or minus two standard errors is
+  centred in the wrong place at any sample size once p + q exceeds two or three.
+  `?dea_mean` tabulates the test's measured size: it holds in higher dimensions
+  and rejects a true null too often in low ones, up to 19% at a nominal 5% (#8,
+  D3).
 * New `dea_congestion()`: input congestion after Färe, Grosskopf and Lovell,
   the ratio of the output scores with and without the chosen inputs held at
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
@@ -154,8 +161,8 @@ then.
   variable returns (the largest output input-oriented; the smallest inputs, and
   with p > 1 often more of the low-input frontier, output-oriented), and that
   neither bootstrap is inference on mean efficiency. `?dea_boot` and
-  `?dea_rts_test` name the Kneip, Simar and Wilson (2015, 2016) procedures this
-  package does not implement.
+  `?dea_rts_test` name the Kneip, Simar and Wilson (2016) tests this package
+  does not implement.
 * A documentation site, https://davidhbernstein.github.io/DEA/, built with
   pkgdown from the help pages, vignettes and NEWS on every push to `main`. It
   documents the development version and says so on every page; its

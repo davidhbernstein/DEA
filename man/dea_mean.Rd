@@ -1,0 +1,163 @@
+\name{dea_mean}
+\alias{dea_mean}
+\alias{print.dea_mean}
+\title{Inference about mean efficiency}
+\description{
+A bias-corrected estimate of the mean efficiency of the population a sample was
+drawn from, with a confidence interval and, given \code{mu}, a test that the
+mean equals it. The method is that of Kneip, Simar and Wilson (2015).
+
+The interval most often reported, the mean of the DEA scores plus or minus 1.96
+standard errors, is wrong here at any sample size once there are more than two
+or three inputs and outputs, because the scores' bias does not average out.
+}
+\usage{
+dea_mean(object, mu = NULL, alpha = 0.05, splits = 20L,
+         centre = c("full", "subset"), seed = NULL, ncores = 1L)
+
+\method{print}{dea_mean}(x, digits = 4, \dots)
+}
+\arguments{
+\item{object}{A fit from \code{\link{dea}} with \code{rts = "vrs"} or
+\code{"crs"}, in either orientation, scored against its own sample.}
+\item{mu}{The mean score under the null hypothesis, on the fit's own scale:
+\eqn{\theta} for an input-oriented fit, \eqn{\phi \ge 1} for an output-oriented
+one. \code{NULL} gives an interval and no test.}
+\item{alpha}{One minus the confidence level.}
+\item{splits}{Number of random half-sample splits the bias estimate is averaged
+over. One is the 2015 paper's own choice; more remove noise that depends only
+on the draw.}
+\item{centre}{Matters only when \eqn{n_\kappa < n}, which is \eqn{p + q \ge 4}
+under \code{"vrs"} and \eqn{p + q \ge 5} under \code{"crs"}. \code{"full"}
+centres the interval on all \eqn{n} scores, \code{"subset"} on
+\eqn{n_\kappa} of them drawn at random. See Details.}
+\item{seed}{Seed for the random splits; the caller's random number stream is
+restored afterwards.}
+\item{ncores}{Number of forked processes for the splits. The draws for a given
+\code{seed} depend on whether it is 1.}
+\item{x}{A \code{dea_mean} object.}
+\item{digits}{Decimal places to print.}
+\item{\dots}{Ignored.}
+}
+\value{
+An object of class \code{"dea_mean"}: \code{estimate} (the bias-corrected mean),
+\code{mean_eff} (the plain mean of the scores), \code{bias} and
+\code{bias_splits} (the average bias estimate and the one from each split),
+\code{se}, \code{ci}, \code{mu}, \code{statistic} and \code{p_value} (\code{NA}
+without \code{mu}), \code{sigma} (the standard deviation of the scores, divisor
+\eqn{n}), \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
+\code{alpha}, the fit and its dimensions.
+}
+\details{
+Write \eqn{\kappa = 2/(p+q+1)} under \code{"vrs"} and \eqn{2/(p+q)} under
+\code{"crs"}. A DEA score's bias is about \eqn{C n^{-\kappa}}, and so is that of
+the mean of \eqn{n} of them, while the mean's standard error is
+\eqn{\sigma n^{-1/2}}.
+
+\strong{Bias.} The sample is split at random into halves, each half is scored
+against itself, and the two means are averaged to \eqn{\bar\mu_{n/2}}. The bias
+estimate is \eqn{B = (\bar\mu_{n/2} - \bar\mu_n)/(2^\kappa - 1)}, averaged over
+\code{splits} splits.
+
+\strong{Standard error.} It is \eqn{\sigma/\sqrt{n_\kappa}}, with
+\eqn{n_\kappa = \min(n, \lfloor n^{2\kappa} \rfloor)}. For
+\eqn{\kappa < 1/2} the interval is therefore wider than \eqn{n} DMUs would
+suggest, and it has to be: what the correction leaves of the bias shrinks more
+slowly than \eqn{n^{-1/2}}.
+
+\strong{Centre.} With \eqn{n_\kappa < n}, \code{"subset"} has the nominal
+coverage in the limit but depends on which DMUs are drawn. \code{"full"} has the
+same width about a better estimate, so in the limit it covers \emph{more} often
+than nominal and its test rejects a true null less often. A rejection under
+\code{"full"} is then the stronger evidence.
+
+\strong{Odd n.} The second half has one DMU more than the first.
+
+\strong{Not covered.} \code{"nirs"} and \code{"ndrs"} have no theorem.
+\code{"fdh"} has one, but the paper's own coverage of a nominal 95\% interval
+is 47\% at \eqn{p = q = 1}, \eqn{n = 100}, and lower in more dimensions, so it
+is refused. Comparing two groups' means, or two technologies, needs the 2016
+paper's further splitting and is not offered: do not subtract two
+\code{dea_mean()} results from one frontier.
+}
+\section{Size at ordinary sample sizes}{
+The paper's guarantees are limits, and at ordinary sample sizes the test can
+reject a true null too often. The table gives the percentage of samples in which
+a 5\% test rejects the true mean, for half-normal inefficiency with mean 0.3 on
+smooth frontiers (1000 samples at \eqn{n = 100}, 500 at \eqn{n = 400}, 10 splits;
+simulation error about 0.7 and 1.0 points at a true 5\%). \dQuote{naive} is the
+mean plus or minus 1.96 \eqn{\sigma/\sqrt n} with no correction.
+\tabular{llrrrrrrr}{
+\code{rts} \tab orientation \tab \eqn{p, q} \tab naive, 100 \tab full, 100 \tab subset, 100 \tab naive, 400 \tab full, 400 \tab subset, 400 \cr
+vrs \tab in \tab 1, 1 \tab 23.3 \tab 8.7 \tab 8.7 \tab 14.4 \tab 7.8 \tab 7.8 \cr
+vrs \tab in \tab 2, 1 \tab 70.4 \tab 18.9 \tab 18.9 \tab 57.2 \tab 15.8 \tab 15.8 \cr
+vrs \tab in \tab 2, 2 \tab 100.0 \tab 4.1 \tab 11.7 \tab 100.0 \tab 4.8 \tab 12.6 \cr
+vrs \tab in \tab 3, 2 \tab 100.0 \tab 2.1 \tab 10.2 \tab 100.0 \tab 0.6 \tab 12.8 \cr
+vrs \tab out \tab 1, 1 \tab 21.9 \tab 10.9 \tab 10.9 \tab 12.0 \tab 7.8 \tab 7.8 \cr
+vrs \tab out \tab 2, 1 \tab 60.4 \tab 15.1 \tab 15.1 \tab 44.0 \tab 15.0 \tab 15.0 \cr
+vrs \tab out \tab 2, 2 \tab 98.5 \tab 5.8 \tab 14.4 \tab 99.6 \tab 1.0 \tab 9.4 \cr
+vrs \tab out \tab 3, 2 \tab 99.8 \tab 4.2 \tab 14.2 \tab 100.0 \tab 0.0 \tab 8.4 \cr
+crs \tab in \tab 1, 1 \tab 4.5 \tab 5.7 \tab 5.7 \tab 4.2 \tab 4.6 \tab 4.6 \cr
+crs \tab in \tab 2, 1 \tab 23.1 \tab 9.4 \tab 9.4 \tab 12.6 \tab 6.8 \tab 6.8 \cr
+crs \tab in \tab 2, 2 \tab 89.6 \tab 12.5 \tab 12.5 \tab 87.6 \tab 10.4 \tab 10.4 \cr
+crs \tab in \tab 3, 2 \tab 100.0 \tab 1.9 \tab 9.3 \tab 100.0 \tab 0.6 \tab 6.4 \cr
+crs \tab out \tab 1, 1 \tab 6.8 \tab 6.0 \tab 6.0 \tab 5.2 \tab 4.6 \tab 4.6 \cr
+crs \tab out \tab 2, 1 \tab 21.0 \tab 9.6 \tab 9.6 \tab 13.4 \tab 7.8 \tab 7.8 \cr
+crs \tab out \tab 2, 2 \tab 76.1 \tab 13.3 \tab 13.3 \tab 70.4 \tab 8.6 \tab 8.6 \cr
+crs \tab out \tab 3, 2 \tab 95.7 \tab 4.4 \tab 11.3 \tab 98.0 \tab 0.4 \tab 7.4
+}
+
+Read it in three parts.
+\itemize{
+\item \strong{The uncorrected interval is unusable} beyond two dimensions.
+\item \strong{Where \eqn{n_\kappa = n}} (\eqn{p + q \le 3} under \code{"vrs"},
+\eqn{\le 4} under \code{"crs"}) the test over-rejects, worst at the largest
+\eqn{p + q} in that range: 15 to 19\% under \code{"vrs"} with
+\eqn{p + q = 3}, and little better at \eqn{n = 400}. A p-value near 0.05 is
+not evidence there. The paper reports the same: 82\% coverage of a 95\%
+interval at \eqn{p = 2, q = 1, n = 100}.
+\item \strong{In more dimensions} \code{"full"} kept its size in every design
+tried, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5 to 14\%
+of the time.
+}
+With exponential inefficiency the pattern is the same and mostly milder; output
+oriented, \eqn{\phi} then has such a heavy tail that even the true scores reject
+8 to 11\% of the time at \eqn{n = 100}. The script and every number are in
+\code{tools/d3_size.R} and \code{tools/d3_size_results.csv} in the package's
+development repository.
+}
+\references{
+Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
+central limit theorems for DEA and FDH efficiency scores. \emph{Econometric
+Theory} 31, 394--422. \doi{10.1017/S0266466614000413}
+
+Kneip, A., Simar, L. and Wilson, P. W. (2016). Testing hypotheses in
+nonparametric models of production. \emph{Journal of Business & Economic
+Statistics} 34, 435--456. \doi{10.1080/07350015.2015.1049747}
+
+Simar, L. and Wilson, P. W. (2020). Technical, allocative and overall
+efficiency: estimation and inference. \emph{European Journal of Operational
+Research} 282, 1164--1176. \doi{10.1016/j.ejor.2019.10.011}
+}
+\seealso{\code{\link{dea_boot}} and \code{\link{dea_subsample}} for intervals
+on individual scores, \code{\link{dea_rts_test}} for a test of returns to
+scale, \code{\link{dea_rate}} for \eqn{\kappa}.}
+\examples{
+## One input and one output under constant returns. The population mean of
+## theta is 1/1.3 = 0.769.
+d <- dea_sim(100, p = 1, q = 1, seed = 1)
+fit <- dea(d$x, d$y, rts = "crs")
+dea_mean(fit, mu = 1 / 1.3, seed = 1)
+
+## The interval that ignores the bias, beside the one that does not, with
+## three inputs and outputs under variable returns.
+d <- dea_sim(100, p = 2, q = 1, returns = 0.8, seed = 2)
+fit <- dea(d$x, d$y, orientation = "out")
+m <- dea_mean(fit, seed = 1)
+rbind(
+  naive = m$mean_eff + c(-1.96, 1.96) * m$sigma / sqrt(m$n),
+  corrected = m$ci
+)
+1 / 0.7 # the population mean of phi
+}
+\keyword{htest}
