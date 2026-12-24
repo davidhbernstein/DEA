@@ -493,6 +493,7 @@
   n <- nrow(X)
   eff <- numeric(n)
   peer <- integer(n)
+  unbounded <- logical(n)
   for (o in seq_len(n)) {
     ratio <- .fdh_ratios(X, Y, XR, YR, o, orientation)
     if (is.null(ratio)) {
@@ -504,6 +505,9 @@
     if (!is.finite(best)) {
       eff[o] <- NA_real_
       peer[o] <- NA_integer_
+      # Output-oriented, Inf means every output of o is zero: the score can
+      # grow without limit, which the linear programs report as status 3.
+      unbounded[o] <- orientation != "in" && best == Inf
       next
     }
     # Ties are common under free disposal -- equal data, or a DMU and a peer
@@ -525,7 +529,7 @@
     }
     eff[o] <- best
   }
-  list(eff = eff, peer = peer)
+  list(eff = eff, peer = peer, unbounded = unbounded)
 }
 
 # The FDH ratio of every reference DMU to DMU o: for input orientation the
@@ -555,10 +559,14 @@
     if (!any(ok)) {
       return(NULL)
     }
-    # A zero output of o places no limit on its expansion (Inf), the same
-    # reading the linear program gives it.
+    # A zero output of o places no limit on its expansion: phi * 0 <= y_j
+    # holds for every peer, whatever y_j is, so the ratio is Inf -- the
+    # reading the linear program gives it. .fdh_div() is the input side's
+    # division, and read 0 / 0 as 0: a peer with none of that output either,
+    # the DMU itself included, then capped phi at 0, and an efficient DMU
+    # with a zero output scored below 1 (1.1.0 and 1.2.0 development).
     ratio <- do.call(pmin, lapply(seq_len(ncol(Y)), function(r) {
-      .fdh_div(YR[, r], Y[o, r])
+      if (Y[o, r] > 0) YR[, r] / Y[o, r] else rep(Inf, nrow(YR))
     }))
     ratio[!ok] <- -Inf
   }
