@@ -262,7 +262,7 @@ dea_ddf <- function(x, y, data = NULL,
   }
   names(beta) <- dmu
   if (!is.null(L)) {
-    L[!is.na(L) & abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(dmu, d$ref)
   }
   dimnames(G) <- list(dmu, c(colnames(X), colnames(Y)))

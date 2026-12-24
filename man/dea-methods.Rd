@@ -50,7 +50,11 @@ than the frontier it is measured against: super-efficiency
 (\code{dea(super = TRUE)}), and the partial frontiers of
 \code{\link{dea_orderm}} and \code{\link{dea_orderalpha}}, where
 \code{efficiency()} takes the same \code{type} argument.}
-\item{threshold}{Intensity weights at or below this are not reported as peers.}
+\item{threshold}{Intensity weights at or below this are not reported as peers.
+At the default, or any value below it, every weight the fit kept is a peer: a
+fit zeroes weights below \code{1e-8} unless the peer is so much larger than
+the DMU that even that weight supplies at least a millionth of the DMU's value
+in some input or output.}
 \item{count}{For \code{peers()}: if \code{TRUE}, return one row per reference
 DMU with the number of \emph{other} DMUs whose reference set contains it, rather
 than the long table of peers.}

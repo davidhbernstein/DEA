@@ -185,7 +185,7 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
   }
   L <- out$lambda
   if (!is.null(L)) {
-    L[abs(L) < .DEA_CONSTANTS$TOL_LAMBDA] <- 0
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
     dimnames(L) <- list(d$dmu, d$ref)
   }
 

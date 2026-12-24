@@ -301,7 +301,7 @@ peers.dea <- function(object, threshold = 1e-8, count = FALSE, ...) {
       call. = FALSE
     )
   }
-  M <- L > threshold
+  M <- L > .dea_peer_cut(threshold)
   M[is.na(M)] <- FALSE
   if (isTRUE(object$self_ref) && !isTRUE(object$super)) {
     d <- seq_len(min(dim(M)))
@@ -898,6 +898,15 @@ nobs.dea_cross <- function(object, ...) object$n
   }
 }
 
+# The cut on lambda that makes a peer. A fit has already zeroed its noise in
+# .dea_clean_lambda(), and the weights it kept below TOL_LAMBDA are there
+# because they supply a real share of the DMU, so at the default threshold, or
+# any lower one, every weight the fit kept is a peer. A higher threshold is
+# the caller's own cut and applies as given.
+.dea_peer_cut <- function(threshold) {
+  if (threshold <= .DEA_CONSTANTS$TOL_LAMBDA) 0 else threshold
+}
+
 .dea_peer_table <- function(L, dmu, ref, threshold, who) {
   dmu <- .dea_unit_labels(dmu)
   ref <- .dea_unit_labels(ref)
@@ -907,7 +916,7 @@ nobs.dea_cross <- function(object, ...) object$n
       call. = FALSE
     )
   }
-  idx <- which(L > threshold, arr.ind = TRUE)
+  idx <- which(L > .dea_peer_cut(threshold), arr.ind = TRUE)
   if (!nrow(idx)) {
     return(data.frame(
       dmu = dmu[0], peer = ref[0],
@@ -964,7 +973,7 @@ nobs.dea_cross <- function(object, ...) object$n
   if (is.null(L) || !isTRUE(object$self_ref) || isTRUE(object$super)) {
     return(rep(FALSE, object$n))
   }
-  M <- L > .DEA_CONSTANTS$TOL_LAMBDA
+  M <- L > .dea_peer_cut(.DEA_CONSTANTS$TOL_LAMBDA)
   M[is.na(M)] <- FALSE
   d <- seq_len(min(dim(M)))
   M[cbind(d, d)] <- FALSE
