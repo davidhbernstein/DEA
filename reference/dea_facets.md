@@ -160,7 +160,7 @@ f$class
 sim <- dea_sim(30, 2, 1, seed = 2)
 dea_facets(sim$x, sim$y, rts = "crs")
 #> --- Extreme-efficient DMUs and efficient faces ---
-#> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0.02 sec)
+#> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0.01 sec)
 #> 
 #> 
 #> extreme efficient         efficient  weakly efficient       inefficient 
