@@ -461,3 +461,5 @@ plot.dea_subsample <- function(x, sort = TRUE, ...) {
     ), ...
   )
 }
+
+nobs.dea_subsample <- function(object, ...) object$n

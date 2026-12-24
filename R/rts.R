@@ -150,3 +150,5 @@ summary.dea_rts <- function(object, ...) {
   print(utils::head(object$table, 10))
   invisible(object)
 }
+
+nobs.dea_rts <- function(object, ...) object$n
