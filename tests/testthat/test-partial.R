@@ -192,25 +192,18 @@ test_that("an FDH output score is not capped by a zero output", {
   expect_equal(unname(f$eff), c(1, 1, 1, 1))
   expect_true(all(f$status == 0L))
   # The order-m and order-alpha estimators share the ratios.
-  expect_equal(
-    unname(suppressWarnings(dea_orderalpha(x, y, alpha = 1,
-      orientation = "out"
-    ))$eff),
-    c(1, 1, 1, 1)
-  )
-  expect_true(all(suppressWarnings(dea_orderm(x, y,
-    m = 50,
-    orientation = "out"
-  ))$eff >= 1 - 1e-6))
+  a <- suppressWarnings(dea_orderalpha(x, y, alpha = 1, orientation = "out"))
+  expect_equal(unname(a$eff), c(1, 1, 1, 1))
+  m <- suppressWarnings(dea_orderm(x, y, m = 50, orientation = "out"))
+  expect_true(all(m$eff >= 1 - 1e-6))
   # An evaluated DMU with every output zero, scored against an external
   # reference set, can expand without limit: NA with status 3 (unbounded),
   # as the linear programs report it, not a score.
   x0 <- cbind(c(4, 3))
   y0 <- cbind(c(0, 2), c(0, 4))
-  g <- suppressWarnings(dea(x0, y0,
-    rts = "fdh", orientation = "out",
-    xref = x, yref = y
-  ))
+  g <- suppressWarnings(
+    dea(x0, y0, rts = "fdh", orientation = "out", xref = x, yref = y)
+  )
   expect_true(is.na(g$eff[1]))
   expect_identical(g$status, c(3L, 0L))
   # The second, (3; 2, 4), lies outside the reference technology: DMU 1 gives
@@ -225,9 +218,10 @@ test_that("an FDH output score is not capped by a zero output", {
     }
   )
   expect_true(any(grepl("UNBOUNDED", msgs, fixed = TRUE)))
-  h <- suppressWarnings(dea_orderalpha(x0, y0,
-    alpha = 1, orientation = "out",
-    xref = x, yref = y
-  ))
+  h <- suppressWarnings(
+    dea_orderalpha(x0, y0,
+      alpha = 1, orientation = "out", xref = x, yref = y
+    )
+  )
   expect_identical(h$status, c(3L, 0L))
 })
