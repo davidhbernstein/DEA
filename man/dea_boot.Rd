@@ -258,10 +258,10 @@ scores shrinks like \eqn{n^{-2/(p+q+1)}} while its standard error shrinks like
 it dominates: an interval for the mean built from the scores' sample variance
 does not cover at its nominal rate however large \eqn{n} is. Kneip,
 Simar and Wilson (2015) give central limit theorems for means with a
-generalised-jackknife bias correction, and Kneip, Simar and Wilson (2016) the
-tests built on them (comparing mean efficiency across groups, convexity,
-returns to scale), using sample splitting. This package does not implement
-them.
+generalised-jackknife bias correction, which \code{\link{dea_mean}} computes.
+Kneip, Simar and Wilson (2016) give the tests built on them (comparing mean
+efficiency across groups, convexity, returns to scale), using sample splitting.
+This package does not implement those.
 
 \strong{Homogeneity.} This is the \emph{homogeneous} bootstrap: it assumes the
 distribution of inefficiency does not depend on the input-output mix, so that
