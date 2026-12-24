@@ -205,7 +205,7 @@ w <- dea_weak(x, product, co2)
 w
 #> --- Weak disposability of undesirable outputs ---
 #> technology:  VRS, kuosmanen formulation
-#> DMUs: 50   inputs: 2   good outputs: 1   bad outputs: 1   (0.005 sec)
+#> DMUs: 50   inputs: 2   good outputs: 1   bad outputs: 1   (0.007 sec)
 #> bad output(s): CO2
 #> 
 #> beta: the proportion by which good output could rise and bad output

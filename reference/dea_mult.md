@@ -208,7 +208,7 @@ m <- dea_mult(x, y)
 m
 #> --- Multiplicative (piecewise Cobb-Douglas) model ---
 #> technology:  VRS  (units invariant)
-#> DMUs: 70   inputs: 5   outputs: 3   (0.004 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.006 sec)
 #> 
 #> efficiency, exp(-total log slack); 1 = on the frontier
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

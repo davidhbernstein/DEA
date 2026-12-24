@@ -193,7 +193,7 @@ r
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 40   inputs: 2   outputs: 2   (0.009 sec)
+#> DMUs: 40   inputs: 2   outputs: 2   (0.014 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -218,7 +218,7 @@ dea_undesirable(x, good, co2, method = "input")
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 40   inputs: 3   outputs: 1   (0.006 sec)
+#> DMUs: 40   inputs: 3   outputs: 1   (0.009 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
