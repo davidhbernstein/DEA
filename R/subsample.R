@@ -81,6 +81,7 @@
 dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
                           m_grid = NULL, B_select = 200L, window = 3L,
                           seed = NULL, ncores = 1L, progress = interactive()) {
+  .dea_check_flags(progress = progress)
   call <- match.call()
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea().", call. = FALSE)

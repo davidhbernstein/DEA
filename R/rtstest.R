@@ -218,6 +218,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
                          m = NULL, m_grid = NULL, B_select = 200L, window = 3L,
                          seed = NULL, ncores = 1L, progress = interactive(),
                          scaling = TRUE) {
+  .dea_check_flags(progress = progress, scaling = scaling)
   call <- match.call()
   .dea_check_data_arg(data)
   h0 <- .match_arg_ci(h0, c("crs", "nirs", "ndrs"), "h0")

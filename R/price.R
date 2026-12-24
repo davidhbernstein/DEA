@@ -37,6 +37,7 @@ dea_cost <- function(x, y, w, data = NULL,
                      peers = TRUE,
                      scaling = TRUE,
                      xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_cost",
     parent.frame()
@@ -52,6 +53,7 @@ dea_revenue <- function(x, y, r, data = NULL,
                         peers = TRUE,
                         scaling = TRUE,
                         xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_revenue",
     parent.frame()
@@ -100,6 +102,7 @@ dea_profit <- function(x, y, w, r, data = NULL,
                        peers = TRUE,
                        scaling = TRUE,
                        xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_profit",
     parent.frame()

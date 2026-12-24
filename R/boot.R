@@ -38,6 +38,7 @@ dea_boot <- function(object, B = 2000, alpha = 0.05,
                      bw = c("silverman", "nrd0", "ucv", "sj"),
                      seed = NULL, ncores = 1L, progress = interactive(),
                      method = c("homogeneous", "heterogeneous")) {
+  .dea_check_flags(progress = progress)
   method <- .match_arg_ci(method, c("homogeneous", "heterogeneous"), "method")
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea(). The Simar-Wilson bootstrap is ",

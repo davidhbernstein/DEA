@@ -74,6 +74,7 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
                    orientation = c("in", "out"),
                    slack = TRUE, peers = TRUE, scaling = TRUE,
                    xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(slack = slack, peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_nd",
     parent.frame()

@@ -71,6 +71,7 @@ dea_hyperbolic <- function(x, y, data = NULL,
                            rts = c("crs", "vrs", "nirs", "ndrs", "fdh"),
                            slack = TRUE, peers = TRUE, scaling = TRUE,
                            xref = NULL, yref = NULL, dataref = NULL, ...) {
+  .dea_check_flags(slack = slack, peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_hyperbolic",
     parent.frame()

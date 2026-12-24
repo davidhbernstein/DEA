@@ -75,6 +75,7 @@ dea_mult <- function(x, y, data = NULL,
                      rts = c("vrs", "crs", "nirs", "ndrs"),
                      peers = TRUE,
                      xref = NULL, yref = NULL, dataref = NULL) {
+  .dea_check_flags(peers = peers)
   call <- match.call()
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs"), "rts")
   t0 <- proc.time()[["elapsed"]]

@@ -60,6 +60,7 @@ dea_rts <- function(x, y, data = NULL,
                     orientation = c("in", "out"),
                     tol = 1e-6,
                     scaling = TRUE, ...) {
+  .dea_check_flags(scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_rts",
     parent.frame()

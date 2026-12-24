@@ -47,6 +47,7 @@ dea_add <- function(x, y, data = NULL,
                     scaling = TRUE,
                     xref = NULL, yref = NULL, dataref = NULL,
                     super = FALSE, ...) {
+  .dea_check_flags(peers = peers, scaling = scaling)
   .dea_reject_dots(
     match.call(expand.dots = FALSE)$..., "dea_add",
     parent.frame()
