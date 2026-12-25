@@ -245,7 +245,7 @@ dea_cone(sim$x, sim$y, A = A, rts = "crs")
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  CRS, input orientation
-#> DMUs: 40   inputs: 2   outputs: 2   (0.011 sec)
+#> DMUs: 40   inputs: 2   outputs: 2   (0.007 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
