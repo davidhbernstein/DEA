@@ -148,7 +148,7 @@ suppressWarnings(dea(x[inp, ], y[inp, ], rts = "vrs", orientation = "in",
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 49   inputs: 5   outputs: 3   (0.01 sec)
+#> DMUs: 49   inputs: 5   outputs: 3   (0.011 sec)
 #> scored against an EXTERNAL reference set of 21 DMUs; scores are not bounded by 1
 #> 
 #> theta (input-oriented, 1 = on the frontier)

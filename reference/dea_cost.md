@@ -209,7 +209,7 @@ re <- dea_revenue(X, Y, r = c(3, 2.5, 1.8), rts = "crs")
 re
 #> --- Revenue efficiency ---
 #> technology:  CRS
-#> DMUs: 70   inputs: 5   outputs: 3   (0.013 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.014 sec)
 #> 
 #> revenue efficiency (1 = best)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 

@@ -245,7 +245,7 @@ summary(fit)
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 100   inputs: 2   outputs: 1   (0.021 sec)
+#> DMUs: 100   inputs: 2   outputs: 1   (0.022 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -279,7 +279,7 @@ dea_sbm(sim$x, sim$y, rts = "vrs")
 #> --- Data envelopment analysis ---
 #> model:       slacks-based measure (Tone 2001)
 #> technology:  VRS, non-oriented
-#> DMUs: 100   inputs: 2   outputs: 1   (0.014 sec)
+#> DMUs: 100   inputs: 2   outputs: 1   (0.016 sec)
 #> 
 #> rho (1 = Pareto-Koopmans efficient)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -328,7 +328,7 @@ dea_malmquist(rbind(sim$x, later$x * 0.95), rbind(sim$y, later$y * 1.08),
 dea_cost(sim$x, sim$y, w = c(1.2, 0.8), rts = "crs")
 #> --- Cost efficiency ---
 #> technology:  CRS
-#> DMUs: 100   inputs: 2   outputs: 1   (0.016 sec)
+#> DMUs: 100   inputs: 2   outputs: 1   (0.02 sec)
 #> 
 #> cost efficiency (1 = best)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -346,7 +346,7 @@ dea_cross(sim$x, sim$y, secondary = "benevolent")
 #> --- Cross-efficiency ---
 #> technology:  CRS, input oriented
 #> secondary goal: benevolent
-#> DMUs: 100   raters: 100   (0.021 sec)
+#> DMUs: 100   raters: 100   (0.023 sec)
 #> 
 #> cross-efficiency (mean appraisal by every rater)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
