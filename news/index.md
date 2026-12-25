@@ -153,6 +153,14 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
 
 ### Behaviour change
 
+- [`dea_rts_test()`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
+  defaults to `orientation = "out"`; it was `"in"`. When inputs are
+  bounded away from zero the input-oriented statistic does not approach
+  one under constant returns, so the old default rejected a true null
+  however large the sample. `orientation = "in"` still runs, and still
+  warns when more than a quarter of the DMUs are affected.
+  [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md) and
+  the other functions keep `"in"`.
 - [`dea_ddf()`](https://davidhbernstein.github.io/DEA/reference/dea_ddf.md)
   runs a second-stage slack program by default (`slack = TRUE`), so
   `efficient` now means Pareto-Koopmans efficiency (beta = 0 and no
@@ -336,6 +344,13 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   ([\#59](https://github.com/davidhbernstein/DEA/issues/59)).
 
 ### Documentation
+
+- [`?dea_rts_test`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
+  gives the source of its scaling rate, Simar and Wilson (2011), and
+  says that Kneip, Simar and Wilson (2016) proved a faster one under
+  constant returns.
+  [`?dea_sim`](https://davidhbernstein.github.io/DEA/reference/dea_sim.md)
+  credits the constant-returns rate to Park, Jeong and Simar (2010).
 
 - [`?dea_boot`](https://davidhbernstein.github.io/DEA/reference/dea_boot.md)
   says which DMUs the heterogeneous bootstrap cannot score under

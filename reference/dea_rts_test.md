@@ -13,7 +13,7 @@ p-value to a statement about the sample.
 
 ``` r
 dea_rts_test(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
-             orientation = c("in", "out"),
+             orientation = c("out", "in"),
              method = c("subsample", "bootstrap"), B = 2000, alpha = 0.05,
              bw = c("silverman", "nrd0", "ucv", "sj"),
              m = NULL, m_grid = NULL, B_select = 200L, window = 3L,
@@ -44,9 +44,12 @@ plot(x, ...)
 
 - orientation:
 
-  `"in"` or `"out"`, as in
-  [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md). Read
-  **What this test cannot be asked** below before choosing `"in"`.
+  `"out"`, the default, or `"in"`. This differs from
+  [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md), whose
+  default is `"in"`, because the input-oriented test rejects a true null
+  when inputs are bounded away from zero: read **What this test cannot
+  be asked** below before choosing `"in"`. The default was `"in"` until
+  1.2.0.
 
 - method:
 
@@ -309,9 +312,11 @@ about that are choices:
   would subtract it.
 
 - **\\\kappa\\ is the variable-returns rate**, \\2/(p+q+1)\\, whatever
-  `h0` is. The statistic contrasts two estimators and converges no
-  faster than the slower one; under `h0 = "crs"` that is not the
-  restricted one.
+  `h0` is, as in Simar and Wilson (2011). Kneip, Simar and Wilson (2016)
+  later proved that under constant returns the variable-returns
+  estimator attains the faster \\2/(p+q)\\, so under `h0 = "crs"` the
+  scaling used here is slower than the asymptotic one, which makes the
+  test conservative.
 
 - **\\m\\ is chosen by minimum volatility of the critical value**, the
   \\1-\alpha\\ quantile of \\\tau^\*\_m\\, using the same rule and the
@@ -377,24 +382,24 @@ Nor is the gap a constant that could be corrected for. The same
 measurement over nine designs, 100 replications each, \\n\\ from 50 to
 1600:
 
-|                     |        |          |                    |
-|---------------------|--------|----------|--------------------|
-| design              | theory | measured | 95% interval       |
-| \\p = 1, q = 1\\    | -0.667 | -0.759   | \[-0.789, -0.728\] |
-| \\p = 2, q = 1\\    | -0.500 | -0.594   | \[-0.613, -0.574\] |
-| \\p = 3, q = 1\\    | -0.400 | -0.476   | \[-0.490, -0.460\] |
-| \\p = 2, q = 2\\    | -0.400 | -0.397   | \[-0.412, -0.382\] |
-| \\p = 3, q = 2\\    | -0.333 | -0.303   | \[-0.315, -0.289\] |
-| CES, \\\rho = -10\\ | -0.500 | -0.587   | \[-0.607, -0.567\] |
-| 2 facets            | -0.500 | -0.617   | \[-0.635, -0.596\] |
-| 4 facets, \\p = 3\\ | -0.400 | -0.455   | \[-0.471, -0.439\] |
-| half-normal \\u\\   | -0.500 | -0.552   | \[-0.569, -0.535\] |
+|                     |           |          |                    |
+|---------------------|-----------|----------|--------------------|
+| design              | rate used | measured | 95% interval       |
+| \\p = 1, q = 1\\    | -0.667    | -0.759   | \[-0.789, -0.728\] |
+| \\p = 2, q = 1\\    | -0.500    | -0.594   | \[-0.613, -0.574\] |
+| \\p = 3, q = 1\\    | -0.400    | -0.476   | \[-0.490, -0.460\] |
+| \\p = 2, q = 2\\    | -0.400    | -0.397   | \[-0.412, -0.382\] |
+| \\p = 3, q = 2\\    | -0.333    | -0.303   | \[-0.315, -0.289\] |
+| CES, \\\rho = -10\\ | -0.500    | -0.587   | \[-0.607, -0.567\] |
+| 2 facets            | -0.500    | -0.617   | \[-0.635, -0.596\] |
+| 4 facets, \\p = 3\\ | -0.400    | -0.455   | \[-0.471, -0.439\] |
+| half-normal \\u\\   | -0.500    | -0.552   | \[-0.569, -0.535\] |
 
-With one output the statistic falls faster than theory in every design.
-With two it matches theory at \\p = 2\\ and falls slower at \\p = 3\\.
-The inefficiency distribution matters too. So the theoretical rate is
-kept: it is wrong in both directions, and no other single number is less
-wrong.
+With one output the statistic falls faster than the rate used in every
+design. With two it matches it at \\p = 2\\ and falls slower at \\p =
+3\\. The inefficiency distribution matters too. Every measured rate is
+slower than the asymptotic \\-2/(p+q)\\, which is therefore no better a
+choice at these sample sizes.
 
 ## Size in more dimensions
 
@@ -527,7 +532,7 @@ r
 #> --- Simar-Wilson test of returns to scale ---
 #> H0: the technology is CRS    H1: VRS    (output orientation)
 #> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5
-#> B = 299   n = 80   2.04 sec
+#> B = 299   n = 80   2.22 sec
 #> 
 #> statistic lies in (0, 1]; the test rejects for SMALL values
 #>                statistic p_value reject

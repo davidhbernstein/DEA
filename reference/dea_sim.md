@@ -187,15 +187,16 @@ distance function's two-sided direction, which also moves inputs down.
 rate worsens with every variable added. For the radial estimator with
 \\p\\ inputs and \\q\\ outputs, \$\$\|\hat\theta - \theta\| =
 O_p(n^{-2/(p+q+1)})\$\$ under variable returns (Kneip, Park and Simar
-1998), \\O_p(n^{-2/(p+q)})\\ under constant returns (Park, Simar and
-Weiner 2000), and \\O_p(n^{-1/(p+q)})\\ for the free disposal hull.
-Squaring doubles the exponent, so regressing log mean squared error on
-log \\n\\ over a grid of sample sizes has slope \\-4/(p+q+1)\\,
-\\-4/(p+q)\\ and \\-2/(p+q)\\ respectively. That number, not \\-1\\, is
-the benchmark: the familiar root-\\n\\ slope is reached only at \\p + q
-= 3\\ under variable returns, and at \\p + q = 8\\ the slope is
-\\-4/9\\, so a hundredfold increase in sample size buys about a factor
-of 8 in mean squared error where a parametric estimator would buy 100.
+1998), \\O_p(n^{-2/(p+q)})\\ under constant returns (Park, Jeong and
+Simar 2010), and \\O_p(n^{-1/(p+q)})\\ for the free disposal hull (Park,
+Simar and Weiner 2000). Squaring doubles the exponent, so regressing log
+mean squared error on log \\n\\ over a grid of sample sizes has slope
+\\-4/(p+q+1)\\, \\-4/(p+q)\\ and \\-2/(p+q)\\ respectively. That number,
+not \\-1\\, is the benchmark: the familiar root-\\n\\ slope is reached
+only at \\p + q = 3\\ under variable returns, and at \\p + q = 8\\ the
+slope is \\-4/9\\, so a hundredfold increase in sample size buys about a
+factor of 8 in mean squared error where a parametric estimator would buy
+100.
 
 These are worst-case rates over a class of technologies. On a frontier
 that happens to be linear the estimator does better, so a slope
@@ -207,6 +208,10 @@ flatter is.
 Kneip, A., Park, B. U. and Simar, L. (1998). A note on the convergence
 of nonparametric DEA estimators for production efficiency scores.
 *Econometric Theory* 14, 783–793.
+
+Park, B. U., Jeong, S.-O. and Simar, L. (2010). Asymptotic distribution
+of conical-hull estimators of directional edges. *The Annals of
+Statistics* 38, 1320–1340.
 
 Park, B. U., Simar, L. and Weiner, C. (2000). The FDH estimator for
 productivity efficiency scores. *Econometric Theory* 16, 855–877.

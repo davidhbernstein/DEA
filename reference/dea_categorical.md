@@ -150,7 +150,7 @@ r <- dea_categorical(x, y, catg)
 r
 #> --- Categorical environment: nested reference sets ---
 #> technology:  VRS, input orientation
-#> DMUs: 90   inputs: 2   outputs: 1   categories: 3   (0.034 sec)
+#> DMUs: 90   inputs: 2   outputs: 1   categories: 3   (0.037 sec)
 #> 
 #> category 1 is the LEAST favourable environment and is scored against
 #> itself alone; each later one is scored against every category up to it
