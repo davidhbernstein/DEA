@@ -107,3 +107,19 @@ test_that(paste0(
   expect_lt(max(b$boot[78, ]), 1e3)
   expect_true(all(is.finite(b$table$bias)) && all(is.finite(b$table$se)))
 })
+
+test_that("nobs() on a bootstrap fit is the number of DMUs", {
+  d <- dea_sim(20, 1, 1, seed = 5)
+  b <- dea_boot(dea(d$x, d$y), B = 10, seed = 1, progress = FALSE)
+  expect_identical(nobs(b), 20L)
+})
+
+test_that("nobs() on an rts table and a subsample is the number of DMUs", {
+  d <- dea_sim(20, 2, 1, seed = 1)
+  # So few draws leave some DMUs without an interval, and it says so.
+  s <- suppressWarnings(
+    dea_subsample(dea(d$x, d$y), m = 10, B = 20, seed = 1, progress = FALSE)
+  )
+  expect_identical(nobs(s), 20L)
+  expect_identical(nobs(dea_rts(d$x, d$y)), 20L)
+})

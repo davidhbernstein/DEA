@@ -1,6 +1,7 @@
 \name{dea_facets}
 \alias{dea_facets}
 \alias{print.dea_facets}
+\alias{plot.dea_facets}
 \title{Extreme-efficient DMUs and efficient faces}
 \description{
 Classifies every DMU as extreme efficient, efficient but not extreme, weakly
@@ -15,17 +16,21 @@ dea_facets(x, y, data = NULL, rts = c("vrs", "crs", "nirs", "ndrs"),
            orientation = c("in", "out"), max_sets = 1e5, \dots)
 
 \method{print}{dea_facets}(x, \dots)
+
+\method{plot}{dea_facets}(x, \dots)
 }
 \arguments{
 \item{x, y, data}{Inputs and outputs, in any of the forms accepted by
-\code{\link{dea}}. For \code{print}, an object of class \code{"dea_facets"}.}
+\code{\link{dea}}. For \code{print} and \code{plot}, an object of
+class \code{"dea_facets"}.}
 \item{rts}{Returns to scale, as in \code{\link{dea}}.}
 \item{orientation}{The radial orientation used only to tell weakly efficient
 DMUs (radial score 1 with slack left) from inefficient ones. The other classes
 and the faces do not depend on it.}
 \item{max_sets}{The most sets of DMUs to examine while looking for faces; see
 Details.}
-\item{\dots}{Ignored by \code{print}; refused by \code{dea_facets}.}
+\item{\dots}{Ignored by \code{print}; passed to \code{\link[graphics]{barplot}}
+by \code{plot}; refused by \code{dea_facets}.}
 }
 \value{
 An object of class \code{"dea_facets"}:

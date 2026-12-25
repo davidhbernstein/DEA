@@ -116,3 +116,10 @@ test_that("what the theorems do not cover is refused", {
   no(f, "`splits`", splits = 1.5)
   no(f, "centre", centre = "median")
 })
+
+test_that("nobs() counts every DMU, not n_kappa", {
+  d <- dea_sim(60, 3, 2, seed = 4)
+  m <- dea_mean(dea(d$x, d$y), splits = 1, seed = 1)
+  expect_lt(m$n_kappa, 60L)
+  expect_identical(nobs(m), 60L)
+})

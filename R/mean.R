@@ -220,3 +220,6 @@ print.dea_mean <- function(x, digits = 4, ...) {
   }
   invisible(x)
 }
+
+# The DMUs behind the mean, not n_kappa, which only sets the standard error.
+nobs.dea_mean <- function(object, ...) object$n

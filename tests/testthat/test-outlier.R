@@ -203,3 +203,8 @@ test_that(paste0(
   expect_true(all(is.infinite(z3$log_ratio[z3$ratio > 0])))
   expect_false(any(is.nan(w$ratio)))
 })
+
+test_that("nobs() on an outlier fit is the number of DMUs", {
+  d <- dea_sim(20, 2, 1, seed = 5)
+  expect_identical(nobs(dea_outlier(d$x, d$y)), 20L)
+})

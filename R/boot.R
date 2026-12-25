@@ -653,3 +653,5 @@ summary.dea_boot <- function(object, ...) {
   }
   S
 }
+
+nobs.dea_boot <- function(object, ...) object$n
