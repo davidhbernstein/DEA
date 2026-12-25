@@ -87,6 +87,11 @@ then.
 
 ## Behaviour change
 
+* `dea_rts_test()` defaults to `orientation = "out"`; it was `"in"`. When inputs
+  are bounded away from zero the input-oriented statistic does not approach one
+  under constant returns, so the old default rejected a true null however large
+  the sample. `orientation = "in"` still runs, and still warns when more than a
+  quarter of the DMUs are affected. `dea()` and the other functions keep `"in"`.
 * `dea_ddf()` runs a second-stage slack program by default (`slack = TRUE`),
   so `efficient` now means Pareto-Koopmans efficiency (beta = 0 and no slack
   left), as it does for `dea()`, `dea_sbm()` and `dea_add()`. In 1.1.0 it was
@@ -196,6 +201,10 @@ then.
 
 ## Documentation
 
+* `?dea_rts_test` gives the source of its scaling rate, Simar and Wilson (2011),
+  and says that Kneip, Simar and Wilson (2016) proved a faster one under constant
+  returns. `?dea_sim` credits the constant-returns rate to Park, Jeong and Simar
+  (2010).
 * `?dea_boot` says which DMUs the heterogeneous bootstrap cannot score under
   variable returns (the largest output input-oriented; the smallest inputs, and
   with p > 1 often more of the low-input frontier, output-oriented), and that

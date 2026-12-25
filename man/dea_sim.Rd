@@ -146,8 +146,9 @@ rate worsens with every variable added. For the radial estimator with \eqn{p}
 inputs and \eqn{q} outputs,
 \deqn{|\hat\theta - \theta| = O_p(n^{-2/(p+q+1)})}
 under variable returns (Kneip, Park and Simar 1998),
-\eqn{O_p(n^{-2/(p+q)})} under constant returns (Park, Simar and Weiner 2000),
-and \eqn{O_p(n^{-1/(p+q)})} for the free disposal hull. Squaring doubles the
+\eqn{O_p(n^{-2/(p+q)})} under constant returns (Park, Jeong and Simar 2010),
+and \eqn{O_p(n^{-1/(p+q)})} for the free disposal hull (Park, Simar and Weiner
+2000). Squaring doubles the
 exponent, so regressing log mean squared error on log \eqn{n} over a grid of
 sample sizes has slope \eqn{-4/(p+q+1)}, \eqn{-4/(p+q)} and \eqn{-2/(p+q)}
 respectively. That number, not \eqn{-1}, is the benchmark: the familiar
@@ -164,6 +165,10 @@ the target is not a defect; only a slope materially flatter is.
 Kneip, A., Park, B. U. and Simar, L. (1998). A note on the convergence of
 nonparametric DEA estimators for production efficiency scores.
 \emph{Econometric Theory} 14, 783--793.
+
+Park, B. U., Jeong, S.-O. and Simar, L. (2010). Asymptotic distribution of
+conical-hull estimators of directional edges. \emph{The Annals of Statistics}
+38, 1320--1340.
 
 Park, B. U., Simar, L. and Weiner, C. (2000). The FDH estimator for
 productivity efficiency scores. \emph{Econometric Theory} 16, 855--877.

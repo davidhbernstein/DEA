@@ -392,7 +392,7 @@ print.dea_sim <- function(x, ...) {
 #                         O_p( n^(-2/(p+q))   )   constant returns
 #                         O_p( n^(-1/(p+q))   )   free disposal hull
 #
-# (Kneip, Park and Simar 1998; Park, Simar and Weiner 2000; Park, Simar and
+# (Kneip, Park and Simar 1998; Park, Jeong and Simar 2010; Park, Simar and
 # Weiner 2000 for FDH.)  Squaring doubles the exponent, so regressing
 # log MSE on log n over a grid of sample sizes has slope
 #
