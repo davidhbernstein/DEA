@@ -264,3 +264,21 @@ test_that("dea_cone() transforms an external reference set too", {
   ))
   expect_equal(unname(got$eff), unname(want$eff))
 })
+
+test_that("dea_wr() has no intercept under constant returns, like dea()", {
+  set.seed(1)
+  x <- matrix(runif(20, 1, 9), 10)
+  y <- matrix(runif(10, 1, 9), 10)
+  r <- wr_ratio("v", 1, 2, lower = 0.2, upper = 3)
+  w <- dea_wr(x, y, restrictions = r, rts = "crs")
+  expect_null(w$u0)
+  expect_identical(colnames(multipliers(w)), c("v_x1", "v_x2", "u_y1"))
+  expect_identical(
+    colnames(multipliers(w)),
+    colnames(multipliers(dea(x, y, rts = "crs", multipliers = TRUE)))
+  )
+  # With an intercept it is still reported, one value per DMU.
+  v <- dea_wr(x, y, restrictions = r, rts = "vrs")
+  expect_length(v$u0, 10L)
+  expect_false(anyNA(v$u0))
+})
