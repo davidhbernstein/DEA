@@ -69,7 +69,10 @@ efficient set starts from.</p>
 <span>           orientation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"in"</span>, <span class="st">"out"</span><span class="op">)</span>, max_sets <span class="op">=</span> <span class="fl">1e5</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'dea_facets'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'dea_facets'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -78,7 +81,8 @@ efficient set starts from.</p>
 
 <dl><dt id="arg-x-y-data">x, y, data<a class="anchor" aria-label="anchor" href="#arg-x-y-data"></a></dt>
 <dd><p>Inputs and outputs, in any of the forms accepted by
-<code><a href="dea.html">dea</a></code>. For <code>print</code>, an object of class <code>"dea_facets"</code>.</p></dd>
+<code><a href="dea.html">dea</a></code>. For <code>print</code> and <code>plot</code>, an object of
+class <code>"dea_facets"</code>.</p></dd>
 
 <dt id="arg-rts">rts<a class="anchor" aria-label="anchor" href="#arg-rts"></a></dt>
 <dd><p>Returns to scale, as in <code><a href="dea.html">dea</a></code>.</p></dd>
@@ -93,7 +97,8 @@ and the faces do not depend on it.</p></dd>
 Details.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Ignored by <code>print</code>; refused by <code>dea_facets</code>.</p></dd>
+<dd><p>Ignored by <code>print</code>; passed to <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></code>
+by <code>plot</code>; refused by <code>dea_facets</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -174,7 +179,7 @@ reference set.</p></div>
 <span class="r-in"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu">dea_facets</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, rts <span class="op">=</span> <span class="st">"vrs"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">f</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Extreme-efficient DMUs and efficient faces ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0.01 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> extreme efficient         efficient  weakly efficient       inefficient </span>
@@ -192,7 +197,7 @@ reference set.</p></div>
 <span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="dea_sim.html">dea_sim</a></span><span class="op">(</span><span class="fl">30</span>, <span class="fl">2</span>, <span class="fl">1</span>, seed <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">dea_facets</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">x</span>, <span class="va">sim</span><span class="op">$</span><span class="va">y</span>, rts <span class="op">=</span> <span class="st">"crs"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Extreme-efficient DMUs and efficient faces ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0.01 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> extreme efficient         efficient  weakly efficient       inefficient </span>

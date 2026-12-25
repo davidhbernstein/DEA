@@ -391,6 +391,7 @@ Efficiency scores, one function per model.
   : Cross-efficiency
 - [`dea_merge()`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
   [`print(`*`<dea_merge>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
+  [`plot(`*`<dea_merge>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
   : Potential gains from mergers
 
 ## Inference
@@ -430,6 +431,7 @@ Intervals, tests and second-stage regression.
   : Wilson's outlier statistic
 - [`dea_facets()`](https://davidhbernstein.github.io/DEA/reference/dea_facets.md)
   [`print(`*`<dea_facets>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_facets.md)
+  [`plot(`*`<dea_facets>`*`)`](https://davidhbernstein.github.io/DEA/reference/dea_facets.md)
   : Extreme-efficient DMUs and efficient faces
 - [`dea_panel()`](https://davidhbernstein.github.io/DEA/reference/dea_malmquist.md)
   [`dea_malmquist()`](https://davidhbernstein.github.io/DEA/reference/dea_malmquist.md)

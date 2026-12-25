@@ -65,7 +65,10 @@ their outputs, and is scored against the original reference set.</p>
 <span>          xref <span class="op">=</span> <span class="cn">NULL</span>, yref <span class="op">=</span> <span class="cn">NULL</span>, dataref <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'dea_merge'</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">4</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">4</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'dea_merge'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -74,8 +77,8 @@ their outputs, and is scored against the original reference set.</p>
 
 <dl><dt id="arg-x-y-data">x, y, data<a class="anchor" aria-label="anchor" href="#arg-x-y-data"></a></dt>
 <dd><p>Inputs and outputs of the DMUs that may merge, in any of the
-forms accepted by <code><a href="dea.html">dea</a></code>. For <code>print</code>, an object of class
-<code>"dea_merge"</code>.</p></dd>
+forms accepted by <code><a href="dea.html">dea</a></code>. For <code>print</code> and <code>plot</code>, an
+object of class <code>"dea_merge"</code>.</p></dd>
 
 <dt id="arg-groups">groups<a class="anchor" aria-label="anchor" href="#arg-groups"></a></dt>
 <dd><p>A list with one element per merger, each giving the DMUs that
@@ -101,7 +104,8 @@ it may have a different number of DMUs.</p></dd>
 <dd><p>Rounding for <code>print</code>.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Ignored by <code>print</code>; refused by <code>dea_merge</code>.</p></dd>
+<dd><p>Ignored by <code>print</code>; passed to <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">barplot</a></code>
+by <code>plot</code>; refused by <code>dea_merge</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -225,7 +229,7 @@ chapter 9. New York: Springer.</p>
 <span class="r-in"><span>          orientation <span class="op">=</span> <span class="st">"out"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Potential gains from mergers (Bogetoft and Wang) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> technology:  VRS, output orientation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> mergers: 2   DMUs: 80   (0.02 sec)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> mergers: 2   DMUs: 80   (0.01 sec)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> eff &gt; 1: the merged unit could expand its outputs by that factor;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> eff &lt; 1: the partners do better apart.</span>

@@ -527,7 +527,7 @@ r
 #> --- Simar-Wilson test of returns to scale ---
 #> H0: the technology is CRS    H1: VRS    (output orientation)
 #> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5
-#> B = 299   n = 80   2.81 sec
+#> B = 299   n = 80   1.51 sec
 #> 
 #> statistic lies in (0, 1]; the test rejects for SMALL values
 #>                statistic p_value reject

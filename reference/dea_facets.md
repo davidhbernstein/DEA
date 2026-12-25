@@ -15,6 +15,9 @@ dea_facets(x, y, data = NULL, rts = c("vrs", "crs", "nirs", "ndrs"),
 
 # S3 method for class 'dea_facets'
 print(x, ...)
+
+# S3 method for class 'dea_facets'
+plot(x, ...)
 ```
 
 ## Arguments
@@ -23,7 +26,7 @@ print(x, ...)
 
   Inputs and outputs, in any of the forms accepted by
   [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md). For
-  `print`, an object of class `"dea_facets"`.
+  `print` and `plot`, an object of class `"dea_facets"`.
 
 - rts:
 
@@ -42,7 +45,9 @@ print(x, ...)
 
 - ...:
 
-  Ignored by `print`; refused by `dea_facets`.
+  Ignored by `print`; passed to
+  [`barplot`](https://rdrr.io/r/graphics/barplot.html) by `plot`;
+  refused by `dea_facets`.
 
 ## Value
 
@@ -142,7 +147,7 @@ x <- c(1, 2, 3, 4, 1); y <- c(1, 3, 4, 5, 0.5)
 f <- suppressWarnings(dea_facets(x, y, rts = "vrs"))
 f
 #> --- Extreme-efficient DMUs and efficient faces ---
-#> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0.01 sec)
+#> technology:  VRS   DMUs: 5   inputs: 1   outputs: 1   (0 sec)
 #> 
 #> 
 #> extreme efficient         efficient  weakly efficient       inefficient 
@@ -160,7 +165,7 @@ f$class
 sim <- dea_sim(30, 2, 1, seed = 2)
 dea_facets(sim$x, sim$y, rts = "crs")
 #> --- Extreme-efficient DMUs and efficient faces ---
-#> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0.01 sec)
+#> technology:  CRS   DMUs: 30   inputs: 2   outputs: 1   (0 sec)
 #> 
 #> 
 #> extreme efficient         efficient  weakly efficient       inefficient 

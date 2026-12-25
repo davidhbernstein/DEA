@@ -16,6 +16,9 @@ dea_merge(x, y, groups, data = NULL,
 
 # S3 method for class 'dea_merge'
 print(x, digits = 4, ...)
+
+# S3 method for class 'dea_merge'
+plot(x, ...)
 ```
 
 ## Arguments
@@ -25,7 +28,7 @@ print(x, digits = 4, ...)
   Inputs and outputs of the DMUs that may merge, in any of the forms
   accepted by
   [`dea`](https://davidhbernstein.github.io/DEA/reference/dea.md). For
-  `print`, an object of class `"dea_merge"`.
+  `print` and `plot`, an object of class `"dea_merge"`.
 
 - groups:
 
@@ -60,7 +63,9 @@ print(x, digits = 4, ...)
 
 - ...:
 
-  Ignored by `print`; refused by `dea_merge`.
+  Ignored by `print`; passed to
+  [`barplot`](https://rdrr.io/r/graphics/barplot.html) by `plot`;
+  refused by `dea_merge`.
 
 ## Value
 
@@ -194,7 +199,7 @@ dea_merge(sim$x, sim$y, list(c(1, 2), c(3, 4, 5)), rts = "vrs",
           orientation = "out")
 #> --- Potential gains from mergers (Bogetoft and Wang) ---
 #> technology:  VRS, output orientation
-#> mergers: 2   DMUs: 80   (0.02 sec)
+#> mergers: 2   DMUs: 80   (0.01 sec)
 #> 
 #> eff > 1: the merged unit could expand its outputs by that factor;
 #> eff < 1: the partners do better apart.
