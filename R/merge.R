@@ -101,14 +101,17 @@ dea_merge <- function(x, y, groups, data = NULL,
     )
   }
 
+  # Only partners enter a projection. A DMU in no merger may have no score
+  # against an external reference set, and NA * 0 is NA in the products below.
+  e_p <- ifelse(in_merger, e, 0)
   Xm <- M %*% X
   Ym <- M %*% Y
   if (orientation == "in") {
-    Xp <- M %*% (X * e)
+    Xp <- M %*% (X * e_p)
     Yp <- Ym
   } else {
     Xp <- Xm
-    Yp <- M %*% (Y * e)
+    Yp <- M %*% (Y * e_p)
   }
 
   f_e <- score(Xm, Ym)
