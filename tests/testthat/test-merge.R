@@ -233,3 +233,30 @@ test_that("plot and nobs read a merger fit", {
   v$table[c("learning", "harmony", "size")] <- NA_real_
   expect_error(plot(v), "No merger in this fit has a score", fixed = TRUE)
 })
+
+test_that("a DMU in no merger needs no score of its own", {
+  # Against this reference set DMU 3 has no output-oriented score: it uses
+  # less input than any reference DMU. It is in no merger, so the 1+2 merger
+  # must come out as if DMU 3 were not in the data.
+  x <- c(6, 8, 1)
+  y <- c(3, 5, 2)
+  xr <- c(5, 7, 10)
+  yr <- c(2, 6, 7)
+  for (ori in c("in", "out")) {
+    v <- suppressWarnings(dea_merge(x, y,
+      groups = list(c(1, 2)), rts = "vrs",
+      orientation = ori, xref = xr, yref = yr
+    ))
+    w <- suppressWarnings(dea_merge(x[1:2], y[1:2],
+      groups = list(c(1, 2)), rts = "vrs",
+      orientation = ori, xref = xr, yref = yr
+    ))
+    cols <- c("eff", "estar", "learning", "harmony", "size")
+    expect_equal(v$table[cols], w$table[cols], tolerance = 1e-12)
+  }
+  v <- suppressWarnings(dea_merge(x, y,
+    groups = list(c(1, 2)), rts = "vrs",
+    orientation = "out", xref = xr, yref = yr
+  ))
+  expect_true(is.na(v$individual[[3]]))
+})
