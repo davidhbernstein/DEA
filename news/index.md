@@ -130,6 +130,27 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md)’s
   own warning is suppressed inside each pair or window.
 
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods for
+  [`dea_merge()`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
+  and
+  [`dea_facets()`](https://davidhbernstein.github.io/DEA/reference/dea_facets.md)
+  fits, which stopped with base R’s error, and
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html) for `dea_boot`,
+  `dea_merge`, `dea_facets`, `dea_outlier`, `dea_mean`, `dea_rts` and
+  `dea_subsample` objects, which had no method
+  ([\#60](https://github.com/davidhbernstein/DEA/issues/60)).
+
+- [`dea_panel()`](https://davidhbernstein.github.io/DEA/reference/dea_malmquist.md),
+  [`dea_malmquist()`](https://davidhbernstein.github.io/DEA/reference/dea_malmquist.md)
+  and
+  [`dea_window()`](https://davidhbernstein.github.io/DEA/reference/dea_window.md)
+  warn when character period labels are numbers that text sorting puts
+  out of order, or are neither numbers nor year-first dates and sort
+  into an order different from the one they first appear in (“Jan”,
+  “Feb”, “Mar” sorts as Feb, Jan, Mar). A wrong order can invert the
+  index. The warning names the order used and points to a factor
+  ([\#67](https://github.com/davidhbernstein/DEA/issues/67)).
+
 ### Behaviour change
 
 - [`dea_ddf()`](https://davidhbernstein.github.io/DEA/reference/dea_ddf.md)
@@ -260,6 +281,59 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
 - [`dea_cone()`](https://davidhbernstein.github.io/DEA/reference/dea_wr.md)
   names `A` or `B` when a negative generator makes the transformed data
   negative, instead of reporting negative values in `x` or `y`.
+
+- Output-oriented free-disposal scores
+  (`dea(rts = "fdh", orientation = "out")`,
+  [`dea_orderm()`](https://davidhbernstein.github.io/DEA/reference/dea_orderm.md),
+  [`dea_orderalpha()`](https://davidhbernstein.github.io/DEA/reference/dea_orderm.md))
+  were too low, often below 1, for a DMU with a zero output, because the
+  zero was read as capping the expansion at 0. A DMU whose outputs are
+  all zero is now reported as unbounded, status 3
+  ([\#61](https://github.com/davidhbernstein/DEA/issues/61)).
+
+- With `scaling = FALSE`,
+  [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md),
+  [`dea_sbm()`](https://davidhbernstein.github.io/DEA/reference/dea_sbm.md),
+  [`dea_ddf()`](https://davidhbernstein.github.io/DEA/reference/dea_ddf.md),
+  [`dea_hyperbolic()`](https://davidhbernstein.github.io/DEA/reference/dea_hyperbolic.md)
+  and
+  [`dea_nd()`](https://davidhbernstein.github.io/DEA/reference/dea_nd.md)
+  could mark DMUs on the frontier as inefficient when a column’s values
+  were large, because second-stage slacks were cut to zero at 1e-8 in
+  the data’s own units and solver noise survived. The cut is now
+  relative to each column’s size. Results with the default
+  `scaling = TRUE` are unchanged
+  ([\#71](https://github.com/davidhbernstein/DEA/issues/71)).
+
+- `dea_ddf(direction = "range")` no longer reports a DMU that beats a
+  separate reference set in every input and output as efficient with
+  `beta` 0. It lies outside the technology, so its `beta` is now `NA`
+  with an infeasible status
+  ([\#63](https://github.com/davidhbernstein/DEA/issues/63)).
+
+- Peers much larger than the DMU they envelop are no longer dropped.
+  Every fit zeroed lambdas below 1e-8, so a DMU whose peer was about 1e8
+  times its size could be left with no peer. A small lambda is now kept
+  when it supplies at least a millionth of the DMU’s value. Scores are
+  unchanged ([\#65](https://github.com/davidhbernstein/DEA/issues/65)).
+
+- The second-stage slack program checks that its solution satisfies its
+  own constraints. On data spanning six or more orders of magnitude
+  within a column, lpSolve could report success with slacks that missed
+  them. Such a solve is now retried, and reported as a numerical
+  failure, status 5, if no retry satisfies them
+  ([\#68](https://github.com/davidhbernstein/DEA/issues/68)).
+
+- A `TRUE`/`FALSE` argument (`slack`, `peers`, `scaling`, `super`,
+  `multipliers`, `progress`, `self`, `scale_decomposition`) given
+  anything else now stops with a message naming it, instead of base R’s
+  “argument is not interpretable as logical”. A single 0 or 1 is still
+  accepted ([\#59](https://github.com/davidhbernstein/DEA/issues/59)).
+
+- `dea_malmquist(scale_decomposition = 1)` under a technology other than
+  `"crs"` returned the pure and scale split that `TRUE` is refused. It
+  is now refused too
+  ([\#59](https://github.com/davidhbernstein/DEA/issues/59)).
 
 ### Documentation
 

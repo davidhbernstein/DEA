@@ -178,7 +178,7 @@ m <- suppressWarnings(dea_merge(x, y, list(c(1, 2), c(3, 4)), rts = "crs"))
 m
 #> --- Potential gains from mergers (Bogetoft and Wang) ---
 #> technology:  CRS, input orientation
-#> mergers: 2   DMUs: 5   (0 sec)
+#> mergers: 2   DMUs: 5   (0.01 sec)
 #> 
 #> eff < 1: the merged unit could produce its outputs with that share of its inputs;
 #> eff > 1: the partners do better apart.
@@ -199,7 +199,7 @@ dea_merge(sim$x, sim$y, list(c(1, 2), c(3, 4, 5)), rts = "vrs",
           orientation = "out")
 #> --- Potential gains from mergers (Bogetoft and Wang) ---
 #> technology:  VRS, output orientation
-#> mergers: 2   DMUs: 80   (0.01 sec)
+#> mergers: 2   DMUs: 80   (0.02 sec)
 #> 
 #> eff > 1: the merged unit could expand its outputs by that factor;
 #> eff < 1: the partners do better apart.
