@@ -359,7 +359,10 @@ dea_wr <- function(x, y, restrictions, data = NULL,
     # slack sits -- so a lambda read off it does not project onto a point of
     # the technology and a "slack" read off it is not one. See the header.
     lambda = NULL, sum_lambda = NULL, slack_x = NULL, slack_y = NULL,
-    v = V, u = U, u0 = u0, multipliers = TRUE, mult_status = st,
+    # Under "crs" the multiplier program has no intercept, so u0 is NULL, as
+    # in dea(), rather than a column of NA.
+    v = V, u = U, u0 = if (identical(rts, "crs")) NULL else u0,
+    multipliers = TRUE, mult_status = st,
     efficient = is.finite(eff) & eff == 1, status = st,
     x = X, y = Y, xref = XR, yref = YR, self_ref = d$self,
     dmu = d$dmu, ref = d$ref, n = n, nref = nr, p = p, q = q,
