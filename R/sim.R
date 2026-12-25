@@ -64,9 +64,9 @@ dea_sim <- function(n, p = 1L, q = 1L,
     stop("`n` must be a single positive number of DMUs.", call. = FALSE)
   }
   n <- as.integer(n)
+  .check_pq(p, q)
   p <- as.integer(p)
   q <- as.integer(q)
-  if (p < 1L || q < 1L) stop("`p` and `q` must be at least 1.", call. = FALSE)
   if (!is.numeric(returns) || length(returns) != 1L ||
     returns <= 0 || returns > 1) {
     stop("`returns` is the elasticity of scale of the true frontier and must ",
@@ -409,6 +409,7 @@ dea_rate <- function(p, q, rts = c("vrs", "crs", "nirs", "ndrs", "fdh"),
                      what = c("mse", "estimator")) {
   rts <- .match_arg_ci(rts, c("vrs", "crs", "nirs", "ndrs", "fdh"), "rts")
   what <- .match_arg_ci(what, c("mse", "estimator"), "what")
+  .check_pq(p, q)
   d <- p + q
   # nirs/ndrs impose one inequality where vrs imposes an equality; the rate is
   # the vrs rate, since the binding constraint set has the same dimension.
@@ -418,6 +419,20 @@ dea_rate <- function(p, q, rts = c("vrs", "crs", "nirs", "ndrs", "fdh"),
     2 / (d + 1)
   )
   if (what == "estimator") -r else -2 * r
+}
+
+# `p` and `q` count inputs and outputs: each a single whole number >= 1.
+.check_pq <- function(p, q) {
+  ok <- function(z) {
+    is.numeric(z) && length(z) == 1L && is.finite(z) && z >= 1 && z == round(z)
+  }
+  if (!ok(p) || !ok(q)) {
+    stop("`p` and `q` must each be a single whole number of at least 1: ",
+      "the numbers of inputs and outputs.",
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
 }
 
 # Save and restore the caller's random number stream, so that a seeded call

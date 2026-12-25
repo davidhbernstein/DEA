@@ -278,3 +278,15 @@ test_that("dea_sim() refuses geometries that would misreport themselves", {
   )
   expect_error(dea_sim(50, p = 2, frontier = "nope"), "frontier")
 })
+
+test_that("dea_rate() and dea_sim() need whole numbers of inputs and outputs", {
+  msg <- "`p` and `q` must each be a single whole number of at least 1"
+  for (pq in list(c(0, 0), c(1, 0), c(-1, 2), c(1.5, 1), c(NA, 1))) {
+    expect_error(dea_rate(pq[1], pq[2]), msg, fixed = TRUE)
+    expect_error(dea_sim(20, pq[1], pq[2]), msg, fixed = TRUE)
+  }
+  expect_error(dea_rate(c(1, 2), 1), msg, fixed = TRUE)
+  expect_error(dea_rate("2", 1), msg, fixed = TRUE)
+  expect_error(dea_sim(20, c(1, 2), 1), msg, fixed = TRUE)
+  expect_equal(dea_rate(2L, 1L), -1)
+})
