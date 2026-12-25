@@ -156,12 +156,13 @@
 # the power.
 #
 # kappa is the VARIABLE-returns rate, 2/(p+q+1), whatever h0 is, and that is a
-# choice with a reason.  1 - S_n is a contrast of the restricted and the
-# unrestricted estimator, and a contrast converges no faster than its slower
-# term.  Under h0 = "crs" the restricted estimator runs at 2/(p+q), faster, so
-# taking dea_rate(p, q, h0) -- the obvious call, and the first draft's -- would
-# scale by the WRONG term and inflate tau by n^(2/(p+q) - 2/(p+q+1)).  For
-# nirs and ndrs the two rates coincide and the question does not arise.
+# choice.  It is the rate Simar and Wilson (2011) use.  Kneip, Simar and Wilson
+# (2016, Theorem 3.1) later proved that under a true cone the vrs estimator
+# itself attains the faster 2/(p+q), so under h0 = "crs" this scaling is slower
+# than the asymptotic one, which makes the test conservative.  The faster rate
+# is not adopted: at p = 2, q = 1, n = 200 it rejects a true null 0.135 of the
+# time from the same draws, because the statistic's measured rate is slower
+# than either asymptotic one with two outputs and between them with one.
 #
 # m is chosen by the
 # same minimum-volatility rule dea_subsample() uses, applied to the CRITICAL
@@ -211,7 +212,7 @@
 # ---------------------------------------------------------------------------
 
 dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
-                         orientation = c("in", "out"),
+                         orientation = c("out", "in"),
                          method = c("subsample", "bootstrap"),
                          B = 2000, alpha = 0.05,
                          bw = c("silverman", "nrd0", "ucv", "sj"),
@@ -222,7 +223,10 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   call <- match.call()
   .dea_check_data_arg(data)
   h0 <- .match_arg_ci(h0, c("crs", "nirs", "ndrs"), "h0")
-  orientation <- .match_arg_ci(orientation, c("in", "out"), "orientation")
+  # OUTPUT IS THE DEFAULT since 1.2.0, unlike dea()'s "in": on a bounded input
+  # support the input-oriented statistic does not approach 1 under H0, so the
+  # default call rejected a true null. See the support note above.
+  orientation <- .match_arg_ci(orientation, c("out", "in"), "orientation")
   # SUBSAMPLING IS THE DEFAULT since 2026-11-04, and the reason is size. Under
   # a true cone at n = 200 the bootstrap's mean of ratios rejects 0.090 of the
   # time at p = 2, q = 2 and 0.245 at p = 3, q = 2 (rDEA: 0.250), while

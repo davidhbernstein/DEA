@@ -14,7 +14,7 @@ about the sample.
 }
 \usage{
 dea_rts_test(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
-             orientation = c("in", "out"),
+             orientation = c("out", "in"),
              method = c("subsample", "bootstrap"), B = 2000, alpha = 0.05,
              bw = c("silverman", "nrd0", "ucv", "sj"),
              m = NULL, m_grid = NULL, B_select = 200L, window = 3L,
@@ -32,8 +32,11 @@ dea_rts_test(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
 \item{h0}{The technology under the null: \code{"crs"}, \code{"nirs"} or
 \code{"ndrs"}. The alternative is always \code{"vrs"}. Benchmarking's spellings
 \code{"drs"} and \code{"irs"} are accepted, as elsewhere in this package.}
-\item{orientation}{\code{"in"} or \code{"out"}, as in \code{\link{dea}}. Read
-\strong{What this test cannot be asked} below before choosing \code{"in"}.}
+\item{orientation}{\code{"out"}, the default, or \code{"in"}. This differs from
+\code{\link{dea}}, whose default is \code{"in"}, because the input-oriented test
+rejects a true null when inputs are bounded away from zero: read
+\strong{What this test cannot be asked} below before choosing \code{"in"}. The
+default was \code{"in"} until 1.2.0.}
 \item{method}{How the null distribution is obtained: \code{"subsample"}, the
 \eqn{m} out of \eqn{n} subsampling of Simar and Wilson (2011), the default; or
 \code{"bootstrap"}, the smoothed bootstrap of Simar and Wilson (2002). The
@@ -203,9 +206,10 @@ tends to 1. Under H1, \eqn{S_n} and \eqn{S^*_m} tend to the same \eqn{c < 1},
 so \eqn{\tau_n} outgrows \eqn{\tau^*_m}. That growth is the power, and centring
 on \eqn{S_n} would subtract it.
 \item \strong{\eqn{\kappa} is the variable-returns rate}, \eqn{2/(p+q+1)},
-whatever \code{h0} is. The statistic contrasts two estimators and converges no
-faster than the slower one; under \code{h0 = "crs"} that is not the
-restricted one.
+whatever \code{h0} is, as in Simar and Wilson (2011). Kneip, Simar and Wilson
+(2016) later proved that under constant returns the variable-returns estimator
+attains the faster \eqn{2/(p+q)}, so under \code{h0 = "crs"} the scaling used here
+is slower than the asymptotic one, which makes the test conservative.
 \item \strong{\eqn{m} is chosen by minimum volatility of the critical value}, the
 \eqn{1-\alpha} quantile of \eqn{\tau^*_m}, using the same rule and the same
 full-window restriction as \code{\link{dea_subsample}}. The path is returned in
@@ -261,7 +265,7 @@ stops shrinking and the estimated rate goes to zero.
 Nor is the gap a constant that could be corrected for. The same measurement
 over nine designs, 100 replications each, \eqn{n} from 50 to 1600:
 \tabular{lrrr}{
-design \tab theory \tab measured \tab 95\% interval \cr
+design \tab rate used \tab measured \tab 95\% interval \cr
 \eqn{p = 1, q = 1} \tab -0.667 \tab -0.759 \tab [-0.789, -0.728] \cr
 \eqn{p = 2, q = 1} \tab -0.500 \tab -0.594 \tab [-0.613, -0.574] \cr
 \eqn{p = 3, q = 1} \tab -0.400 \tab -0.476 \tab [-0.490, -0.460] \cr
@@ -272,10 +276,11 @@ CES, \eqn{\rho = -10} \tab -0.500 \tab -0.587 \tab [-0.607, -0.567] \cr
 4 facets, \eqn{p = 3} \tab -0.400 \tab -0.455 \tab [-0.471, -0.439] \cr
 half-normal \eqn{u} \tab -0.500 \tab -0.552 \tab [-0.569, -0.535]
 }
-With one output the statistic falls faster than theory in every design. With
-two it matches theory at \eqn{p = 2} and falls slower at \eqn{p = 3}. The
-inefficiency distribution matters too. So the theoretical rate is kept: it is
-wrong in both directions, and no other single number is less wrong.
+With one output the statistic falls faster than the rate used in every design.
+With two it matches it at \eqn{p = 2} and falls slower at \eqn{p = 3}. The
+inefficiency distribution matters too. Every measured rate is slower than the
+asymptotic \eqn{-2/(p+q)}, which is therefore no better a choice at these sample
+sizes.
 }
 \section{Size in more dimensions}{
 \strong{The bootstrap's \code{mean_of_ratios} over-rejects a true null, badly,

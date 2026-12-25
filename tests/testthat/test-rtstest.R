@@ -51,21 +51,25 @@ test_that("the nirs null sits between the crs null and vrs", {
   # ordered and so are the statistics. This is an identity of the programs and
   # does not depend on the data.
   d <- toy(40, 2, 1, 17, returns = 0.6)
-  a <- suppressWarnings(dea_rts_test(
-    method = "bootstrap", d$x, d$y, h0 = "crs", B = 2, seed = 1,
-    progress = FALSE
-  ))
-  b <- suppressWarnings(dea_rts_test(
-    method = "bootstrap", d$x, d$y, h0 = "nirs", B = 2, seed = 1,
-    progress = FALSE
-  ))
-  expect_true(all(a$eff_h0 <= b$eff_h0 + 1e-9))
-  expect_true(all(b$eff_h0 <= b$eff_vrs + 1e-9))
-  expect_lte(
-    a$statistic[["ratio_of_means"]],
-    b$statistic[["ratio_of_means"]] + 1e-9
-  )
-  expect_lte(b$statistic[["ratio_of_means"]], 1 + 1e-9)
+  for (ori in c("in", "out")) {
+    run <- function(h0) {
+      suppressWarnings(dea_rts_test(
+        method = "bootstrap", d$x, d$y, h0 = h0, orientation = ori, B = 2,
+        seed = 1, progress = FALSE
+      ))
+    }
+    a <- run("crs")
+    b <- run("nirs")
+    # theta rises towards 1 as the technology shrinks; phi falls towards it.
+    up <- if (ori == "in") 1 else -1
+    expect_true(all(up * a$eff_h0 <= up * b$eff_h0 + 1e-9))
+    expect_true(all(up * b$eff_h0 <= up * b$eff_vrs + 1e-9))
+    expect_lte(
+      a$statistic[["ratio_of_means"]],
+      b$statistic[["ratio_of_means"]] + 1e-9
+    )
+    expect_lte(b$statistic[["ratio_of_means"]], 1 + 1e-9)
+  }
 })
 
 test_that("the p-value is a valid Monte Carlo p-value", {
@@ -165,6 +169,22 @@ test_that("the support gate fires where vrs provably cannot follow", {
     B = 19, seed = 1, progress = FALSE
   ))
   expect_lt(mean(!o$reachable), 0.25)
+})
+
+test_that("the default orientation is output, where the test is valid", {
+  # On this true cone the input-oriented test rejects at the smallest p-value
+  # there is, so a default of "in" fails the first two expectations.
+  cone <- dea_sim(60, p = 2, q = 1, returns = 1.0, seed = 11)
+  run <- function(...) {
+    suppressWarnings(dea_rts_test(cone$x, cone$y, ...,
+      m = 20, B = 99, seed = 1, progress = FALSE
+    ))
+  }
+  d <- run()
+  expect_identical(d$orientation, "out")
+  expect_true(all(d$p_value > 0.05))
+  expect_identical(d$p_value, run(orientation = "out")$p_value)
+  expect_true(all(run(orientation = "in")$p_value <= 0.05))
 })
 
 test_that("arguments are validated and technology aliases are honoured", {
