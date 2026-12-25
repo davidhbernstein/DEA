@@ -193,7 +193,7 @@ r
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 40   inputs: 2   outputs: 2   (0.011 sec)
+#> DMUs: 40   inputs: 2   outputs: 2   (0.012 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
