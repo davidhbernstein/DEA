@@ -129,23 +129,21 @@ dea_ddf <- function(x, y, data = NULL,
     lpSolveAPI::set.rhs(lp, c(Xs[o, ], Ys[o, ]), seq_len(p + q))
   }
 
-  # Under direction = "range" a DMU can BE the ideal point, in which case its
-  # direction is zero and the program is unbounded rather than infeasible --
-  # beta appears in no constraint. The answer is beta = 0 and needs no LP: the
-  # DMU dominates the whole reference set, so there is nothing to improve
-  # toward. Peers are left NA rather than faked, because no program was solved
-  # and a lambda of all zeros would violate the vrs row.
+  # Under direction = "range" a DMU's direction is zero when it attains, or
+  # beats, the best value of every input and output in the reference set. beta
+  # then appears in no constraint, and what is left of the program only asks
+  # whether the DMU lies in the technology at all. If it does, it is the ideal
+  # point: the program is unbounded rather than infeasible, the answer is
+  # beta = 0, and peers are left NA rather than faked, because a lambda of all
+  # zeros would violate the vrs row. If it does not -- a DMU beyond the ideal
+  # point of a separate reference set, which the clamp below the box sends to
+  # a zero direction too -- there is no beta to report, and it is infeasible
+  # like any other DMU outside the technology. Until 1.2.0 both cases were
+  # given beta = 0 and status 0, so a DMU that the reference technology
+  # cannot reach read as efficient.
   ideal <- attr(G, "ideal")
   if (is.null(ideal)) ideal <- logical(n)
-  if (any(ideal)) {
-    warning(sum(ideal), " DMU(s) attain the best value in EVERY input and ",
-      "output of the reference set (first: ",
-      paste(utils::head(which(ideal), 5), collapse = ", "),
-      "), so they are the range direction's ideal point. Their beta is 0 ",
-      "with no program to solve, and their peers are reported as NA.",
-      call. = FALSE
-    )
-  }
+  S0 <- if (any(ideal)) .lp_slack_build(XRs, YRs, rts)
 
   beta <- numeric(n)
   st <- integer(n)
@@ -156,8 +154,12 @@ dea_ddf <- function(x, y, data = NULL,
   fin <- .lp_final(X, Y, XR, YR)
   for (o in seq_len(n)) {
     if (ideal[o]) {
-      beta[o] <- 0
-      st[o] <- 0L
+      # The slack program at the DMU's own point is feasible exactly when the
+      # DMU lies in the technology; unbounded (3) is feasible too.
+      z <- .lp_slack_solve(S0, XRs, YRs, rts, Xs[o, ], Ys[o, ])
+      inside <- z$status %in% c(0L, 1L, 3L)
+      st[o] <- if (inside) 0L else z$status
+      beta[o] <- if (inside) 0 else NA_real_
       if (peers) L[o, ] <- NA_real_
       next
     }
@@ -188,6 +190,16 @@ dea_ddf <- function(x, y, data = NULL,
   # Reachable from ordinary code: direction = "in" holds g_y at zero, so a DMU
   # whose outputs exceed everything the reference set can produce has no
   # feasible point at all.
+  at_ideal <- ideal & is.finite(beta)
+  if (any(at_ideal)) {
+    warning(sum(at_ideal), " DMU(s) attain the best value in EVERY input and ",
+      "output of the reference set (first: ",
+      paste(utils::head(which(at_ideal), 5), collapse = ", "),
+      "), so they are the range direction's ideal point. Their beta is 0, ",
+      "and their peers are reported as NA.",
+      call. = FALSE
+    )
+  }
   .dea_report_unsolved(st, n, d$self, "dea_ddf",
     requires = "some convex combination of the reference DMUs"
   )
@@ -206,6 +218,7 @@ dea_ddf <- function(x, y, data = NULL,
     sx <- matrix(NA_real_, n, p)
     sy <- matrix(NA_real_, n, q)
     for (o in seq_len(n)) {
+      if (!is.finite(beta[o])) next
       if (ideal[o]) {
         # The ideal point attains the best value of every variable in the
         # reference set, so no reference combination dominates it anywhere.
@@ -213,7 +226,6 @@ dea_ddf <- function(x, y, data = NULL,
         sy[o, ] <- 0
         next
       }
-      if (!is.finite(beta[o])) next
       rhs_x <- Xs[o, ] - beta[o] * Gs[o, seq_len(p)]
       rhs_y <- Ys[o, ] + beta[o] * Gs[o, p + seq_len(q)]
       # A DMU that is its own vertex is solved without its own column, for the
