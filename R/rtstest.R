@@ -230,10 +230,11 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   # SUBSAMPLING IS THE DEFAULT since 2026-11-04, and the reason is size. Under
   # a true cone at n = 200 the bootstrap's mean of ratios rejects 0.090 of the
   # time at p = 2, q = 2 and 0.245 at p = 3, q = 2 (rDEA: 0.250), while
-  # subsampling stays at or below nominal in every design measured. The cost is
-  # power at p = 2, q = 1, where the bootstrap's mean of ratios is the best
-  # column (0.985 against 0.925 at n = 200, r = 0.8) and its size holds. See
-  # ?dea_rts_test, "Size in more dimensions".
+  # subsampling holds its size at n = 200 and 400 in every design measured. At
+  # n = 100 with two outputs it over-rejects too: 0.074 to 0.100 against a
+  # nominal 0.05. The cost is power at p = 2, q = 1, where the bootstrap's mean
+  # of ratios is the best column (0.985 against 0.925 at n = 200, r = 0.8) and
+  # its size holds. See ?dea_rts_test, "Size in more dimensions".
   method <- .match_arg_ci(method, c("subsample", "bootstrap"), "method")
   if (!is.numeric(B) || length(B) != 1L || B < 2) {
     stop("`B` must be a single number of bootstrap replications, at least 2.",
