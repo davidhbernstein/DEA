@@ -44,6 +44,12 @@ jobs:
         if: matrix.config.snapshot
         run: |
           echo 'options(repos = c(CRAN = "https://packagemanager.posit.co/cran/${{ matrix.config.snapshot }}"))' >> ~/.Rprofile
+      ## Ubuntu 22.04's OpenBLAS (0.3.20) returns wrong matrix products from
+      ## its Cooperlake kernel, which it selects on some of GitHub's Intel
+      ## machines: base R gives A %*% B off by more than 1. Haswell is right.
+      - name: Avoid OpenBLAS 0.3.20's broken kernel (the R-floor cell)
+        if: matrix.config.snapshot
+        run: echo "OPENBLAS_CORETYPE=Haswell" >> "$GITHUB_ENV"
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
