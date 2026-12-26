@@ -156,8 +156,7 @@ test_that("the weight check reads a broken row as the score it gives", {
   # Rater 1's weights put nothing on input 1 and value DMU 3 at v'x = 1e-7.
   # DMU 3's row is broken by 2e-8 in absolute terms, under the 1e-6 the check
   # allows, but its score at these weights is 1.2e-7 / 1e-7 = 1.2. The check
-  # measured rows only in absolute terms until 2026-12-22; a 1.215 score came
-  # through it on the R 4.0.0 CI cell.
+  # measured rows only in absolute terms until 2026-12-22.
   Xs <- rbind(c(1, 1), c(1, 1), c(1, 1e-7))
   Ys <- cbind(c(1, 1, 1.2e-7))
   w <- c(0, 1, 1)
@@ -197,10 +196,9 @@ test_that("a rater lost after every retry is reported as a solver failure", {
 })
 
 test_that("an 'optimal' secondary solve breaking its constraints is not used", {
-  # Seen only on the R 4.0.0 CI cell: status 0 with weights that scored a DMU
-  # 1.215. Forced here by making the first violation check report a broken
-  # answer. The ladder must move on and return the same weights a clean solve
-  # gives, not the rejected ones.
+  # Forced by making the first violation check report a broken answer.
+  # The ladder must move on and return the same weights a clean solve gives,
+  # not the rejected ones.
   d <- toy(15, 2, 1, 7)
   clean <- dea_cross(d$x, d$y, secondary = "benevolent")
   real_viol <- .lp_violation
@@ -235,11 +233,10 @@ test_that(paste0(
   "a solve whose weights break the program is caught even when its rows look ",
   "fine"
 ), {
-  # The check above read the row activities lpSolve reports, and the R 4.0.0
-  # cell went on producing the 1.215 with it in place. So the rows are also
+  # The check above reads the row activities lpSolve reports; the rows are also
   # recomputed from the weights. Forced here: the solver's rows are left alone
   # and only the first weights it hands back are inflated, so every output
-  # weight is half as large again -- the shape of the CI failure.
+  # weight is half as large again.
   d <- toy(15, 2, 1, 7)
   clean <- dea_cross(d$x, d$y, secondary = "benevolent")
   real_get <- lpSolveAPI::get.variables
