@@ -170,6 +170,38 @@ subsampling covers 0.68 / 0.83 / 0.74 against the bootstrap's 0.71 / 0.83 / 0.82
 so the statement above that it does not help the frontier holds in every
 dimension measured.
 }
+\section{Input orientation}{
+\strong{Input-oriented intervals can fail badly, whichever method is used, and
+more data does not help.} A variable-returns hull cannot reach below the
+smallest input in the sample. A DMU whose true benchmark lies below it has a
+score the data do not determine at any \eqn{n}, and its interval nearly always
+misses. The output-oriented counterpart, a benchmark above the largest output,
+is a finite-sample matter that fades as \eqn{n} grows.
+
+Coverage off the estimated frontier, nominal 95\%, on the same samples in both
+orientations: \code{dea_sim(200, p, q, returns = 0.9)}, inputs uniform on
+\eqn{[1, 2]}, \code{rts = "vrs"}, \code{B = 200}, 100 replications.
+\emph{Inside} restricts to DMUs whose true benchmark is inside the data.
+\tabular{llrrr}{
+method \tab orientation \tab \eqn{p=2, q=1} \tab \eqn{p=2, q=2} \tab \eqn{p=3, q=2} \cr
+bootstrap \tab output \tab 0.891 \tab 0.731 \tab 0.526 \cr
+bootstrap \tab input \tab 0.444 \tab 0.340 \tab 0.186 \cr
+bootstrap \tab input, inside \tab 0.866 \tab 0.733 \tab 0.525 \cr
+subsampling \tab output \tab 0.940 \tab 0.918 \tab 0.866 \cr
+subsampling \tab input \tab 0.510 \tab 0.487 \tab 0.409 \cr
+subsampling \tab input, inside \tab 0.958 \tab 0.922 \tab 0.911
+}
+Only 41 to 49\% of DMUs have their benchmark inside the data here. That share
+depends on how widely the inputs are spread, and \eqn{[1, 2]} is a narrow range.
+With inputs uniform on \eqn{[1, 5]} it is 79\% at \eqn{p=2, q=1} and 72\% at
+\eqn{p=3, q=2}, and input-oriented coverage rises to 0.691 and 0.277 for the
+bootstrap and 0.828 and 0.759 for subsampling. In output orientation the same
+samples give 0.880 and 0.287, and 0.936 and 0.841, so a wider range narrows the
+gap but does not close it for subsampling.
+Which DMUs are affected cannot be seen in practice, since it depends on the true
+score. Where the question allows a choice, use the output orientation for
+intervals.
+}
 \references{
 Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH estimators of
 multivariate efficiency scores. \emph{Journal of Multivariate Analysis} 97,
