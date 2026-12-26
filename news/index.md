@@ -194,6 +194,26 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
 
 ### Bug fixes
 
+- [`dea_merge()`](https://davidhbernstein.github.io/DEA/reference/dea_merge.md)
+  no longer stops when a DMU that is in no merger has no score against
+  `xref`/`yref`
+  ([\#74](https://github.com/davidhbernstein/DEA/issues/74)).
+
+- [`dea_rate()`](https://davidhbernstein.github.io/DEA/reference/dea_sim.md)
+  and
+  [`dea_sim()`](https://davidhbernstein.github.io/DEA/reference/dea_sim.md)
+  refuse `p` and `q` that are not single whole numbers of at least 1.
+  [`dea_rate()`](https://davidhbernstein.github.io/DEA/reference/dea_sim.md)
+  used to return a rate for them, and
+  [`dea_sim()`](https://davidhbernstein.github.io/DEA/reference/dea_sim.md)
+  truncated a fraction
+  ([\#76](https://github.com/davidhbernstein/DEA/issues/76)).
+
+- `dea_wr(rts = "crs")` returns `u0 = NULL`, as
+  [`dea()`](https://davidhbernstein.github.io/DEA/reference/dea.md)
+  does, rather than a column of `NA`
+  ([\#78](https://github.com/davidhbernstein/DEA/issues/78)).
+
 - [`dea_outlier()`](https://davidhbernstein.github.io/DEA/reference/dea_outlier.md)
   reports a ratio of exactly 0, and `Inf` for the other groups, when
   removing a group leaves the data rank-deficient, as tied or duplicated
