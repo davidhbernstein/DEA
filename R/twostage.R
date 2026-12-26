@@ -45,10 +45,12 @@
 dea_reg <- function(object, z, data = NULL,
                     algorithm = c("sw2", "sw1"),
                     L1 = 100L, L2 = 2000L, alpha = 0.05,
+                    interval = c("percentile", "basic"),
                     seed = NULL, progress = interactive()) {
   .dea_check_flags(progress = progress)
   call <- match.call()
   algorithm <- .match_arg_ci(algorithm, c("sw2", "sw1"), "algorithm")
+  interval <- .match_arg_ci(interval, c("percentile", "basic"), "interval")
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea().", call. = FALSE)
   }
@@ -176,6 +178,12 @@ dea_reg <- function(object, z, data = NULL,
     probs = c(alpha / 2, 1 - alpha / 2),
     na.rm = TRUE
   ))
+  if (identical(interval, "basic")) {
+    # Simar and Wilson (2007), eqs. (22)-(23): quantiles of the deviations
+    # beta* - beta_hat, reflected about the estimate. Same width as the
+    # percentile interval, centred differently.
+    ci <- cbind(2 * est - ci[, 2L], 2 * est - ci[, 1L])
+  }
   colnames(ci) <- c("lower", "upper")
   se <- apply(boot, 2L, stats::sd, na.rm = TRUE)
   bias <- colMeans(boot, na.rm = TRUE) - est
@@ -194,7 +202,8 @@ dea_reg <- function(object, z, data = NULL,
     used = ineff, n = n, n_used = sum(ineff),
     algorithm = algorithm,
     L1 = if (identical(algorithm, "sw2")) L1 else NA_integer_,
-    L2 = L2, alpha = alpha, orientation = object$orientation, rts = object$rts,
+    L2 = L2, alpha = alpha, interval = interval,
+    orientation = object$orientation, rts = object$rts,
     stage1 = fit1, stage2 = fit2, z_names = colnames(Z),
     converged = c(stage1 = fit1$converged, stage2 = fit2$converged),
     call = call

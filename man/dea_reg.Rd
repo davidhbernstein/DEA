@@ -15,6 +15,7 @@ the regression is run at all.
 dea_reg(object, z, data = NULL,
         algorithm = c("sw2", "sw1"),
         L1 = 100L, L2 = 2000L, alpha = 0.05,
+        interval = c("percentile", "basic"),
         seed = NULL, progress = interactive())
 
 \method{plot}{dea_reg}(x, \dots)
@@ -36,6 +37,12 @@ bootstrap of Algorithm #1.}
 one is a full DEA sweep, so this is where the time goes.}
 \item{L2}{Replications in the bootstrap of the coefficients.}
 \item{alpha}{One minus the nominal coverage of the intervals.}
+\item{interval}{\code{"percentile"}, the default, takes the
+\eqn{\alpha/2} and \eqn{1 - \alpha/2} quantiles of the bootstrap estimates.
+\code{"basic"} takes the same quantiles of their deviations from the estimate
+and reflects them about it, as in Simar and Wilson (2007, eqs. 22--23):
+\eqn{[2\hat\beta - q_{1-\alpha/2}, 2\hat\beta - q_{\alpha/2}]}. Both
+have the same width. See \strong{Which interval}.}
 \item{seed}{Passed to \code{set.seed()} for reproducibility. The caller's
 random-number stream is restored afterwards.}
 \item{progress}{Print a counter.}
