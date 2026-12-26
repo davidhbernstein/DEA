@@ -123,3 +123,21 @@ test_that("nobs() counts every DMU, not n_kappa", {
   expect_lt(m$n_kappa, 60L)
   expect_identical(nobs(m), 60L)
 })
+
+test_that("the corrected variance adds the squared bias and nothing else", {
+  d <- dea_sim(60, 3, 1, returns = 0.8, seed = 9)
+  f <- dea(d$x, d$y, rts = "vrs", orientation = "out")
+  a <- dea_mean(f, mu = 1.3, splits = 4, seed = 5)
+  b <- dea_mean(f, mu = 1.3, splits = 4, seed = 5, variance = "corrected")
+  expect_identical(a$variance, "ksw")
+  expect_identical(b$variance, "corrected")
+  # The estimate, the bias and sigma itself do not move.
+  expect_identical(b$estimate, a$estimate)
+  expect_identical(b$bias, a$bias)
+  expect_identical(b$sigma, a$sigma)
+  expect_equal(b$se, sqrt(a$sigma^2 + a$bias^2) / sqrt(a$n_kappa))
+  expect_equal(b$statistic, (b$estimate - 1.3) / b$se)
+  expect_true(b$se >= a$se)
+  expect_output(print(b), "sqrt(sigma^2 + bias^2)", fixed = TRUE)
+  expect_error(dea_mean(f, variance = "sz"), "variance")
+})

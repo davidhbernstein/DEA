@@ -13,7 +13,8 @@ or three inputs and outputs, because the scores' bias does not average out.
 }
 \usage{
 dea_mean(object, mu = NULL, alpha = 0.05, splits = 20L,
-         centre = c("full", "subset"), seed = NULL, ncores = 1L)
+         centre = c("full", "subset"), variance = c("ksw", "corrected"),
+         seed = NULL, ncores = 1L)
 
 \method{print}{dea_mean}(x, digits = 4, \dots)
 }
@@ -31,6 +32,12 @@ on the draw.}
 under \code{"vrs"} and \eqn{p + q \ge 5} under \code{"crs"}. \code{"full"}
 centres the interval on all \eqn{n} scores, \code{"subset"} on
 \eqn{n_\kappa} of them drawn at random. See Details.}
+\item{variance}{\code{"ksw"}, the default, estimates \eqn{\sigma} from the
+scores' deviations from their plain mean, as Kneip, Simar and Wilson (2015)
+do. \code{"corrected"} centres them on the bias-corrected mean instead, which
+adds the squared bias: \eqn{\sqrt{\sigma^2 + B^2}} (Simar and Zelenyuk 2020,
+eq. 3.5). Only the standard error, the interval and the test change. See
+\strong{Variance correction}.}
 \item{seed}{Seed for the random splits; the caller's random number stream is
 restored afterwards.}
 \item{ncores}{Number of forked processes for the splits. The draws for a given
@@ -45,7 +52,7 @@ An object of class \code{"dea_mean"}: \code{estimate} (the bias-corrected mean),
 \code{bias_splits} (the average bias estimate and the one from each split),
 \code{se}, \code{ci}, \code{mu}, \code{statistic} and \code{p_value} (\code{NA}
 without \code{mu}), \code{sigma} (the standard deviation of the scores, divisor
-\eqn{n}), \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
+\eqn{n}, before any correction), \code{variance}, \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
 \code{alpha}, the fit and its dimensions.
 }
 \details{
@@ -138,6 +145,11 @@ Statistics} 34, 435--456. \doi{10.1080/07350015.2015.1049747}
 Simar, L. and Wilson, P. W. (2020). Technical, allocative and overall
 efficiency: estimation and inference. \emph{European Journal of Operational
 Research} 282, 1164--1176. \doi{10.1016/j.ejor.2019.10.011}
+
+Simar, L. and Zelenyuk, V. (2020). Improving finite sample approximation by
+central limit theorems for estimates from Data Envelopment Analysis.
+\emph{European Journal of Operational Research} 284, 1002--1015.
+\doi{10.1016/j.ejor.2020.01.036}
 }
 \seealso{\code{\link{dea_boot}} and \code{\link{dea_subsample}} for intervals
 on individual scores, \code{\link{dea_rts_test}} for a test of returns to
