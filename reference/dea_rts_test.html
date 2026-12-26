@@ -349,8 +349,14 @@ not this implementation of it: <code>rDEA::rts.test</code> rejects 25.0% of the 
 on the same 200 datasets at \(p = 3, q = 2\) (<code>pvalue48</code>), a paired
 difference of \(-0.005\) (se 0.015), and the two packages agree on the
 observed statistic to 6e-8.</p>
-<p>So: <strong>subsampling is the only method whose size held in every design
-measured</strong>, at or below nominal, though conservative when \(q = 1\). The
+<p><strong>Subsampling needs a moderate sample for this.</strong> A second study on fresh
+samples from the same designs, <code>B = 400</code>, nominal 5%, 1000 replications at
+\(n = 100\) and \(n = 200\) and 200 at \(n = 400\):</p><table class="table table"><tr><td></td><td>n</td><td>p=2, q=1</td><td>p=2, q=2</td><td>p=3, q=2</td></tr><tr><td>subsample, ratio of means</td><td>100</td><td>0.015</td><td>0.100</td><td>0.091</td></tr><tr><td></td><td>200</td><td>0.002</td><td>0.040</td><td>0.059</td></tr><tr><td></td><td>400</td><td></td><td></td><td>0.040</td></tr><tr><td>subsample, mean of ratios</td><td>100</td><td>0.008</td><td>0.085</td><td>0.074</td></tr><tr><td></td><td>200</td><td>0.001</td><td>0.029</td><td>0.045</td></tr><tr><td></td><td>400</td><td></td><td></td><td>0.020</td></tr></table><p>With two outputs it over-rejects at \(n = 100\), significantly in all four
+cells, and not at 200 or 400. The bootstrap's mean of ratios stays at 0.207,
+0.207 and 0.210 at \(p = 3, q = 2\), so more data does not repair it.</p>
+<p>So: <strong>subsampling is the only method with useful power whose size held at
+\(n = 200\) and above</strong>, though it is conservative when \(q = 1\). With two
+or more outputs and about 100 DMUs, read a p-value near 0.05 with caution. The
 bootstrap's ratio of means never over-rejects but has little power. The
 bootstrap's mean of ratios is the most powerful at \(p = 2\), \(q = 1\) and
 cannot be trusted beyond it. With more than one output, or \(p + q &gt; 3\),
@@ -431,7 +437,7 @@ efficiency, <code><a href="dea_boot.html">dea_boot</a></code> for the resampling
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Simar-Wilson test of returns to scale ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: the technology is CRS    H1: VRS    (output orientation)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 299   n = 80   3.33 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 299   n = 80   1.9 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> statistic lies in (0, 1]; the test rejects for SMALL values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                statistic p_value reject</span>

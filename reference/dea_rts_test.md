@@ -421,12 +421,33 @@ procedure and not this implementation of it: `rDEA::rts.test` rejects
 (`pvalue48`), a paired difference of \\-0.005\\ (se 0.015), and the two
 packages agree on the observed statistic to 6e-8.
 
-So: **subsampling is the only method whose size held in every design
-measured**, at or below nominal, though conservative when \\q = 1\\. The
-bootstrap's ratio of means never over-rejects but has little power. The
-bootstrap's mean of ratios is the most powerful at \\p = 2\\, \\q = 1\\
-and cannot be trusted beyond it. With more than one output, or \\p + q
-\> 3\\, use subsampling — which is why it is the default.
+**Subsampling needs a moderate sample for this.** A second study on
+fresh samples from the same designs, `B = 400`, nominal 5%, 1000
+replications at \\n = 100\\ and \\n = 200\\ and 200 at \\n = 400\\:
+
+|                           |     |          |          |          |
+|---------------------------|-----|----------|----------|----------|
+|                           | n   | p=2, q=1 | p=2, q=2 | p=3, q=2 |
+| subsample, ratio of means | 100 | 0.015    | 0.100    | 0.091    |
+|                           | 200 | 0.002    | 0.040    | 0.059    |
+|                           | 400 |          |          | 0.040    |
+| subsample, mean of ratios | 100 | 0.008    | 0.085    | 0.074    |
+|                           | 200 | 0.001    | 0.029    | 0.045    |
+|                           | 400 |          |          | 0.020    |
+
+With two outputs it over-rejects at \\n = 100\\, significantly in all
+four cells, and not at 200 or 400. The bootstrap's mean of ratios stays
+at 0.207, 0.207 and 0.210 at \\p = 3, q = 2\\, so more data does not
+repair it.
+
+So: **subsampling is the only method with useful power whose size held
+at \\n = 200\\ and above**, though it is conservative when \\q = 1\\.
+With two or more outputs and about 100 DMUs, read a p-value near 0.05
+with caution. The bootstrap's ratio of means never over-rejects but has
+little power. The bootstrap's mean of ratios is the most powerful at \\p
+= 2\\, \\q = 1\\ and cannot be trusted beyond it. With more than one
+output, or \\p + q \> 3\\, use subsampling — which is why it is the
+default.
 
 ## What this test cannot be asked
 
@@ -532,7 +553,7 @@ r
 #> --- Simar-Wilson test of returns to scale ---
 #> H0: the technology is CRS    H1: VRS    (output orientation)
 #> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5
-#> B = 299   n = 80   3.33 sec
+#> B = 299   n = 80   1.9 sec
 #> 
 #> statistic lies in (0, 1]; the test rejects for SMALL values
 #>                statistic p_value reject
