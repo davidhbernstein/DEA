@@ -112,6 +112,13 @@ then.
 
 ## Bug fixes
 
+* `dea_merge()` no longer stops when a DMU that is in no merger has no score
+  against `xref`/`yref` (#74).
+* `dea_rate()` and `dea_sim()` refuse `p` and `q` that are not single whole
+  numbers of at least 1. `dea_rate()` used to return a rate for them, and
+  `dea_sim()` truncated a fraction (#76).
+* `dea_wr(rts = "crs")` returns `u0 = NULL`, as `dea()` does, rather than a
+  column of `NA` (#78).
 * `dea_outlier()` reports a ratio of exactly 0, and `Inf` for the other groups,
   when removing a group leaves the data rank-deficient, as tied or duplicated
   DMUs can. It used to report rounding noise, which could pick the wrong group,
