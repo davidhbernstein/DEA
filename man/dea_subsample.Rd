@@ -174,7 +174,7 @@ dimension measured.
 \strong{Input-oriented intervals can fail badly, whichever method is used, and
 more data does not help.} A variable-returns hull cannot reach below the
 smallest input in the sample. A DMU whose true benchmark lies below it has a
-score the data do not determine at any \eqn{n}, and its interval nearly always
+score the data do not determine at any \eqn{n}, and its interval usually
 misses. The output-oriented counterpart, a benchmark above the largest output,
 is a finite-sample matter that fades as \eqn{n} grows.
 
