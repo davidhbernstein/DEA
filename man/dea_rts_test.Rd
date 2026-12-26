@@ -299,8 +299,25 @@ on the same 200 datasets at \eqn{p = 3, q = 2} (\code{pvalue48}), a paired
 difference of \eqn{-0.005} (se 0.015), and the two packages agree on the
 observed statistic to 6e-8.
 
-So: \strong{subsampling is the only method whose size held in every design
-measured}, at or below nominal, though conservative when \eqn{q = 1}. The
+\strong{Subsampling needs a moderate sample for this.} A second study on fresh
+samples from the same designs, \code{B = 400}, nominal 5\%, 200 replications at
+\eqn{n = 100} and \eqn{n = 400} and 500 at \eqn{n = 200}:
+\tabular{lrrrr}{
+                          \tab n \tab p=2, q=1 \tab p=2, q=2 \tab p=3, q=2 \cr
+subsample, ratio of means \tab 100 \tab 0.010 \tab 0.090 \tab 0.115 \cr
+                          \tab 200 \tab 0.002 \tab 0.042 \tab 0.062 \cr
+                          \tab 400 \tab \tab \tab 0.040 \cr
+subsample, mean of ratios \tab 100 \tab 0.000 \tab 0.080 \tab 0.085 \cr
+                          \tab 200 \tab 0.000 \tab 0.036 \tab 0.048 \cr
+                          \tab 400 \tab \tab \tab 0.020
+}
+With two outputs it over-rejects at \eqn{n = 100}, significantly in all four
+cells, and not at 200 or 400. The bootstrap's mean of ratios stays at 0.190,
+0.198 and 0.210 at \eqn{p = 3, q = 2}, so more data does not repair it.
+
+So: \strong{subsampling is the only method with useful power whose size held at
+\eqn{n = 200} and above}, though it is conservative when \eqn{q = 1}. With two
+or more outputs and about 100 DMUs, read a p-value near 0.05 with caution. The
 bootstrap's ratio of means never over-rejects but has little power. The
 bootstrap's mean of ratios is the most powerful at \eqn{p = 2}, \eqn{q = 1} and
 cannot be trusted beyond it. With more than one output, or \eqn{p + q > 3},
