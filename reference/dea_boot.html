@@ -297,6 +297,28 @@ whether this method helps; pass a number as <code>bw</code> to set it. The scrip
 is <code>tools/c1_coverage.R</code> in the package's development repository.</p>
     </div>
     <div class="section level2">
+    <h2 id="input-orientation">Input orientation<a class="anchor" aria-label="anchor" href="#input-orientation"></a></h2>
+    <p><strong>Input-oriented intervals can fail badly, whichever method is used, and
+more data does not help.</strong> A variable-returns hull cannot reach below the
+smallest input in the sample. A DMU whose true benchmark lies below it has a
+score the data do not determine at any \(n\), and its interval usually
+misses. The output-oriented counterpart, a benchmark above the largest output,
+is a finite-sample matter that fades as \(n\) grows.</p>
+<p>Coverage off the estimated frontier, nominal 95%, on the same samples in both
+orientations: <code>dea_sim(200, p, q, returns = 0.9)</code>, inputs uniform on
+\([1, 2]\), <code>rts = "vrs"</code>, <code>B = 200</code>, 100 replications.
+<em>Inside</em> restricts to DMUs whose true benchmark is inside the data.</p><table class="table table"><tr><td>method</td><td>orientation</td><td>\(p=2, q=1\)</td><td>\(p=2, q=2\)</td><td>\(p=3, q=2\)</td></tr><tr><td>bootstrap</td><td>output</td><td>0.891</td><td>0.731</td><td>0.526</td></tr><tr><td>bootstrap</td><td>input</td><td>0.444</td><td>0.340</td><td>0.186</td></tr><tr><td>bootstrap</td><td>input, inside</td><td>0.866</td><td>0.733</td><td>0.525</td></tr><tr><td>subsampling</td><td>output</td><td>0.940</td><td>0.918</td><td>0.866</td></tr><tr><td>subsampling</td><td>input</td><td>0.510</td><td>0.487</td><td>0.409</td></tr><tr><td>subsampling</td><td>input, inside</td><td>0.958</td><td>0.922</td><td>0.911</td></tr></table><p>Only 41 to 49% of DMUs have their benchmark inside the data here. That share
+depends on how widely the inputs are spread, and \([1, 2]\) is a narrow range.
+With inputs uniform on \([1, 5]\) it is 79% at \(p=2, q=1\) and 72% at
+\(p=3, q=2\), and input-oriented coverage rises to 0.691 and 0.277 for the
+bootstrap and 0.828 and 0.759 for subsampling. In output orientation the same
+samples give 0.880 and 0.287, and 0.936 and 0.841, so a wider range narrows the
+gap but does not close it for subsampling.
+Which DMUs are affected cannot be seen in practice, since it depends on the true
+score. Where the question allows a choice, use the output orientation for
+intervals.</p>
+    </div>
+    <div class="section level2">
     <h2 id="what-is-assumed-and-when-it-fails">What is assumed, and when it fails<a class="anchor" aria-label="anchor" href="#what-is-assumed-and-when-it-fails"></a></h2>
     <p><strong>Individual scores, not mean efficiency.</strong> Both bootstraps give bias
 corrections and intervals for each DMU's score. Neither is inference about
@@ -419,7 +441,7 @@ full-sample bootstrap's consistency is in doubt; <code><a href="dea.html">dea</a
 <span class="r-in"><span><span class="va">b</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Simar-Wilson bootstrap (homogeneous, 1998) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model: radial, vrs, input orientation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 50   bandwidth = 0.07055 (silverman)   0.11 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 50   bandwidth = 0.07055 (silverman)   0.14 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mean bias: 0.02879   mean se: 0.02022</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> bias correction worthwhile (|bias|/se &gt; 1/sqrt(3)) for 40 of 40 DMUs</span>

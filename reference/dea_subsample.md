@@ -234,6 +234,41 @@ counted as a miss, subsampling covers 0.68 / 0.83 / 0.74 against the
 bootstrap's 0.71 / 0.83 / 0.82, so the statement above that it does not
 help the frontier holds in every dimension measured.
 
+## Input orientation
+
+**Input-oriented intervals can fail badly, whichever method is used, and
+more data does not help.** A variable-returns hull cannot reach below
+the smallest input in the sample. A DMU whose true benchmark lies below
+it has a score the data do not determine at any \\n\\, and its interval
+usually misses. The output-oriented counterpart, a benchmark above the
+largest output, is a finite-sample matter that fades as \\n\\ grows.
+
+Coverage off the estimated frontier, nominal 95%, on the same samples in
+both orientations: `dea_sim(200, p, q, returns = 0.9)`, inputs uniform
+on \\\[1, 2\]\\, `rts = "vrs"`, `B = 200`, 100 replications. *Inside*
+restricts to DMUs whose true benchmark is inside the data.
+
+|             |               |              |              |              |
+|-------------|---------------|--------------|--------------|--------------|
+| method      | orientation   | \\p=2, q=1\\ | \\p=2, q=2\\ | \\p=3, q=2\\ |
+| bootstrap   | output        | 0.891        | 0.731        | 0.526        |
+| bootstrap   | input         | 0.444        | 0.340        | 0.186        |
+| bootstrap   | input, inside | 0.866        | 0.733        | 0.525        |
+| subsampling | output        | 0.940        | 0.918        | 0.866        |
+| subsampling | input         | 0.510        | 0.487        | 0.409        |
+| subsampling | input, inside | 0.958        | 0.922        | 0.911        |
+
+Only 41 to 49% of DMUs have their benchmark inside the data here. That
+share depends on how widely the inputs are spread, and \\\[1, 2\]\\ is a
+narrow range. With inputs uniform on \\\[1, 5\]\\ it is 79% at \\p=2,
+q=1\\ and 72% at \\p=3, q=2\\, and input-oriented coverage rises to
+0.691 and 0.277 for the bootstrap and 0.828 and 0.759 for subsampling.
+In output orientation the same samples give 0.880 and 0.287, and 0.936
+and 0.841, so a wider range narrows the gap but does not close it for
+subsampling. Which DMUs are affected cannot be seen in practice, since
+it depends on the true score. Where the question allows a choice, use
+the output orientation for intervals.
+
 ## References
 
 Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH estimators
@@ -266,7 +301,7 @@ r
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, output orientation
 #> n = 80   m = 20  (supplied)   kappa = 0.5
-#> B = 200   0.77 sec
+#> B = 200   0.94 sec
 #> 
 #> mean interval width: 0.1246   mean correction: 0.0432
 #> usable replications: median 200 of 200, fewest 40
@@ -294,7 +329,7 @@ summary(sel)
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, output orientation
 #> n = 80   m = 35  (minimum volatility)   kappa = 0.5
-#> B = 200   B_select = 50   2.52 sec
+#> B = 200   B_select = 50   3.1 sec
 #> 
 #> m chosen from: 20 25 30 35 40 45 50
 #> 

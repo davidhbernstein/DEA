@@ -217,6 +217,28 @@ so the statement above that it does not help the frontier holds in every
 dimension measured.</p>
     </div>
     <div class="section level2">
+    <h2 id="input-orientation">Input orientation<a class="anchor" aria-label="anchor" href="#input-orientation"></a></h2>
+    <p><strong>Input-oriented intervals can fail badly, whichever method is used, and
+more data does not help.</strong> A variable-returns hull cannot reach below the
+smallest input in the sample. A DMU whose true benchmark lies below it has a
+score the data do not determine at any \(n\), and its interval usually
+misses. The output-oriented counterpart, a benchmark above the largest output,
+is a finite-sample matter that fades as \(n\) grows.</p>
+<p>Coverage off the estimated frontier, nominal 95%, on the same samples in both
+orientations: <code>dea_sim(200, p, q, returns = 0.9)</code>, inputs uniform on
+\([1, 2]\), <code>rts = "vrs"</code>, <code>B = 200</code>, 100 replications.
+<em>Inside</em> restricts to DMUs whose true benchmark is inside the data.</p><table class="table table"><tr><td>method</td><td>orientation</td><td>\(p=2, q=1\)</td><td>\(p=2, q=2\)</td><td>\(p=3, q=2\)</td></tr><tr><td>bootstrap</td><td>output</td><td>0.891</td><td>0.731</td><td>0.526</td></tr><tr><td>bootstrap</td><td>input</td><td>0.444</td><td>0.340</td><td>0.186</td></tr><tr><td>bootstrap</td><td>input, inside</td><td>0.866</td><td>0.733</td><td>0.525</td></tr><tr><td>subsampling</td><td>output</td><td>0.940</td><td>0.918</td><td>0.866</td></tr><tr><td>subsampling</td><td>input</td><td>0.510</td><td>0.487</td><td>0.409</td></tr><tr><td>subsampling</td><td>input, inside</td><td>0.958</td><td>0.922</td><td>0.911</td></tr></table><p>Only 41 to 49% of DMUs have their benchmark inside the data here. That share
+depends on how widely the inputs are spread, and \([1, 2]\) is a narrow range.
+With inputs uniform on \([1, 5]\) it is 79% at \(p=2, q=1\) and 72% at
+\(p=3, q=2\), and input-oriented coverage rises to 0.691 and 0.277 for the
+bootstrap and 0.828 and 0.759 for subsampling. In output orientation the same
+samples give 0.880 and 0.287, and 0.936 and 0.841, so a wider range narrows the
+gap but does not close it for subsampling.
+Which DMUs are affected cannot be seen in practice, since it depends on the true
+score. Where the question allows a choice, use the output orientation for
+intervals.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH estimators of
 multivariate efficiency scores. <em>Journal of Multivariate Analysis</em> 97,
@@ -242,7 +264,7 @@ alternative to, <code><a href="dea_sim.html">dea_rate</a></code> for the exponen
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Subsampling intervals (m out of n) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model: radial, vrs, output orientation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> n = 80   m = 20  (supplied)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   0.77 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   0.94 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mean interval width: 0.1246   mean correction: 0.0432</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> usable replications: median 200 of 200, fewest 40</span>
@@ -270,7 +292,7 @@ alternative to, <code><a href="dea_sim.html">dea_rate</a></code> for the exponen
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Subsampling intervals (m out of n) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model: radial, vrs, output orientation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> n = 80   m = 35  (minimum volatility)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   B_select = 50   2.52 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   B_select = 50   3.1 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> m chosen from: 20 25 30 35 40 45 50</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
