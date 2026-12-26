@@ -272,6 +272,11 @@ subsampling \tab input, inside \tab 0.958 \tab 0.922 \tab 0.911
 }
 Only 41 to 49\% of DMUs have their benchmark inside the data here. That share
 depends on how widely the inputs are spread, and \eqn{[1, 2]} is a narrow range.
+With inputs uniform on \eqn{[1, 5]} it is 79\% at \eqn{p=2, q=1} and 72\% at
+\eqn{p=3, q=2}, and input-oriented coverage rises to 0.691 and 0.277 for the
+bootstrap and 0.828 and 0.759 for subsampling. In output orientation the same
+samples give 0.880 and 0.287, and 0.936 and 0.841, so a wider range narrows the
+gap but does not close it for subsampling.
 Which DMUs are affected cannot be seen in practice, since it depends on the true
 score. Where the question allows a choice, use the output orientation for
 intervals.
