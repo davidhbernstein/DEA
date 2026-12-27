@@ -14,7 +14,8 @@ does not average out.
 
 ``` r
 dea_mean(object, mu = NULL, alpha = 0.05, splits = 20L,
-         centre = c("full", "subset"), seed = NULL, ncores = 1L)
+         centre = c("full", "subset"), seed = NULL, ncores = 1L,
+         variance = c("plain", "corrected"))
 
 # S3 method for class 'dea_mean'
 print(x, digits = 4, ...)
@@ -62,6 +63,13 @@ print(x, digits = 4, ...)
   Number of forked processes for the splits. The draws for a given
   `seed` depend on whether it is 1.
 
+- variance:
+
+  `"plain"`, the default, uses the variance of the scores, as Kneip,
+  Simar and Wilson (2015) do. `"corrected"` adds the square of the
+  estimated bias to it (Simar and Zelenyuk 2020), which widens the
+  interval. See Details.
+
 - x:
 
   A `dea_mean` object.
@@ -80,7 +88,8 @@ An object of class `"dea_mean"`: `estimate` (the bias-corrected mean),
 `mean_eff` (the plain mean of the scores), `bias` and `bias_splits` (the
 average bias estimate and the one from each split), `se`, `ci`, `mu`,
 `statistic` and `p_value` (`NA` without `mu`), `sigma` (the standard
-deviation of the scores, divisor \\n\\), `kappa`, `n_kappa`, `centre`,
+deviation of the scores, divisor \\n\\, without the correction whichever
+`variance` is asked for), `variance`, `kappa`, `n_kappa`, `centre`,
 `splits`, `alpha`, the fit and its dimensions.
 
 ## Details
@@ -100,6 +109,14 @@ The bias estimate is \\B = (\bar\mu\_{n/2} - \bar\mu_n)/(2^\kappa -
 interval is therefore wider than \\n\\ DMUs would suggest, and it has to
 be: what the correction leaves of the bias shrinks more slowly than
 \\n^{-1/2}\\.
+
+**Variance.** \\\sigma^2\\ averages the scores' squared distances from
+their own mean, which is itself biased. Simar and Zelenyuk (2020)
+measure them from the bias-corrected mean instead, which gives
+\\\sigma^2 + B^2\\. `variance = "corrected"` puts that in the standard
+error. The correction vanishes as \\n\\ grows, leaves the estimate
+alone, and can only widen the interval, so a test that already rejects
+too rarely will reject more rarely still.
 
 **Centre.** With \\n\_\kappa \< n\\, `"subset"` has the nominal coverage
 in the limit but depends on which DMUs are drawn. `"full"` has the same
@@ -157,15 +174,78 @@ Read it in three parts.
   paper reports the same: 82% coverage of a 95% interval at \\p = 2, q =
   1, n = 100\\.
 
-- **In more dimensions** `"full"` kept its size in every design tried,
-  and is conservative at \\n = 400\\. `"subset"` rejected 5 to 14% of
-  the time.
+- **In more dimensions** `"full"` kept its size in every design of this
+  table, and is conservative at \\n = 400\\. `"subset"` rejected 5 to
+  14% of the time. Neither holds everywhere: see the harder design
+  below.
 
-With exponential inefficiency the pattern is the same and mostly milder;
-output oriented, \\\phi\\ then has such a heavy tail that even the true
-scores reject 8 to 11% of the time at \\n = 100\\. The script and every
-number are in `tools/d3_size.R` and `tools/d3_size_results.csv` in the
-package's development repository.
+**The corrected variance.** The next table compares `variance = "plain"`
+and `"corrected"` on the same samples, with the same bias estimates: the
+designs above at \\n = 100\\, on fresh seeds.
+
+|  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|
+| `rts` | orientation | \\p, q\\ | full, plain | full, corrected | subset, plain | subset, corrected |
+| vrs | in | 1, 1 | 8.6 | 8.2 | 8.6 | 8.2 |
+| vrs | in | 2, 1 | 15.1 | 13.5 | 15.1 | 13.5 |
+| vrs | in | 2, 2 | 6.3 | 3.2 | 10.7 | 6.7 |
+| vrs | in | 3, 2 | 2.9 | 1.0 | 13.2 | 5.3 |
+| vrs | out | 1, 1 | 9.3 | 9.1 | 9.3 | 9.1 |
+| vrs | out | 2, 1 | 14.0 | 13.1 | 14.0 | 13.1 |
+| vrs | out | 2, 2 | 4.5 | 2.9 | 13.5 | 9.1 |
+| vrs | out | 3, 2 | 4.5 | 2.5 | 14.8 | 9.8 |
+| crs | in | 1, 1 | 5.7 | 5.7 | 5.7 | 5.7 |
+| crs | in | 2, 1 | 8.7 | 8.6 | 8.7 | 8.6 |
+| crs | in | 2, 2 | 12.5 | 10.5 | 12.5 | 10.5 |
+| crs | in | 3, 2 | 3.9 | 2.0 | 8.5 | 6.0 |
+| crs | out | 1, 1 | 6.7 | 6.6 | 6.7 | 6.6 |
+| crs | out | 2, 1 | 7.1 | 7.1 | 7.1 | 7.1 |
+| crs | out | 2, 2 | 13.0 | 12.1 | 13.0 | 12.1 |
+| crs | out | 3, 2 | 3.6 | 2.4 | 9.6 | 7.5 |
+
+- **It does not cure the worst cases.** Where \\n\_\kappa = n\\ it
+  lowers the rejection rate by at most 2 points, and with \\p + q = 3\\
+  under `"vrs"` the rate stays at 13 to 14%.
+
+- **It helps `"subset"` most**, by 2 to 8 points where \\n\_\kappa \<
+  n\\, though every one of those rates is still above 5%.
+
+- **`"full"` becomes more conservative** there, having been at or below
+  about 6% already.
+
+At \\n = 400\\ the changes are smaller: at most 4 points with `"subset"`
+and 1.4 with `"full"`.
+
+**A harder design.** Simar and Zelenyuk's own has inputs uniform on
+\\\[0, 1\]\\, one output and much more inefficiency, \\\phi = 1 + \|N(0,
+1)\|\\. Coverage of nominal 95% intervals under `"vrs"`, output oriented
+(1000 samples at \\n = 100\\, 500 at \\n = 500\\, 20 splits; simulation
+error 0.008 to 0.015):
+
+|          |       |             |                 |               |                   |
+|----------|-------|-------------|-----------------|---------------|-------------------|
+| \\p, q\\ | \\n\\ | full, plain | full, corrected | subset, plain | subset, corrected |
+| 1, 1     | 100   | 0.828       | 0.836           | 0.828         | 0.836             |
+| 1, 1     | 500   | 0.914       | 0.914           | 0.914         | 0.914             |
+| 3, 1     | 100   | 0.723       | 0.788           | 0.692         | 0.750             |
+| 3, 1     | 500   | 0.964       | 0.970           | 0.872         | 0.896             |
+
+So `"full"` is not always cautious in higher dimensions: with three
+inputs, one output and 100 DMUs it misses the true mean 28% of the time
+here. The correction helps, by up to 6.5 points, and is not enough.
+
+The plain columns of the second table differ from the first by
+simulation error alone, and that error is not small. The largest
+difference is at \\n = 400\\, output oriented, \\p, q = 2, 1\\ under
+`"vrs"`: 15.0% there and 9.6% on the fresh samples.
+
+With exponential inefficiency the pattern is the same as in the first
+table and mostly milder; output oriented, \\\phi\\ then has such a heavy
+tail that even the true scores reject 8 to 11% of the time at \\n =
+100\\. The scripts and every number are in `tools/d3_size.R` and
+`tools/mean_variance_size.R`, with their `_results.csv` files, and
+`tools/mean_variance_sz_design.R`, in the package's development
+repository.
 
 ## References
 
@@ -183,6 +263,11 @@ Simar, L. and Wilson, P. W. (2020). Technical, allocative and overall
 efficiency: estimation and inference. *European Journal of Operational
 Research* 282, 1164–1176.
 [doi:10.1016/j.ejor.2019.10.011](https://doi.org/10.1016/j.ejor.2019.10.011)
+
+Simar, L. and Zelenyuk, V. (2020). Improving finite sample approximation
+by central limit theorems for estimates from data envelopment analysis.
+*European Journal of Operational Research* 284, 1002–1015.
+[doi:10.1016/j.ejor.2020.01.036](https://doi.org/10.1016/j.ejor.2020.01.036)
 
 ## See also
 

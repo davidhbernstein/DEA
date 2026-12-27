@@ -66,7 +66,8 @@ or three inputs and outputs, because the scores' bias does not average out.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dea_mean</span><span class="op">(</span><span class="va">object</span>, mu <span class="op">=</span> <span class="cn">NULL</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, splits <span class="op">=</span> <span class="fl">20L</span>,</span>
-<span>         centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"full"</span>, <span class="st">"subset"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="cn">NULL</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span>         centre <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"full"</span>, <span class="st">"subset"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="cn">NULL</span>, ncores <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>         variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"plain"</span>, <span class="st">"corrected"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'dea_mean'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, digits <span class="op">=</span> <span class="fl">4</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
@@ -107,6 +108,12 @@ restored afterwards.</p></dd>
 <dd><p>Number of forked processes for the splits. The draws for a given
 <code>seed</code> depend on whether it is 1.</p></dd>
 
+<dt id="arg-variance">variance<a class="anchor" aria-label="anchor" href="#arg-variance"></a></dt>
+<dd><p><code>"plain"</code>, the default, uses the variance of the scores, as
+Kneip, Simar and Wilson (2015) do. <code>"corrected"</code> adds the square of the
+estimated bias to it (Simar and Zelenyuk 2020), which widens the interval. See
+Details.</p></dd>
+
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A <code>dea_mean</code> object.</p></dd>
 
@@ -124,7 +131,8 @@ restored afterwards.</p></dd>
 <code>bias_splits</code> (the average bias estimate and the one from each split),
 <code>se</code>, <code>ci</code>, <code>mu</code>, <code>statistic</code> and <code>p_value</code> (<code>NA</code>
 without <code>mu</code>), <code>sigma</code> (the standard deviation of the scores, divisor
-\(n\)), <code>kappa</code>, <code>n_kappa</code>, <code>centre</code>, <code>splits</code>,
+\(n\), without the correction whichever <code>variance</code> is asked for),
+<code>variance</code>, <code>kappa</code>, <code>n_kappa</code>, <code>centre</code>, <code>splits</code>,
 <code>alpha</code>, the fit and its dimensions.</p>
     </div>
     <div class="section level2">
@@ -142,6 +150,13 @@ estimate is \(B = (\bar\mu_{n/2} - \bar\mu_n)/(2^\kappa - 1)\), averaged over
 \(\kappa &lt; 1/2\) the interval is therefore wider than \(n\) DMUs would
 suggest, and it has to be: what the correction leaves of the bias shrinks more
 slowly than \(n^{-1/2}\).</p>
+<p><strong>Variance.</strong> \(\sigma^2\) averages the scores' squared distances from
+their own mean, which is itself biased. Simar and Zelenyuk (2020) measure them
+from the bias-corrected mean instead, which gives \(\sigma^2 + B^2\).
+<code>variance = "corrected"</code> puts that in the standard error. The correction
+vanishes as \(n\) grows, leaves the estimate alone, and can only widen the
+interval, so a test that already rejects too rarely will reject more rarely
+still.</p>
 <p><strong>Centre.</strong> With \(n_\kappa &lt; n\), <code>"subset"</code> has the nominal
 coverage in the limit but depends on which DMUs are drawn. <code>"full"</code> has the
 same width about a better estimate, so in the limit it covers <em>more</em> often
@@ -170,13 +185,35 @@ mean plus or minus 1.96 \(\sigma/\sqrt n\) with no correction.</p><table class="
 not evidence there. The paper reports the same: 82% coverage of a 95%
 interval at \(p = 2, q = 1, n = 100\).</p></li>
 <li><p><strong>In more dimensions</strong> <code>"full"</code> kept its size in every design
-tried, and is conservative at \(n = 400\). <code>"subset"</code> rejected 5 to 14%
-of the time.</p></li>
-</ul><p>With exponential inefficiency the pattern is the same and mostly milder; output
-oriented, \(\phi\) then has such a heavy tail that even the true scores reject
-8 to 11% of the time at \(n = 100\). The script and every number are in
-<code>tools/d3_size.R</code> and <code>tools/d3_size_results.csv</code> in the package's
-development repository.</p>
+of this table, and is conservative at \(n = 400\). <code>"subset"</code> rejected 5
+to 14% of the time. Neither holds everywhere: see the harder design below.</p></li>
+</ul><p><strong>The corrected variance.</strong> The next table compares
+<code>variance = "plain"</code> and <code>"corrected"</code> on the same samples, with the
+same bias estimates: the designs above at \(n = 100\), on fresh seeds.</p><table class="table table"><tr><td><code>rts</code></td><td>orientation</td><td>\(p, q\)</td><td>full, plain</td><td>full, corrected</td><td>subset, plain</td><td>subset, corrected</td></tr><tr><td>vrs</td><td>in</td><td>1, 1</td><td>8.6</td><td>8.2</td><td>8.6</td><td>8.2</td></tr><tr><td>vrs</td><td>in</td><td>2, 1</td><td>15.1</td><td>13.5</td><td>15.1</td><td>13.5</td></tr><tr><td>vrs</td><td>in</td><td>2, 2</td><td>6.3</td><td>3.2</td><td>10.7</td><td>6.7</td></tr><tr><td>vrs</td><td>in</td><td>3, 2</td><td>2.9</td><td>1.0</td><td>13.2</td><td>5.3</td></tr><tr><td>vrs</td><td>out</td><td>1, 1</td><td>9.3</td><td>9.1</td><td>9.3</td><td>9.1</td></tr><tr><td>vrs</td><td>out</td><td>2, 1</td><td>14.0</td><td>13.1</td><td>14.0</td><td>13.1</td></tr><tr><td>vrs</td><td>out</td><td>2, 2</td><td>4.5</td><td>2.9</td><td>13.5</td><td>9.1</td></tr><tr><td>vrs</td><td>out</td><td>3, 2</td><td>4.5</td><td>2.5</td><td>14.8</td><td>9.8</td></tr><tr><td>crs</td><td>in</td><td>1, 1</td><td>5.7</td><td>5.7</td><td>5.7</td><td>5.7</td></tr><tr><td>crs</td><td>in</td><td>2, 1</td><td>8.7</td><td>8.6</td><td>8.7</td><td>8.6</td></tr><tr><td>crs</td><td>in</td><td>2, 2</td><td>12.5</td><td>10.5</td><td>12.5</td><td>10.5</td></tr><tr><td>crs</td><td>in</td><td>3, 2</td><td>3.9</td><td>2.0</td><td>8.5</td><td>6.0</td></tr><tr><td>crs</td><td>out</td><td>1, 1</td><td>6.7</td><td>6.6</td><td>6.7</td><td>6.6</td></tr><tr><td>crs</td><td>out</td><td>2, 1</td><td>7.1</td><td>7.1</td><td>7.1</td><td>7.1</td></tr><tr><td>crs</td><td>out</td><td>2, 2</td><td>13.0</td><td>12.1</td><td>13.0</td><td>12.1</td></tr><tr><td>crs</td><td>out</td><td>3, 2</td><td>3.6</td><td>2.4</td><td>9.6</td><td>7.5</td></tr></table><ul><li><p><strong>It does not cure the worst cases.</strong> Where \(n_\kappa = n\) it
+lowers the rejection rate by at most 2 points, and with \(p + q = 3\) under
+<code>"vrs"</code> the rate stays at 13 to 14%.</p></li>
+<li><p><strong>It helps <code>"subset"</code> most</strong>, by 2 to 8 points where
+\(n_\kappa &lt; n\), though every one of those rates is still above 5%.</p></li>
+<li><p><strong><code>"full"</code> becomes more conservative</strong> there, having been at or
+below about 6% already.</p></li>
+</ul><p>At \(n = 400\) the changes are smaller: at most 4 points with <code>"subset"</code>
+and 1.4 with <code>"full"</code>.</p>
+<p><strong>A harder design.</strong> Simar and Zelenyuk's own has inputs uniform on
+\([0, 1]\), one output and much more inefficiency,
+\(\phi = 1 + |N(0, 1)|\). Coverage of nominal 95% intervals under
+<code>"vrs"</code>, output oriented (1000 samples at \(n = 100\), 500 at
+\(n = 500\), 20 splits; simulation error 0.008 to 0.015):</p><table class="table table"><tr><td>\(p, q\)</td><td>\(n\)</td><td>full, plain</td><td>full, corrected</td><td>subset, plain</td><td>subset, corrected</td></tr><tr><td>1, 1</td><td>100</td><td>0.828</td><td>0.836</td><td>0.828</td><td>0.836</td></tr><tr><td>1, 1</td><td>500</td><td>0.914</td><td>0.914</td><td>0.914</td><td>0.914</td></tr><tr><td>3, 1</td><td>100</td><td>0.723</td><td>0.788</td><td>0.692</td><td>0.750</td></tr><tr><td>3, 1</td><td>500</td><td>0.964</td><td>0.970</td><td>0.872</td><td>0.896</td></tr></table><p>So <code>"full"</code> is not always cautious in higher dimensions: with three
+inputs, one output and 100 DMUs it misses the true mean 28% of the time here.
+The correction helps, by up to 6.5 points, and is not enough.</p>
+<p>The plain columns of the second table differ from the first by simulation error alone, and
+that error is not small. The largest difference is at \(n = 400\), output
+oriented, \(p, q = 2, 1\) under <code>"vrs"</code>: 15.0% there and 9.6% on the
+fresh samples.</p>
+<p>With exponential inefficiency the pattern is the same as in the first table
+and mostly milder; output oriented, \(\phi\) then has such a heavy tail that
+even the true scores reject 8 to 11% of the time at \(n = 100\). The scripts and every number are in
+<code>tools/d3_size.R</code> and <code>tools/mean_variance_size.R</code>, with their
+<code>_results.csv</code> files, and <code>tools/mean_variance_sz_design.R</code>, in the package's development repository.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -189,6 +226,10 @@ Statistics</em> 34, 435–456. <a href="https://doi.org/10.1080/07350015.2015.10
 <p>Simar, L. and Wilson, P. W. (2020). Technical, allocative and overall
 efficiency: estimation and inference. <em>European Journal of Operational
 Research</em> 282, 1164–1176. <a href="https://doi.org/10.1016/j.ejor.2019.10.011" class="external-link">doi:10.1016/j.ejor.2019.10.011</a></p>
+<p>Simar, L. and Zelenyuk, V. (2020). Improving finite sample approximation by
+central limit theorems for estimates from data envelopment analysis.
+<em>European Journal of Operational Research</em> 284, 1002–1015.
+<a href="https://doi.org/10.1016/j.ejor.2020.01.036" class="external-link">doi:10.1016/j.ejor.2020.01.036</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

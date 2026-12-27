@@ -98,8 +98,9 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   errors is centred in the wrong place at any sample size once p + q
   exceeds two or three.
   [`?dea_mean`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
-  tabulates the test’s measured size: it holds in higher dimensions and
-  rejects a true null too often in low ones, up to 19% at a nominal 5%
+  tabulates the test’s measured size. It rejects a true null too often
+  in low dimensions, up to 19% at a nominal 5%, and in higher ones it
+  holds in some designs and not in others
   ([\#8](https://github.com/davidhbernstein/DEA/issues/8), D3).
 
 - New
@@ -112,6 +113,14 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   ([\#8](https://github.com/davidhbernstein/DEA/issues/8), C6).
   `efficiency(fit, "score")` refuses such a fit, because the ratio is
   not an efficiency score.
+
+- [`dea_mean()`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
+  gains `variance = "corrected"`, the variance of Simar and Zelenyuk
+  (2020), which adds the squared bias estimate and so widens the
+  interval. The default is unchanged. The help page tabulates its
+  effect: it raises coverage, most where p + q is above 3, and does not
+  by itself make the interval nominal at n = 100. The page now also
+  gives a design where the default interval covers 72%.
 
 - [`dea_reg()`](https://davidhbernstein.github.io/DEA/reference/dea_reg.md)
   gains `interval = "basic"`, the interval in equations 22 and 23 of
