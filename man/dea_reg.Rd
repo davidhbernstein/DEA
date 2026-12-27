@@ -160,12 +160,25 @@ draws on 500 samples at each \eqn{n} (\code{L2 = 1000}, nominal 95\%):
   Algorithm #2, slope 2   \tab 0.932 \tab 0.916 \tab 0.890 \tab 0.892
 }
 
-\code{"basic"} covers the intercept better, by 0.03 to 0.12, though still short
-of nominal. On the slopes, which are usually the question, it is level or
+\code{"basic"} covers the intercept better here, by 0.03 to 0.12, though still
+short of nominal. On the slopes, which are usually the question, it is level or
 slightly worse: the largest differences are -0.028 (paired standard error
-0.007) and -0.016 (0.006). \code{"percentile"} therefore stays the default. The
-script is \code{tools/reg_interval_coverage.R} in the package's development
-repository.
+0.007) and -0.016 (0.006).
+
+The intercept result depends on the design. On one near Simar and Wilson's own,
+with one covariate \eqn{z}, \eqn{\beta = (0.5, 0.5)} and \eqn{\sigma = 1}, the
+percentile interval covers better under Algorithm #2 (1000 samples at
+\eqn{n = 100}, 500 at \eqn{n = 400}, \code{L2 = 2000}):
+
+\tabular{lrrrr}{
+            \tab percentile, 100 \tab basic, 100 \tab percentile, 400 \tab basic, 400 \cr
+  intercept \tab 0.943 \tab 0.893 \tab 0.948 \tab 0.942 \cr
+  slope     \tab 0.947 \tab 0.928 \tab 0.944 \tab 0.938
+}
+
+\code{"percentile"} therefore stays the default. The scripts are
+\code{tools/reg_interval_coverage.R} and \code{tools/reg_interval_coverage_2.R}
+in the package's development repository.
 
 The script that measures the first table is \code{horserace/twostage_experiment.R} in the
 package's development repository; a smaller version of it is a test.
