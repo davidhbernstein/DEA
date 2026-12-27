@@ -168,6 +168,13 @@ An object of class `"dea_rts_test"`, a list whose components include
   Subsampling with `m` chosen: the candidates, the \\1-\alpha\\ quantile
   of `boot_tau` at each, and the volatility the choice minimised.
 
+- m_end:
+
+  Whether the chosen `m` is the `"smallest"` or the `"largest"` size the
+  rule could choose, or `"inside"`. `NA` when `m` was supplied and under
+  the bootstrap. [`print()`](https://rdrr.io/r/base/print.html) adds a
+  caution at either end; see **Size in more dimensions**.
+
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the null
 distribution of each statistic with the observed value and the critical
 value marked: the statistic itself under the bootstrap, which rejects in
@@ -440,6 +447,23 @@ four cells, and not at 200 or 400. The bootstrap's mean of ratios stays
 at 0.207, 0.207 and 0.210 at \\p = 3, q = 2\\, so more data does not
 repair it.
 
+**The size depends on the \\m\\ the rule picks.** The same samples,
+split by whether it stopped at the smallest or the largest size it could
+choose; each range covers both statistics and \\n = 100\\ and 200:
+
+|                            |                |             |               |
+|----------------------------|----------------|-------------|---------------|
+|                            | smallest \\m\\ | in between  | largest \\m\\ |
+| \\p=2, q=1\\               | 0.004–0.009    | 0.000–0.017 | 0.000–0.015   |
+| \\q=2\\, \\p=2\\ and \\3\\ | 0.119–0.314    | 0.030–0.110 | 0.008–0.038   |
+
+The rule stopped at the smallest size in 8 to 28% of samples and at the
+largest in 11 to 41%. [`print()`](https://rdrr.io/r/base/print.html)
+therefore adds a caution when it stops at either end. With two or more
+outputs, a rejection at the smallest \\m\\ is weak evidence, and so is a
+non-rejection at the largest. Refit with other values of `m` and see
+whether the verdict holds.
+
 So: **subsampling is the only method with useful power whose size held
 at \\n = 200\\ and above**, though it is conservative when \\q = 1\\.
 With two or more outputs and about 100 DMUs, read a p-value near 0.05
@@ -553,7 +577,7 @@ r
 #> --- Simar-Wilson test of returns to scale ---
 #> H0: the technology is CRS    H1: VRS    (output orientation)
 #> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5
-#> B = 299   n = 80   2.26 sec
+#> B = 299   n = 80   1.48 sec
 #> 
 #> statistic lies in (0, 1]; the test rejects for SMALL values
 #>                statistic p_value reject

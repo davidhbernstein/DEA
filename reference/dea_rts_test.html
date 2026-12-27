@@ -193,6 +193,12 @@ the observed \(n^\kappa(1-S_n)\) and the <code>B</code> by 2 matrix of
 the candidates, the \(1-\alpha\) quantile of <code>boot_tau</code> at each, and
 the volatility the choice minimised.</p></dd>
 
+<dt>m_end</dt>
+<dd><p>Whether the chosen <code>m</code> is the <code>"smallest"</code> or the
+<code>"largest"</code> size the rule could choose, or <code>"inside"</code>. <code>NA</code> when
+<code>m</code> was supplied and under the bootstrap. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> adds a caution at
+either end; see <strong>Size in more dimensions</strong>.</p></dd>
+
 
 </dl><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the null distribution of each statistic with the observed
 value and the critical value marked: the statistic itself under the
@@ -354,6 +360,13 @@ samples from the same designs, <code>B = 400</code>, nominal 5%, 1000 replicatio
 \(n = 100\) and \(n = 200\) and 200 at \(n = 400\):</p><table class="table table"><tr><td></td><td>n</td><td>p=2, q=1</td><td>p=2, q=2</td><td>p=3, q=2</td></tr><tr><td>subsample, ratio of means</td><td>100</td><td>0.015</td><td>0.100</td><td>0.091</td></tr><tr><td></td><td>200</td><td>0.002</td><td>0.040</td><td>0.059</td></tr><tr><td></td><td>400</td><td></td><td></td><td>0.040</td></tr><tr><td>subsample, mean of ratios</td><td>100</td><td>0.008</td><td>0.085</td><td>0.074</td></tr><tr><td></td><td>200</td><td>0.001</td><td>0.029</td><td>0.045</td></tr><tr><td></td><td>400</td><td></td><td></td><td>0.020</td></tr></table><p>With two outputs it over-rejects at \(n = 100\), significantly in all four
 cells, and not at 200 or 400. The bootstrap's mean of ratios stays at 0.207,
 0.207 and 0.210 at \(p = 3, q = 2\), so more data does not repair it.</p>
+<p><strong>The size depends on the \(m\) the rule picks.</strong> The same samples, split
+by whether it stopped at the smallest or the largest size it could choose; each
+range covers both statistics and \(n = 100\) and 200:</p><table class="table table"><tr><td></td><td>smallest \(m\)</td><td>in between</td><td>largest \(m\)</td></tr><tr><td>\(p=2, q=1\)</td><td>0.004–0.009</td><td>0.000–0.017</td><td>0.000–0.015</td></tr><tr><td>\(q=2\), \(p=2\) and \(3\)</td><td>0.119–0.314</td><td>0.030–0.110</td><td>0.008–0.038</td></tr></table><p>The rule stopped at the smallest size in 8 to 28% of samples and at the largest
+in 11 to 41%. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> therefore adds a caution when it stops at either
+end. With two or more outputs, a rejection at the smallest \(m\) is weak
+evidence, and so is a non-rejection at the largest. Refit with other values of
+<code>m</code> and see whether the verdict holds.</p>
 <p>So: <strong>subsampling is the only method with useful power whose size held at
 \(n = 200\) and above</strong>, though it is conservative when \(q = 1\). With two
 or more outputs and about 100 DMUs, read a p-value near 0.05 with caution. The
@@ -437,7 +450,7 @@ efficiency, <code><a href="dea_boot.html">dea_boot</a></code> for the resampling
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Simar-Wilson test of returns to scale ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> H0: the technology is CRS    H1: VRS    (output orientation)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> null distribution: m out of n subsampling   m = 23 (minimum volatility)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 299   n = 80   2.26 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 299   n = 80   1.48 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> statistic lies in (0, 1]; the test rejects for SMALL values</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                statistic p_value reject</span>

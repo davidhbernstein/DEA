@@ -113,6 +113,12 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   `efficiency(fit, "score")` refuses such a fit, because the ratio is
   not an efficiency score.
 
+- [`dea_rts_test()`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
+  prints a caution when the subsample size it chose is the smallest or
+  largest it could choose, and returns which as `m_end`. With two
+  outputs the test rejects a true null too often at the smallest; the
+  help page tabulates it. No result changes.
+
 - [`dea_boot()`](https://davidhbernstein.github.io/DEA/reference/dea_boot.md)
   gains `method = "heterogeneous"`, the bootstrap of Simar and Wilson
   (2000), which lets the inefficiency distribution vary with the

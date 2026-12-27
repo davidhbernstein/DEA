@@ -24,7 +24,7 @@ dea(x, y, rts = "crs", orientation = "in")
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  CRS, input orientation
-#> DMUs: 70   inputs: 5   outputs: 3   (0.025 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.018 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -73,7 +73,7 @@ fit
 #> --- Data envelopment analysis ---
 #> model:       radial (Debreu-Farrell)
 #> technology:  VRS, input orientation
-#> DMUs: 150   inputs: 2   outputs: 1   (0.027 sec)
+#> DMUs: 150   inputs: 2   outputs: 1   (0.02 sec)
 #> 
 #> theta (input-oriented, 1 = on the frontier)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -246,7 +246,7 @@ dea_rts_test(sim$x, sim$y,
 #> --- Simar-Wilson test of returns to scale ---
 #> H0: the technology is CRS    H1: VRS    (output orientation)
 #> null distribution: m out of n subsampling   m = 47 (minimum volatility)   kappa = 0.5
-#> B = 200   n = 150   15.13 sec
+#> B = 200   n = 150   10.23 sec
 #> 
 #> statistic lies in (0, 1]; the test rejects for SMALL values
 #>                statistic  p_value reject
@@ -254,6 +254,11 @@ dea_rts_test(sim$x, sim$y,
 #> mean_of_ratios  0.966294 0.039801   TRUE
 #> 
 #> reject at alpha = 0.05;  p-value resolution 1/(B+1) = 0.00498
+#> 
+#> Caution: m = 47 is the largest size the rule could choose, and the
+#> test's size depends on m. With one output it rejects a true null less
+#> often than alpha.
+#> Try other values of `m`; see ?dea_rts_test.
 #> 
 #> per-DMU tests: not available under subsampling (see ?dea_rts_test)
 #> H0 projection unreachable inside the sample's support: 29 of 150 (see ?dea_rts_test)
@@ -306,7 +311,7 @@ b <- dea_boot(fit, B = 100, seed = 1, progress = FALSE)
 b
 #> --- Simar-Wilson bootstrap (homogeneous, 1998) ---
 #> model: radial, vrs, input orientation
-#> B = 100   bandwidth = 0.04764 (silverman)   1.37 sec
+#> B = 100   bandwidth = 0.04764 (silverman)   0.96 sec
 #> 
 #> mean bias: 0.02517   mean se: 0.01386
 #> bias correction worthwhile (|bias|/se > 1/sqrt(3)) for 150 of 150 DMUs
@@ -350,7 +355,7 @@ s
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, input orientation
 #> n = 150   m = 50  (supplied)   kappa = 0.5
-#> B = 200   1.89 sec
+#> B = 200   1.27 sec
 #> 
 #> mean interval width: 0.05083   mean correction: -0.01743
 #> usable replications: median 200 of 200, fewest 69
@@ -489,7 +494,7 @@ summary(ben)
 #> --- Cross-efficiency ---
 #> technology:  CRS, input oriented
 #> secondary goal: benevolent
-#> DMUs: 70   raters: 70   (0.021 sec)
+#> DMUs: 70   raters: 70   (0.015 sec)
 #> 
 #> cross-efficiency (mean appraisal by every rater)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
@@ -637,7 +642,7 @@ ce <- dea_cost(x, y, w, rts = "crs")
 ce
 #> --- Cost efficiency ---
 #> technology:  CRS
-#> DMUs: 70   inputs: 5   outputs: 3   (0.013 sec)
+#> DMUs: 70   inputs: 5   outputs: 3   (0.009 sec)
 #> 
 #> cost efficiency (1 = best)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
