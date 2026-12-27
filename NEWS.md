@@ -66,6 +66,10 @@ then.
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
   reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
   fit, because the ratio is not an efficiency score.
+* `dea_reg()` gains `interval = "basic"`, the interval in equations 22 and 23 of
+  Simar and Wilson (2007). The default is still the percentile interval. The
+  help page compares their coverage: `"basic"` does better on the intercept and
+  no better on the slopes.
 * `dea_rts_test()` prints a caution when the subsample size it chose is the
   smallest or largest it could choose, and returns which as `m_end`. With two
   outputs the test rejects a true null too often at the smallest; the help page
