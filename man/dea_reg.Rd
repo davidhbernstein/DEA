@@ -15,7 +15,8 @@ the regression is run at all.
 dea_reg(object, z, data = NULL,
         algorithm = c("sw2", "sw1"),
         L1 = 100L, L2 = 2000L, alpha = 0.05,
-        seed = NULL, progress = interactive())
+        seed = NULL, progress = interactive(),
+        interval = c("percentile", "basic"))
 
 \method{plot}{dea_reg}(x, \dots)
 }
@@ -39,6 +40,9 @@ one is a full DEA sweep, so this is where the time goes.}
 \item{seed}{Passed to \code{set.seed()} for reproducibility. The caller's
 random-number stream is restored afterwards.}
 \item{progress}{Print a counter.}
+\item{interval}{\code{"percentile"}, the default, for the quantiles of the
+bootstrap coefficients; \code{"basic"} for the formula in Simar and Wilson
+(2007), which reflects those quantiles about the estimate. See Details.}
 \item{x}{An object of class \code{"dea_reg"}.}
 \item{\dots}{For \code{plot}, passed to \code{plot()}.}
 }
@@ -48,7 +52,7 @@ with the estimate, the bootstrap standard error, the interval and the
 bootstrap's own estimate of the bias in that coefficient. \code{delta} is the
 response the regression used, \code{delta_bc} and \code{bias} the corrected
 scores and the correction under Algorithm #2, and \code{boot} the full matrix
-of bootstrap replications.
+of bootstrap replications. \code{interval} is the type of interval reported.
 
 \code{plot()} draws each covariate's coefficient with its interval, the
 intercept and \code{sigma} left out, and returns those rows of \code{table}
@@ -136,7 +140,34 @@ error of 0.027; for the slopes both sit near 0.90 and the difference is not
 resolvable at this many replications. \strong{Neither reaches nominal coverage
 on the intercept}, which is where the frontier bias concentrates.
 
-The script that measures this is \code{horserace/twostage_experiment.R} in the
+\strong{Which interval.} Write \eqn{\hat\beta} for the estimate and
+\eqn{q_{lo}, q_{hi}} for the quantiles of its bootstrap replications.
+\code{interval = "percentile"} reports \eqn{[q_{lo}, q_{hi}]}.
+\code{interval = "basic"} reports
+\eqn{[2\hat\beta - q_{hi}, 2\hat\beta - q_{lo}]}, which is equations 22 and
+23 of Simar and Wilson (2007). The paper calls its own interval a percentile
+interval, so check the formula rather than the name when comparing software.
+The two have the same width. Their coverage on the design above, from the same
+draws on 500 samples at each \eqn{n} (\code{L2 = 1000}, nominal 95\%):
+
+\tabular{lrrrr}{
+                          \tab percentile, 150 \tab basic, 150 \tab percentile, 60 \tab basic, 60 \cr
+  Algorithm #1, intercept \tab 0.658 \tab 0.758 \tab 0.764 \tab 0.884 \cr
+  Algorithm #1, slope 1   \tab 0.900 \tab 0.896 \tab 0.906 \tab 0.890 \cr
+  Algorithm #1, slope 2   \tab 0.876 \tab 0.868 \tab 0.880 \tab 0.852 \cr
+  Algorithm #2, intercept \tab 0.824 \tab 0.850 \tab 0.802 \tab 0.876 \cr
+  Algorithm #2, slope 1   \tab 0.926 \tab 0.926 \tab 0.912 \tab 0.914 \cr
+  Algorithm #2, slope 2   \tab 0.932 \tab 0.916 \tab 0.890 \tab 0.892
+}
+
+\code{"basic"} covers the intercept better, by 0.03 to 0.12, though still short
+of nominal. On the slopes, which are usually the question, it is level or
+slightly worse: the largest differences are -0.028 (paired standard error
+0.007) and -0.016 (0.006). \code{"percentile"} therefore stays the default. The
+script is \code{tools/reg_interval_coverage.R} in the package's development
+repository.
+
+The script that measures the first table is \code{horserace/twostage_experiment.R} in the
 package's development repository; a smaller version of it is a test.
 
 \strong{What is not bootstrapped.} The covariates. \code{z} is fixed, exactly

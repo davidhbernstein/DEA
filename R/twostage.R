@@ -45,9 +45,11 @@
 dea_reg <- function(object, z, data = NULL,
                     algorithm = c("sw2", "sw1"),
                     L1 = 100L, L2 = 2000L, alpha = 0.05,
-                    seed = NULL, progress = interactive()) {
+                    seed = NULL, progress = interactive(),
+                    interval = c("percentile", "basic")) {
   .dea_check_flags(progress = progress)
   call <- match.call()
+  interval <- .match_arg_ci(interval, c("percentile", "basic"), "interval")
   algorithm <- .match_arg_ci(algorithm, c("sw2", "sw1"), "algorithm")
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea().", call. = FALSE)
@@ -172,11 +174,7 @@ dea_reg <- function(object, z, data = NULL,
     progress
   )
   est <- c(fit2$beta, sigma = fit2$sigma)
-  ci <- t(apply(boot, 2L, stats::quantile,
-    probs = c(alpha / 2, 1 - alpha / 2),
-    na.rm = TRUE
-  ))
-  colnames(ci) <- c("lower", "upper")
+  ci <- .reg_ci(boot, est, alpha, interval)
   se <- apply(boot, 2L, stats::sd, na.rm = TRUE)
   bias <- colMeans(boot, na.rm = TRUE) - est
 
@@ -194,11 +192,27 @@ dea_reg <- function(object, z, data = NULL,
     used = ineff, n = n, n_used = sum(ineff),
     algorithm = algorithm,
     L1 = if (identical(algorithm, "sw2")) L1 else NA_integer_,
-    L2 = L2, alpha = alpha, orientation = object$orientation, rts = object$rts,
+    L2 = L2, alpha = alpha, interval = interval,
+    orientation = object$orientation, rts = object$rts,
     stage1 = fit1, stage2 = fit2, z_names = colnames(Z),
     converged = c(stage1 = fit1$converged, stage2 = fit2$converged),
     call = call
   ), class = "dea_reg")
+}
+
+# Two intervals from the same draws b*. "percentile" is their quantiles
+# [q_lo, q_hi]. "basic" is Simar and Wilson's (2007, eqs. 22-23): the quantiles
+# of b* - b stand in for those of b - beta, which reflects the percentile
+# interval about the estimate, [2b - q_hi, 2b - q_lo]. The paper calls its own
+# interval a percentile interval, so the name alone does not say which is meant.
+.reg_ci <- function(boot, est, alpha, interval) {
+  q <- t(apply(boot, 2L, stats::quantile,
+    probs = c(alpha / 2, 1 - alpha / 2),
+    na.rm = TRUE
+  ))
+  ci <- if (identical(interval, "basic")) 2 * est - q[, 2:1] else q
+  colnames(ci) <- c("lower", "upper")
+  ci
 }
 
 # Shephard's distance, which is what the regression is in. Both orientations
@@ -436,7 +450,7 @@ print.dea_reg <- function(x, ...) {
   )
   cat("bootstrap: L2 = ", x$L2,
     if (x$algorithm == "sw2") paste0(", L1 = ", x$L1) else "",
-    "   interval: ", round(100 * (1 - x$alpha)), "%\n",
+    "   interval: ", round(100 * (1 - x$alpha)), "% ", x$interval, "\n",
     sep = ""
   )
   cat("\n")

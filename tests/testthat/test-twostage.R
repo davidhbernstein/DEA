@@ -276,3 +276,35 @@ test_that("dea_reg(seed =) leaves the caller's random stream alone", {
   )), silent = TRUE)
   expect_identical(runif(1), expected)
 })
+
+test_that("the basic interval reflects the percentile one about the estimate", {
+  # From the definition in Simar and Wilson (2007, eqs. 22-23): a and b with
+  # Pr(-b <= b* - est <= -a) = 1 - alpha, and the interval [est + a, est + b].
+  d <- dea_sim(60, 2, 1, returns = 0.8, seed = 4)
+  z <- seq(0, 1, length.out = 60)
+  fit <- dea(d$x, d$y, orientation = "out", slack = FALSE)
+  g <- function(...) {
+    suppressWarnings(dea_reg(fit, z,
+      algorithm = "sw1", L2 = 60, alpha = 0.1, seed = 1, progress = FALSE, ...
+    ))
+  }
+  p <- g(interval = "percentile")
+  b <- g(interval = "basic")
+  expect_identical(p$boot, b$boot)
+  expect_identical(p$coefficients, b$coefficients)
+  for (j in seq_along(b$coefficients)) {
+    est <- b$coefficients[[j]]
+    dev <- b$boot[, j] - est
+    qs <- unname(quantile(dev, c(0.05, 0.95)))
+    expect_equal(unname(b$ci[j, ]), c(est - qs[2], est - qs[1]),
+      tolerance = 1e-12
+    )
+    qp <- unname(quantile(p$boot[, j], c(0.05, 0.95)))
+    expect_equal(unname(p$ci[j, ]), qp, tolerance = 1e-12)
+  }
+  expect_identical(colnames(b$ci), c("lower", "upper"))
+  expect_equal(b$table$lower, unname(b$ci[, "lower"]))
+  expect_output(print(b), "90% basic")
+  expect_output(print(p), "90% percentile")
+  expect_error(g(interval = "normal"), "interval")
+})
