@@ -66,6 +66,10 @@ then.
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
   reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
   fit, because the ratio is not an efficiency score.
+* `dea_subsample()` gains `replace = TRUE`, which draws each subsample with
+  replacement: the m-bootstrap of Simar and Wilson (2011). The default is
+  unchanged. The help page compares the two, whose coverage is within 0.02 in
+  every design.
 * `dea_mean()` gains `variance = "corrected"`, the variance of Simar and
   Zelenyuk (2020), which adds the squared bias estimate and so widens the
   interval. The default is unchanged. The help page tabulates its effect: it
@@ -74,8 +78,8 @@ then.
   default interval covers 72%.
 * `dea_reg()` gains `interval = "basic"`, the interval in equations 22 and 23 of
   Simar and Wilson (2007). The default is still the percentile interval. The
-  help page compares their coverage: `"basic"` does better on the intercept and
-  no better on the slopes.
+  help page compares their coverage on two designs: `"basic"` does better on
+  the intercept in one and worse in the other, and no better on the slopes.
 * `dea_rts_test()` prints a caution when the subsample size it chose is the
   smallest or largest it could choose, and returns which as `m_end`. With two
   outputs the test rejects a true null too often at the smallest; the help page
