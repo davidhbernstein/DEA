@@ -123,3 +123,31 @@ test_that("nobs() counts every DMU, not n_kappa", {
   expect_lt(m$n_kappa, 60L)
   expect_identical(nobs(m), 60L)
 })
+
+test_that("variance = \"corrected\" is Simar and Zelenyuk's (2020) eq. 3.1", {
+  # Recomputed from the definition (3.1), squared distances of the scores from
+  # the BIAS-CORRECTED mean, not from the sum (3.5) that the code uses.
+  d <- dea_sim(40, 2, 2, returns = 0.8, seed = 2)
+  for (ori in c("in", "out")) {
+    f <- dea(d$x, d$y, orientation = ori)
+    for (ce in c("full", "subset")) {
+      g <- function(...) {
+        dea_mean(f, mu = 0.8, splits = 2, centre = ce, seed = 5, ...)
+      }
+      a <- g()
+      b <- g(variance = "corrected")
+      s2 <- mean((f$eff - (mean(f$eff) - b$bias))^2)
+      expect_equal(b$se, sqrt(s2 / b$n_kappa), tolerance = 1e-12)
+      expect_equal(b$statistic, (b$estimate - 0.8) / b$se, tolerance = 1e-12)
+      # Only the width moves, and only outwards.
+      expect_identical(b[c("estimate", "bias", "sigma")],
+        a[c("estimate", "bias", "sigma")]
+      )
+      expect_gt(b$se, a$se)
+      expect_identical(a$variance, "plain")
+    }
+  }
+  expect_output(print(b), "sqrt(sigma^2 + bias^2) / sqrt(", fixed = TRUE)
+  expect_output(print(a), "(sigma / sqrt(", fixed = TRUE)
+  expect_error(dea_mean(f, variance = "simar"), "variance")
+})

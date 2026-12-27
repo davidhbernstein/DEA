@@ -34,11 +34,20 @@
 # With kappa >= 1/2 n_kappa = n and the two coincide. The paper's third
 # interval, (4.22), keeps sqrt(n) at kappa = 2/5; its own remarks and Monte
 # Carlo find (4.24) better there, so it is not offered.
+#
+# THE VARIANCE CORRECTION, variance = "corrected". sigma^2 averages squared
+# distances of the DEA scores from THEIR mean, which is biased by B. Simar and
+# Zelenyuk (2020, eqs. 3.1 and 3.5) measure them from the bias-corrected mean
+# instead, and that is sigma^2 + B^2 exactly. It vanishes in the limit, costs
+# nothing, since B is already computed, and can only widen the interval. It
+# applies whichever centre and n_kappa are used (their 3.3 and 3.4).
 # ---------------------------------------------------------------------------
 
 dea_mean <- function(object, mu = NULL, alpha = 0.05, splits = 20L,
-                     centre = c("full", "subset"), seed = NULL, ncores = 1L) {
+                     centre = c("full", "subset"), seed = NULL, ncores = 1L,
+                     variance = c("plain", "corrected")) {
   call <- match.call()
+  variance <- .match_arg_ci(variance, c("plain", "corrected"), "variance")
   centre <- .match_arg_ci(centre, c("full", "subset"), "centre")
   .dea_mean_check(object)
   if (!is.null(mu) && (!is.numeric(mu) || length(mu) != 1L ||
@@ -74,7 +83,8 @@ dea_mean <- function(object, mu = NULL, alpha = 0.05, splits = 20L,
   # rounding, and floor() of n - 1e-13 would drop a DMU.
   n_kappa <- as.integer(min(n, floor(n^(2 * kappa) + 1e-8)))
   sigma <- sqrt(mean((eff - mean(eff))^2))
-  se <- sigma / sqrt(n_kappa)
+  sigma_se <- if (variance == "corrected") sqrt(sigma^2 + bias^2) else sigma
+  se <- sigma_se / sqrt(n_kappa)
   middle <- if (centre == "full" || n_kappa == n) {
     mean(eff)
   } else {
@@ -89,7 +99,7 @@ dea_mean <- function(object, mu = NULL, alpha = 0.05, splits = 20L,
     se = se, ci = c(lower = est - z * se, upper = est + z * se),
     mu = mu, statistic = stat,
     p_value = if (is.null(mu)) NA_real_ else 2 * stats::pnorm(-abs(stat)),
-    sigma = sigma, kappa = kappa, n_kappa = n_kappa, centre = centre,
+    sigma = sigma, variance = variance, kappa = kappa, n_kappa = n_kappa, centre = centre,
     splits = as.integer(splits), alpha = alpha,
     orientation = object$orientation, rts = object$rts,
     n = n, p = object$p, q = object$q, fit = object,
@@ -198,8 +208,12 @@ print.dea_mean <- function(x, digits = 4, ...) {
     sep = ""
   )
   cat("bias-corrected mean:      ", f(x$estimate), "\n", sep = "")
-  cat("standard error:           ", f(x$se), "   (sigma / sqrt(", x$n_kappa,
-    "))\n",
+  cat("standard error:           ", f(x$se), "   (",
+    if (identical(x$variance, "corrected")) {
+      "sqrt(sigma^2 + bias^2)"
+    } else {
+      "sigma"
+    }, " / sqrt(", x$n_kappa, "))\n",
     sep = ""
   )
   cat(format(100 * (1 - x$alpha)), "% interval:             [",
