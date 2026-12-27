@@ -140,9 +140,8 @@ test_that("variance = \"corrected\" is Simar and Zelenyuk's (2020) eq. 3.1", {
       expect_equal(b$se, sqrt(s2 / b$n_kappa), tolerance = 1e-12)
       expect_equal(b$statistic, (b$estimate - 0.8) / b$se, tolerance = 1e-12)
       # Only the width moves, and only outwards.
-      expect_identical(b[c("estimate", "bias", "sigma")],
-        a[c("estimate", "bias", "sigma")]
-      )
+      same <- c("estimate", "bias", "sigma")
+      expect_identical(b[same], a[same])
       expect_gt(b$se, a$se)
       expect_identical(a$variance, "plain")
     }

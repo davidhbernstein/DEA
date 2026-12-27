@@ -13,7 +13,8 @@ or three inputs and outputs, because the scores' bias does not average out.
 }
 \usage{
 dea_mean(object, mu = NULL, alpha = 0.05, splits = 20L,
-         centre = c("full", "subset"), seed = NULL, ncores = 1L)
+         centre = c("full", "subset"), seed = NULL, ncores = 1L,
+         variance = c("plain", "corrected"))
 
 \method{print}{dea_mean}(x, digits = 4, \dots)
 }
@@ -35,6 +36,10 @@ centres the interval on all \eqn{n} scores, \code{"subset"} on
 restored afterwards.}
 \item{ncores}{Number of forked processes for the splits. The draws for a given
 \code{seed} depend on whether it is 1.}
+\item{variance}{\code{"plain"}, the default, uses the variance of the scores, as
+Kneip, Simar and Wilson (2015) do. \code{"corrected"} adds the square of the
+estimated bias to it (Simar and Zelenyuk 2020), which widens the interval. See
+Details.}
 \item{x}{A \code{dea_mean} object.}
 \item{digits}{Decimal places to print.}
 \item{\dots}{Ignored.}
@@ -45,7 +50,8 @@ An object of class \code{"dea_mean"}: \code{estimate} (the bias-corrected mean),
 \code{bias_splits} (the average bias estimate and the one from each split),
 \code{se}, \code{ci}, \code{mu}, \code{statistic} and \code{p_value} (\code{NA}
 without \code{mu}), \code{sigma} (the standard deviation of the scores, divisor
-\eqn{n}), \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
+\eqn{n}, without the correction whichever \code{variance} is asked for),
+\code{variance}, \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
 \code{alpha}, the fit and its dimensions.
 }
 \details{
@@ -64,6 +70,14 @@ estimate is \eqn{B = (\bar\mu_{n/2} - \bar\mu_n)/(2^\kappa - 1)}, averaged over
 \eqn{\kappa < 1/2} the interval is therefore wider than \eqn{n} DMUs would
 suggest, and it has to be: what the correction leaves of the bias shrinks more
 slowly than \eqn{n^{-1/2}}.
+
+\strong{Variance.} \eqn{\sigma^2} averages the scores' squared distances from
+their own mean, which is itself biased. Simar and Zelenyuk (2020) measure them
+from the bias-corrected mean instead, which gives \eqn{\sigma^2 + B^2}.
+\code{variance = "corrected"} puts that in the standard error. The correction
+vanishes as \eqn{n} grows, leaves the estimate alone, and can only widen the
+interval, so a test that already rejects too rarely will reject more rarely
+still.
 
 \strong{Centre.} With \eqn{n_\kappa < n}, \code{"subset"} has the nominal
 coverage in the limit but depends on which DMUs are drawn. \code{"full"} has the
@@ -138,6 +152,11 @@ Statistics} 34, 435--456. \doi{10.1080/07350015.2015.1049747}
 Simar, L. and Wilson, P. W. (2020). Technical, allocative and overall
 efficiency: estimation and inference. \emph{European Journal of Operational
 Research} 282, 1164--1176. \doi{10.1016/j.ejor.2019.10.011}
+
+Simar, L. and Zelenyuk, V. (2020). Improving finite sample approximation by
+central limit theorems for estimates from data envelopment analysis.
+\emph{European Journal of Operational Research} 284, 1002--1015.
+\doi{10.1016/j.ejor.2020.01.036}
 }
 \seealso{\code{\link{dea_boot}} and \code{\link{dea_subsample}} for intervals
 on individual scores, \code{\link{dea_rts_test}} for a test of returns to

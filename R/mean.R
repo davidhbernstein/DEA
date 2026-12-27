@@ -99,8 +99,8 @@ dea_mean <- function(object, mu = NULL, alpha = 0.05, splits = 20L,
     se = se, ci = c(lower = est - z * se, upper = est + z * se),
     mu = mu, statistic = stat,
     p_value = if (is.null(mu)) NA_real_ else 2 * stats::pnorm(-abs(stat)),
-    sigma = sigma, variance = variance, kappa = kappa, n_kappa = n_kappa, centre = centre,
-    splits = as.integer(splits), alpha = alpha,
+    sigma = sigma, variance = variance, kappa = kappa, n_kappa = n_kappa,
+    centre = centre, splits = as.integer(splits), alpha = alpha,
     orientation = object$orientation, rts = object$rts,
     n = n, p = object$p, q = object$q, fit = object,
     total_time = proc.time()[["elapsed"]] - t0, call = call
@@ -208,12 +208,10 @@ print.dea_mean <- function(x, digits = 4, ...) {
     sep = ""
   )
   cat("bias-corrected mean:      ", f(x$estimate), "\n", sep = "")
-  cat("standard error:           ", f(x$se), "   (",
-    if (identical(x$variance, "corrected")) {
-      "sqrt(sigma^2 + bias^2)"
-    } else {
-      "sigma"
-    }, " / sqrt(", x$n_kappa, "))\n",
+  corrected <- identical(x$variance, "corrected")
+  root <- if (corrected) "sqrt(sigma^2 + bias^2)" else "sigma"
+  cat("standard error:           ", f(x$se), "   (", root, " / sqrt(",
+    x$n_kappa, "))\n",
     sep = ""
   )
   cat(format(100 * (1 - x$alpha)), "% interval:             [",
