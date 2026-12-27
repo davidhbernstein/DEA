@@ -66,6 +66,10 @@ then.
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
   reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
   fit, because the ratio is not an efficiency score.
+* `dea_subsample()` gains `replace = TRUE`, which draws each subsample with
+  replacement: the m-bootstrap of Simar and Wilson (2011). The default is
+  unchanged. The help page compares the two, whose coverage is within 0.02 in
+  every design.
 * `dea_reg()` gains `interval = "basic"`, the interval in equations 22 and 23 of
   Simar and Wilson (2007). The default is still the percentile interval. The
   help page compares their coverage on two designs: `"basic"` does better on

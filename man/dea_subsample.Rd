@@ -207,6 +207,31 @@ Which DMUs are affected cannot be seen in practice, since it depends on the true
 score. Where the question allows a choice, use the output orientation for
 intervals.
 }
+\section{With replacement}{
+Simar and Wilson (2011) give two consistent schemes with \eqn{m < n}: drawing
+without replacement, the default here, and with it, the \eqn{m}-bootstrap,
+\code{replace = TRUE}. A repeated DMU adds nothing to a technology, so at the
+same \eqn{m} the second has fewer distinct reference DMUs. Coverage of nominal
+95\% intervals on the same samples: \code{dea_sim(n, p, q, returns = 0.9)},
+variable returns, output orientation, \code{B = 200}, \eqn{m} chosen by the
+rule, 200 samples per row, \code{NA} counted as a miss.
+\tabular{lrrrrrrrr}{
+ \tab interior, without \tab with \tab frontier, without \tab with \tab frontier \code{NA}, without \tab with \tab mean \eqn{m}, without \tab with \cr
+\eqn{n=100, p=2, q=1} \tab 0.920 \tab 0.925 \tab 0.648 \tab 0.658 \tab 0.119 \tab 0.079 \tab 21 \tab 27 \cr
+\eqn{n=100, p=2, q=2} \tab 0.882 \tab 0.883 \tab 0.806 \tab 0.814 \tab 0.098 \tab 0.072 \tab 17 \tab 22 \cr
+\eqn{n=100, p=3, q=2} \tab 0.826 \tab 0.832 \tab 0.713 \tab 0.720 \tab 0.102 \tab 0.071 \tab 21 \tab 26 \cr
+\eqn{n=200, p=2, q=1} \tab 0.949 \tab 0.954 \tab 0.697 \tab 0.712 \tab 0.179 \tab 0.138 \tab 33 \tab 41 \cr
+\eqn{n=200, p=2, q=2} \tab 0.918 \tab 0.917 \tab 0.826 \tab 0.837 \tab 0.125 \tab 0.098 \tab 24 \tab 33 \cr
+\eqn{n=200, p=3, q=2} \tab 0.860 \tab 0.854 \tab 0.750 \tab 0.767 \tab 0.142 \tab 0.076 \tab 34 \tab 46
+}
+\strong{It changes little.} Interior coverage moves by at most 0.006 either
+way. Frontier coverage rises by 0.007 to 0.017, and fewer frontier DMUs are left
+without an interval. The rule chooses a larger \eqn{m} with replacement, which
+works against the difference; a fixed \code{m} was not compared. Neither reaches
+nominal coverage at \eqn{p + q} of 4 or 5. The script and every number are in
+\code{tools/subsample_replace.R} and \code{tools/subsample_replace_results.csv}
+in the package's development repository.
+}
 \references{
 Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH estimators of
 multivariate efficiency scores. \emph{Journal of Multivariate Analysis} 97,
