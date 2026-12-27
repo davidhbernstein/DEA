@@ -280,10 +280,13 @@ test_that("dea_reg(seed =) leaves the caller's random stream alone", {
 test_that("the basic interval reflects the percentile one about the estimate", {
   d <- sw_dgp(60, beta = c(1.2, 0.4, 0.1), seed = 21)
   fit <- dea(d$x, d$y, rts = "vrs", orientation = "out")
-  a <- dea_reg(fit, d$z, algorithm = "sw1", L2 = 200, seed = 8,
-    progress = FALSE)
-  b <- dea_reg(fit, d$z, algorithm = "sw1", L2 = 200, seed = 8,
-    interval = "basic", progress = FALSE)
+  a <- dea_reg(fit, d$z,
+    algorithm = "sw1", L2 = 200, seed = 8, progress = FALSE
+  )
+  b <- dea_reg(fit, d$z,
+    algorithm = "sw1", L2 = 200, seed = 8, interval = "basic",
+    progress = FALSE
+  )
   # The default is unchanged, and so is everything but the interval.
   expect_identical(a$interval, "percentile")
   expect_identical(a$boot, b$boot)
@@ -292,9 +295,8 @@ test_that("the basic interval reflects the percentile one about the estimate", {
   expect_equal(unname(b$ci[, "lower"]), unname(2 * est - a$ci[, "upper"]))
   expect_equal(unname(b$ci[, "upper"]), unname(2 * est - a$ci[, "lower"]))
   expect_equal(b$ci[, 2] - b$ci[, 1], a$ci[, 2] - a$ci[, 1])
-  expect_error(
-    dea_reg(fit, d$z, algorithm = "sw1", L2 = 20, interval = "normal",
-      progress = FALSE),
-    "interval"
-  )
+  bad <- function() {
+    dea_reg(fit, d$z, algorithm = "sw1", L2 = 20, interval = "normal")
+  }
+  expect_error(bad(), "interval")
 })
