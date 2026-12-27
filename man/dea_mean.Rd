@@ -134,11 +134,50 @@ interval at \eqn{p = 2, q = 1, n = 100}.
 tried, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5 to 14\%
 of the time.
 }
-With exponential inefficiency the pattern is the same and mostly milder; output
-oriented, \eqn{\phi} then has such a heavy tail that even the true scores reject
-8 to 11\% of the time at \eqn{n = 100}. The script and every number are in
-\code{tools/d3_size.R} and \code{tools/d3_size_results.csv} in the package's
-development repository.
+\strong{The corrected variance.} The next table compares
+\code{variance = "plain"} and \code{"corrected"} on the same samples, with the
+same bias estimates: the designs above at \eqn{n = 100}, on fresh seeds.
+\tabular{llrrrrr}{
+\code{rts} \tab orientation \tab \eqn{p, q} \tab full, plain \tab full, corrected \tab subset, plain \tab subset, corrected \cr
+vrs \tab in \tab 1, 1 \tab 8.6 \tab 8.2 \tab 8.6 \tab 8.2 \cr
+vrs \tab in \tab 2, 1 \tab 15.1 \tab 13.5 \tab 15.1 \tab 13.5 \cr
+vrs \tab in \tab 2, 2 \tab 6.3 \tab 3.2 \tab 10.7 \tab 6.7 \cr
+vrs \tab in \tab 3, 2 \tab 2.9 \tab 1.0 \tab 13.2 \tab 5.3 \cr
+vrs \tab out \tab 1, 1 \tab 9.3 \tab 9.1 \tab 9.3 \tab 9.1 \cr
+vrs \tab out \tab 2, 1 \tab 14.0 \tab 13.1 \tab 14.0 \tab 13.1 \cr
+vrs \tab out \tab 2, 2 \tab 4.5 \tab 2.9 \tab 13.5 \tab 9.1 \cr
+vrs \tab out \tab 3, 2 \tab 4.5 \tab 2.5 \tab 14.8 \tab 9.8 \cr
+crs \tab in \tab 1, 1 \tab 5.7 \tab 5.7 \tab 5.7 \tab 5.7 \cr
+crs \tab in \tab 2, 1 \tab 8.7 \tab 8.6 \tab 8.7 \tab 8.6 \cr
+crs \tab in \tab 2, 2 \tab 12.5 \tab 10.5 \tab 12.5 \tab 10.5 \cr
+crs \tab in \tab 3, 2 \tab 3.9 \tab 2.0 \tab 8.5 \tab 6.0 \cr
+crs \tab out \tab 1, 1 \tab 6.7 \tab 6.6 \tab 6.7 \tab 6.6 \cr
+crs \tab out \tab 2, 1 \tab 7.1 \tab 7.1 \tab 7.1 \tab 7.1 \cr
+crs \tab out \tab 2, 2 \tab 13.0 \tab 12.1 \tab 13.0 \tab 12.1 \cr
+crs \tab out \tab 3, 2 \tab 3.6 \tab 2.4 \tab 9.6 \tab 7.5
+}
+\itemize{
+\item \strong{It does not cure the worst cases.} Where \eqn{n_\kappa = n} it
+lowers the rejection rate by at most 2 points, and with \eqn{p + q = 3} under
+\code{"vrs"} the rate stays at 13 to 14\%.
+\item \strong{It helps \code{"subset"} most}, by 2 to 8 points where
+\eqn{n_\kappa < n}, though every one of those rates is still above 5\%.
+\item \strong{\code{"full"} does not need it} there: it is already at or below
+about 6\%, and becomes more conservative.
+}
+At \eqn{n = 400} the changes are smaller: at most 4 points with \code{"subset"}
+and 1.4 with \code{"full"}.
+
+The plain columns differ from the first table by simulation error alone, and
+that error is not small. The largest difference is at \eqn{n = 400}, output
+oriented, \eqn{p, q = 2, 1} under \code{"vrs"}: 15.0\% there and 9.6\% on the
+fresh samples.
+
+With exponential inefficiency the pattern is the same as in the first table
+and mostly milder; output oriented, \eqn{\phi} then has such a heavy tail that
+even the true scores reject 8 to 11\% of the time at \eqn{n = 100}. The scripts and every number are in
+\code{tools/d3_size.R} and \code{tools/mean_variance_size.R}, with their
+\code{_results.csv} files, in the package's development repository.
 }
 \references{
 Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:

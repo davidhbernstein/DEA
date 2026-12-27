@@ -66,6 +66,11 @@ then.
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
   reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
   fit, because the ratio is not an efficiency score.
+* `dea_mean()` gains `variance = "corrected"`, the variance of Simar and
+  Zelenyuk (2020), which adds the squared bias estimate and so widens the
+  interval. The default is unchanged. The help page tabulates its effect: it
+  helps `centre = "subset"` most and does not cure the over-rejection at
+  p + q = 3 under variable returns.
 * `dea_reg()` gains `interval = "basic"`, the interval in equations 22 and 23 of
   Simar and Wilson (2007). The default is still the percentile interval. The
   help page compares their coverage: `"basic"` does better on the intercept and
