@@ -12,7 +12,8 @@ of the scores before the regression is run at all.
 dea_reg(object, z, data = NULL,
         algorithm = c("sw2", "sw1"),
         L1 = 100L, L2 = 2000L, alpha = 0.05,
-        seed = NULL, progress = interactive())
+        seed = NULL, progress = interactive(),
+        interval = c("percentile", "basic"))
 
 # S3 method for class 'dea_reg'
 plot(x, ...)
@@ -74,6 +75,12 @@ plot(x, ...)
 
   Print a counter.
 
+- interval:
+
+  `"percentile"`, the default, for the quantiles of the bootstrap
+  coefficients; `"basic"` for the formula in Simar and Wilson (2007),
+  which reflects those quantiles about the estimate. See Details.
+
 - x:
 
   An object of class `"dea_reg"`.
@@ -90,7 +97,7 @@ the estimate, the bootstrap standard error, the interval and the
 bootstrap's own estimate of the bias in that coefficient. `delta` is the
 response the regression used, `delta_bc` and `bias` the corrected scores
 and the correction under Algorithm \#2, and `boot` the full matrix of
-bootstrap replications.
+bootstrap replications. `interval` is the type of interval reported.
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws each
 covariate's coefficient with its interval, the intercept and `sigma`
@@ -186,8 +193,36 @@ the difference is not resolvable at this many replications. **Neither
 reaches nominal coverage on the intercept**, which is where the frontier
 bias concentrates.
 
-The script that measures this is `horserace/twostage_experiment.R` in
-the package's development repository; a smaller version of it is a test.
+**Which interval.** Write \\\hat\beta\\ for the estimate and \\q\_{lo},
+q\_{hi}\\ for the quantiles of its bootstrap replications.
+`interval = "percentile"` reports \\\[q\_{lo}, q\_{hi}\]\\.
+`interval = "basic"` reports \\\[2\hat\beta - q\_{hi}, 2\hat\beta -
+q\_{lo}\]\\, which is equations 22 and 23 of Simar and Wilson (2007).
+The paper calls its own interval a percentile interval, so check the
+formula rather than the name when comparing software. The two have the
+same width. Their coverage on the design above, from the same draws on
+500 samples at each \\n\\ (`L2 = 1000`, nominal 95%):
+
+|                          |                 |            |                |           |
+|--------------------------|-----------------|------------|----------------|-----------|
+|                          | percentile, 150 | basic, 150 | percentile, 60 | basic, 60 |
+| Algorithm \#1, intercept | 0.658           | 0.758      | 0.764          | 0.884     |
+| Algorithm \#1, slope 1   | 0.900           | 0.896      | 0.906          | 0.890     |
+| Algorithm \#1, slope 2   | 0.876           | 0.868      | 0.880          | 0.852     |
+| Algorithm \#2, intercept | 0.824           | 0.850      | 0.802          | 0.876     |
+| Algorithm \#2, slope 1   | 0.926           | 0.926      | 0.912          | 0.914     |
+| Algorithm \#2, slope 2   | 0.932           | 0.916      | 0.890          | 0.892     |
+
+`"basic"` covers the intercept better, by 0.03 to 0.12, though still
+short of nominal. On the slopes, which are usually the question, it is
+level or slightly worse: the largest differences are -0.028 (paired
+standard error 0.007) and -0.016 (0.006). `"percentile"` therefore stays
+the default. The script is `tools/reg_interval_coverage.R` in the
+package's development repository.
+
+The script that measures the first table is
+`horserace/twostage_experiment.R` in the package's development
+repository; a smaller version of it is a test.
 
 **What is not bootstrapped.** The covariates. `z` is fixed, exactly as
 in the paper; the resampling is of the error term and, under Algorithm
@@ -234,7 +269,7 @@ fit <- dea(X, y, rts = "vrs", orientation = "out", slack = FALSE)
 dea_reg(fit, z, algorithm = "sw1", L2 = 200, seed = 1, progress = FALSE)
 #> --- Two-stage efficiency regression (Simar and Wilson 2007, Algorithm #1) ---
 #> DMUs: 80   used (inefficient): 67   rts: vrs   orientation: out
-#> bootstrap: L2 = 200   interval: 95%
+#> bootstrap: L2 = 200   interval: 95% percentile
 #> 
 #>         term estimate      se    lower    upper boot_bias
 #>  (Intercept)  0.66190 0.32605 -0.05881  1.12855  -0.02364
@@ -251,7 +286,7 @@ r <- dea_reg(fit, z, algorithm = "sw2", L1 = 50, L2 = 500, seed = 1,
 summary(r)
 #> --- Two-stage efficiency regression (Simar and Wilson 2007, Algorithm #2) ---
 #> DMUs: 80   used (above 1 after bias correction): 80   rts: vrs   orientation: out
-#> bootstrap: L2 = 500, L1 = 50   interval: 95%
+#> bootstrap: L2 = 500, L1 = 50   interval: 95% percentile
 #> 
 #>         term estimate      se    lower    upper boot_bias
 #>  (Intercept)  0.71721 0.30552 -0.00338  1.19188   0.00600

@@ -113,6 +113,12 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   `efficiency(fit, "score")` refuses such a fit, because the ratio is
   not an efficiency score.
 
+- [`dea_reg()`](https://davidhbernstein.github.io/DEA/reference/dea_reg.md)
+  gains `interval = "basic"`, the interval in equations 22 and 23 of
+  Simar and Wilson (2007). The default is still the percentile interval.
+  The help page compares their coverage: `"basic"` does better on the
+  intercept and no better on the slopes.
+
 - [`dea_rts_test()`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
   prints a caution when the subsample size it chose is the smallest or
   largest it could choose, and returns which as `m_end`. With two

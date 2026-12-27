@@ -65,7 +65,8 @@ the regression is run at all.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dea_reg</span><span class="op">(</span><span class="va">object</span>, <span class="va">z</span>, data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>        algorithm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sw2"</span>, <span class="st">"sw1"</span><span class="op">)</span>,</span>
 <span>        L1 <span class="op">=</span> <span class="fl">100L</span>, L2 <span class="op">=</span> <span class="fl">2000L</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>        seed <span class="op">=</span> <span class="cn">NULL</span>, progress <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>        seed <span class="op">=</span> <span class="cn">NULL</span>, progress <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>        interval <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"percentile"</span>, <span class="st">"basic"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'dea_reg'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
@@ -112,6 +113,11 @@ random-number stream is restored afterwards.</p></dd>
 <dt id="arg-progress">progress<a class="anchor" aria-label="anchor" href="#arg-progress"></a></dt>
 <dd><p>Print a counter.</p></dd>
 
+<dt id="arg-interval">interval<a class="anchor" aria-label="anchor" href="#arg-interval"></a></dt>
+<dd><p><code>"percentile"</code>, the default, for the quantiles of the
+bootstrap coefficients; <code>"basic"</code> for the formula in Simar and Wilson
+(2007), which reflects those quantiles about the estimate. See Details.</p></dd>
+
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>An object of class <code>"dea_reg"</code>.</p></dd>
 
@@ -126,7 +132,7 @@ with the estimate, the bootstrap standard error, the interval and the
 bootstrap's own estimate of the bias in that coefficient. <code>delta</code> is the
 response the regression used, <code>delta_bc</code> and <code>bias</code> the corrected
 scores and the correction under Algorithm #2, and <code>boot</code> the full matrix
-of bootstrap replications.</p>
+of bootstrap replications. <code>interval</code> is the type of interval reported.</p>
 <p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws each covariate's coefficient with its interval, the
 intercept and <code>sigma</code> left out, and returns those rows of <code>table</code>
 invisibly. A coefficient right of the zero line means less efficiency.</p>
@@ -195,7 +201,22 @@ samples, decisively so (paired \(|t|\) of 13.4, 3.8 and 4.4). On interval
 error of 0.027; for the slopes both sit near 0.90 and the difference is not
 resolvable at this many replications. <strong>Neither reaches nominal coverage
 on the intercept</strong>, which is where the frontier bias concentrates.</p>
-<p>The script that measures this is <code>horserace/twostage_experiment.R</code> in the
+<p><strong>Which interval.</strong> Write \(\hat\beta\) for the estimate and
+\(q_{lo}, q_{hi}\) for the quantiles of its bootstrap replications.
+<code>interval = "percentile"</code> reports \([q_{lo}, q_{hi}]\).
+<code>interval = "basic"</code> reports
+\([2\hat\beta - q_{hi}, 2\hat\beta - q_{lo}]\), which is equations 22 and
+23 of Simar and Wilson (2007). The paper calls its own interval a percentile
+interval, so check the formula rather than the name when comparing software.
+The two have the same width. Their coverage on the design above, from the same
+draws on 500 samples at each \(n\) (<code>L2 = 1000</code>, nominal 95%):</p>
+<table class="table table"><tr><td></td><td>percentile, 150</td><td>basic, 150</td><td>percentile, 60</td><td>basic, 60</td></tr><tr><td>Algorithm #1, intercept</td><td>0.658</td><td>0.758</td><td>0.764</td><td>0.884</td></tr><tr><td>Algorithm #1, slope 1</td><td>0.900</td><td>0.896</td><td>0.906</td><td>0.890</td></tr><tr><td>Algorithm #1, slope 2</td><td>0.876</td><td>0.868</td><td>0.880</td><td>0.852</td></tr><tr><td>Algorithm #2, intercept</td><td>0.824</td><td>0.850</td><td>0.802</td><td>0.876</td></tr><tr><td>Algorithm #2, slope 1</td><td>0.926</td><td>0.926</td><td>0.912</td><td>0.914</td></tr><tr><td>Algorithm #2, slope 2</td><td>0.932</td><td>0.916</td><td>0.890</td><td>0.892</td></tr></table><p><code>"basic"</code> covers the intercept better, by 0.03 to 0.12, though still short
+of nominal. On the slopes, which are usually the question, it is level or
+slightly worse: the largest differences are -0.028 (paired standard error
+0.007) and -0.016 (0.006). <code>"percentile"</code> therefore stays the default. The
+script is <code>tools/reg_interval_coverage.R</code> in the package's development
+repository.</p>
+<p>The script that measures the first table is <code>horserace/twostage_experiment.R</code> in the
 package's development repository; a smaller version of it is a test.</p>
 <p><strong>What is not bootstrapped.</strong> The covariates. <code>z</code> is fixed, exactly
 as in the paper; the resampling is of the error term and, under Algorithm #2,
@@ -239,7 +260,7 @@ semi-parametric models of production processes.
 <span class="r-in"><span><span class="fu">dea_reg</span><span class="op">(</span><span class="va">fit</span>, <span class="va">z</span>, algorithm <span class="op">=</span> <span class="st">"sw1"</span>, L2 <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Two-stage efficiency regression (Simar and Wilson 2007, Algorithm #1) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 80   used (inefficient): 67   rts: vrs   orientation: out</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bootstrap: L2 = 200   interval: 95%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bootstrap: L2 = 200   interval: 95% percentile</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         term estimate      se    lower    upper boot_bias</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept)  0.66190 0.32605 -0.05881  1.12855  -0.02364</span>
@@ -256,7 +277,7 @@ semi-parametric models of production processes.
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Two-stage efficiency regression (Simar and Wilson 2007, Algorithm #2) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> DMUs: 80   used (above 1 after bias correction): 80   rts: vrs   orientation: out</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bootstrap: L2 = 500, L1 = 50   interval: 95%</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bootstrap: L2 = 500, L1 = 50   interval: 95% percentile</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         term estimate      se    lower    upper boot_bias</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept)  0.71721 0.30552 -0.00338  1.19188   0.00600</span>
