@@ -146,6 +146,29 @@ on the intercept}, which is where the frontier bias concentrates.
 The script that measures this is \code{horserace/twostage_experiment.R} in the
 package's development repository; a smaller version of it is a test.
 
+\strong{Which interval.} Simar and Wilson (2007) write their interval in terms of
+the deviations \eqn{\hat\beta^* - \hat\beta} (eqs. 22--23), which gives
+\code{interval = "basic"}. The default takes the quantiles of the bootstrap
+estimates directly. On a design with \eqn{\delta = 0.5 + 0.5 z + \varepsilon},
+\eqn{\varepsilon \sim N(0, 1)} truncated so that \eqn{\delta \ge 1},
+\eqn{z \sim N(2, 2^2)}, \eqn{x \sim U(6, 16)}, \eqn{y = x^{3/4}/\delta},
+\code{rts = "vrs"}, output orientation, Algorithm #2 with the default
+\code{L1} and \code{L2}, the coverage of nominal 95\% intervals was
+(Monte Carlo standard errors in brackets):
+\tabular{lrrr}{
+ \tab \eqn{n} \tab percentile \tab basic \cr
+intercept \tab 100 \tab 0.943 (0.007) \tab 0.893 (0.010) \cr
+\eqn{z} \tab 100 \tab 0.947 (0.007) \tab 0.928 (0.008) \cr
+\code{sigma} \tab 100 \tab 0.929 (0.008) \tab 0.916 (0.009) \cr
+intercept \tab 400 \tab 0.948 (0.010) \tab 0.942 (0.010) \cr
+\eqn{z} \tab 400 \tab 0.944 (0.010) \tab 0.938 (0.011) \cr
+\code{sigma} \tab 400 \tab 0.954 (0.009) \tab 0.946 (0.010)
+}
+with 1000 replications at \eqn{n = 100} and 500 at \eqn{n = 400}. The two
+intervals have the same width, so the difference is all in where they sit.
+The percentile interval covered at least as often in every cell, and markedly
+better for the intercept at \eqn{n = 100}, which is why it stays the default.
+
 \strong{What is not bootstrapped.} The covariates. \code{z} is fixed, exactly
 as in the paper; the resampling is of the error term and, under Algorithm #2,
 of the frontier.
