@@ -131,8 +131,8 @@ Read it in three parts.
 not evidence there. The paper reports the same: 82\% coverage of a 95\%
 interval at \eqn{p = 2, q = 1, n = 100}.
 \item \strong{In more dimensions} \code{"full"} kept its size in every design
-tried, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5 to 14\%
-of the time.
+of this table, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5
+to 14\% of the time. Neither holds everywhere: see the harder design below.
 }
 \strong{The corrected variance.} The next table compares
 \code{variance = "plain"} and \code{"corrected"} on the same samples, with the
@@ -162,13 +162,29 @@ lowers the rejection rate by at most 2 points, and with \eqn{p + q = 3} under
 \code{"vrs"} the rate stays at 13 to 14\%.
 \item \strong{It helps \code{"subset"} most}, by 2 to 8 points where
 \eqn{n_\kappa < n}, though every one of those rates is still above 5\%.
-\item \strong{\code{"full"} does not need it} there: it is already at or below
-about 6\%, and becomes more conservative.
+\item \strong{\code{"full"} becomes more conservative} there, having been at or
+below about 6\% already.
 }
 At \eqn{n = 400} the changes are smaller: at most 4 points with \code{"subset"}
 and 1.4 with \code{"full"}.
 
-The plain columns differ from the first table by simulation error alone, and
+\strong{A harder design.} Simar and Zelenyuk's own has inputs uniform on
+\eqn{[0, 1]}, one output and much more inefficiency,
+\eqn{\phi = 1 + |N(0, 1)|}. Coverage of nominal 95\% intervals under
+\code{"vrs"}, output oriented (1000 samples at \eqn{n = 100}, 500 at
+\eqn{n = 500}, 20 splits; simulation error 0.008 to 0.015):
+\tabular{llrrrr}{
+\eqn{p, q} \tab \eqn{n} \tab full, plain \tab full, corrected \tab subset, plain \tab subset, corrected \cr
+1, 1 \tab 100 \tab 0.828 \tab 0.836 \tab 0.828 \tab 0.836 \cr
+1, 1 \tab 500 \tab 0.914 \tab 0.914 \tab 0.914 \tab 0.914 \cr
+3, 1 \tab 100 \tab 0.723 \tab 0.788 \tab 0.692 \tab 0.750 \cr
+3, 1 \tab 500 \tab 0.964 \tab 0.970 \tab 0.872 \tab 0.896
+}
+So \code{"full"} is not always cautious in higher dimensions: with three
+inputs, one output and 100 DMUs it misses the true mean 28\% of the time here.
+The correction helps, by up to 6.5 points, and is not enough.
+
+The plain columns of the second table differ from the first by simulation error alone, and
 that error is not small. The largest difference is at \eqn{n = 400}, output
 oriented, \eqn{p, q = 2, 1} under \code{"vrs"}: 15.0\% there and 9.6\% on the
 fresh samples.
@@ -177,7 +193,7 @@ With exponential inefficiency the pattern is the same as in the first table
 and mostly milder; output oriented, \eqn{\phi} then has such a heavy tail that
 even the true scores reject 8 to 11\% of the time at \eqn{n = 100}. The scripts and every number are in
 \code{tools/d3_size.R} and \code{tools/mean_variance_size.R}, with their
-\code{_results.csv} files, in the package's development repository.
+\code{_results.csv} files, and \code{tools/mean_variance_sz_design.R}, in the package's development repository.
 }
 \references{
 Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
