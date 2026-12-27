@@ -440,3 +440,36 @@ test_that(paste0(
   expect_gt(min(r$boot_ratio), 0)
   expect_lte(max(r$boot_ratio), 1 + 1e-9)
 })
+
+test_that("a chosen m at an end of its range is reported, a supplied one not", {
+  end <- DEA:::.rtst_m_end
+  expect_identical(end(9, c(9, 12, 20)), "smallest")
+  expect_identical(end(12, c(9, 12, 20)), "inside")
+  expect_identical(end(20, c(9, 12, 20)), "largest")
+  expect_identical(end(9, 9), NA_character_)
+
+  d <- dea_sim(40, 2, 2, returns = 1, seed = 3)
+  f <- function(...) {
+    suppressWarnings(dea_rts_test(d$x, d$y, B = 20, seed = 1, ...))
+  }
+  # Three candidates and a window of one leave a single size to choose from;
+  # five leave three. The field has to describe the choice actually made.
+  a <- f(m_grid = c(8, 12, 16, 20, 26), window = 1, B_select = 20)
+  expect_identical(a$m_end, end(a$m, c(12, 16, 20)))
+  expect_identical(
+    f(m_grid = c(8, 12, 20), window = 1, B_select = 20)$m_end, NA_character_
+  )
+  expect_identical(f(m = 12)$m_end, NA_character_)
+  expect_identical(f(method = "bootstrap")$m_end, NA_character_)
+
+  say <- function(e, q) {
+    a$m_end <- e
+    a$q <- q
+    paste(capture.output(print(a)), collapse = " ")
+  }
+  expect_match(say("smallest", 2L), "be wary of a rejection")
+  expect_match(say("largest", 2L), "not rejecting says little")
+  expect_match(say("smallest", 1L), "With one output")
+  expect_no_match(say("inside", 2L), "Caution")
+  expect_no_match(say(NA_character_, 2L), "Caution")
+})
