@@ -48,8 +48,9 @@ test_that("the interval inverts the scaled statistic with the right exponent", {
 })
 
 test_that("the subsample is drawn without replacement, used as reference", {
-  # A subsample of size m spans a smaller technology, so output-oriented every replicated score is no larger than the
-  # full-sample one, and input-oriented no smaller.
+  # A subsample of size m spans a smaller technology, so output-oriented every
+  # replicated score is no larger than the full-sample one, and input-oriented
+  # no smaller.
   f <- sub_fixture(60, ori = "out")
   r <- suppressWarnings(dea_subsample(f$fit,
     m = 15, B = 40, seed = 2,

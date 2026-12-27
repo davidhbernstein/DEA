@@ -284,7 +284,8 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
     endpoint_path = path, volatility = vol, window = as.integer(window),
     window_used = window_used,
     eligible = if (is.null(grid)) NULL else grid[eligible],
-    replace = replace, kappa = kappa, B = B, B_select = as.integer(B_select), alpha = alpha,
+    replace = replace, kappa = kappa, B = B, B_select = as.integer(B_select),
+    alpha = alpha,
     orientation = ori, rts = rts, n = n, p = p, q = q, dmu = object$dmu,
     fit = object, total_time = proc.time()[["elapsed"]] - t0, call = call
   ), class = "dea_subsample")
@@ -367,11 +368,11 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
 }
 
 print.dea_subsample <- function(x, ...) {
-  cat(if (isTRUE(x$replace)) {
-    "--- m-bootstrap intervals (m out of n, with replacement) ---\n"
-  } else {
-    "--- Subsampling intervals (m out of n) ---\n"
-  })
+  title <- "Subsampling intervals (m out of n)"
+  if (isTRUE(x$replace)) {
+    title <- "m-bootstrap intervals (m out of n, with replacement)"
+  }
+  cat("--- ", title, " ---\n", sep = "")
   cat("model: radial, ", x$rts, ", ",
     if (x$orientation == "in") "input" else "output", " orientation\n",
     sep = ""

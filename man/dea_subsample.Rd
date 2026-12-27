@@ -6,14 +6,15 @@
 \title{Confidence intervals by the m out of n bootstrap}
 \description{
 Subsampling intervals for radial efficiency scores: draw \eqn{m < n}
-observations without replacement, rescale by the estimator's convergence rate,
-and invert. Simar and Wilson (2011), with the data-driven choice of \eqn{m}
+observations, without replacement unless \code{replace = TRUE}, rescale by the
+estimator's convergence rate, and invert. Simar and Wilson (2011), with the data-driven choice of \eqn{m}
 following Politis, Romano and Wolf.
 }
 \usage{
 dea_subsample(object, m = NULL, B = 2000, alpha = 0.05,
               m_grid = NULL, B_select = 200L, window = 3L,
-              seed = NULL, ncores = 1L, progress = interactive())
+              seed = NULL, ncores = 1L, progress = interactive(),
+              replace = FALSE)
 
 \method{print}{dea_subsample}(x, \dots)
 \method{summary}{dea_subsample}(object, \dots)
@@ -34,6 +35,10 @@ Smaller than \code{B} on purpose: the selection only needs the endpoints to be
 comparable across \code{m}.}
 \item{window}{Half-width of the neighbourhood the volatility is computed over.}
 \item{seed, ncores, progress}{As in \code{\link{dea_boot}}.}
+\item{replace}{\code{FALSE}, the default, draws each subsample without
+replacement (subsampling). \code{TRUE} draws it with replacement, the
+\eqn{m}-bootstrap. Both are in Simar and Wilson (2011). See \sQuote{With
+replacement}.}
 \item{x}{An object of class \code{"dea_subsample"}.}
 \item{sort}{For \code{plot}, order the DMUs by their bias-corrected
 estimate. \code{FALSE} keeps the data order.}
@@ -43,7 +48,7 @@ estimate. \code{FALSE} keeps the data order.}
 An object of class \code{"dea_subsample"} whose \code{table} has one row per DMU
 with \code{eff}, \code{bias_corrected}, \code{ci_lower}, \code{ci_upper} and
 \code{n_valid}. Also \code{m}, \code{m_grid}, \code{endpoint_path},
-\code{volatility}, \code{eligible} and \code{kappa}.
+\code{volatility}, \code{eligible}, \code{kappa} and \code{replace}.
 
 \code{plot()} draws the intervals one row per DMU, as
 \code{\link{plot.dea_boot}} does, and returns the plotted rows invisibly.
