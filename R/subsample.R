@@ -80,8 +80,10 @@
 
 dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
                           m_grid = NULL, B_select = 200L, window = 3L,
-                          seed = NULL, ncores = 1L, progress = interactive()) {
-  .dea_check_flags(progress = progress)
+                          seed = NULL, ncores = 1L, progress = interactive(),
+                          replace = FALSE) {
+  .dea_check_flags(progress = progress, replace = replace)
+  replace <- as.logical(replace)
   call <- match.call()
   if (!inherits(object, "dea")) {
     stop("`object` must be a fit from dea().", call. = FALSE)
@@ -149,11 +151,14 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
   Ys <- sc$Y
 
   # One replication: score every original observation against a subsample of
-  # size m drawn WITHOUT replacement. Without replacement is the whole point --
-  # with replacement is the n-out-of-n bootstrap this exists to replace.
+  # size m, drawn without replacement (subsampling) or, with replace = TRUE,
+  # with it (the m-bootstrap). Both are consistent, because what repairs the
+  # n-out-of-n bootstrap is m < n and not the lack of replacement (Simar and
+  # Wilson 2011, section 3.1). A repeated DMU adds nothing to a technology, so
+  # the m-bootstrap's reference sets hold fewer distinct DMUs at the same m.
   one_rep <- function(mm) {
     function(b) {
-      idx <- sample.int(n, mm, replace = FALSE)
+      idx <- sample.int(n, mm, replace = replace)
       XR <- Xs[idx, , drop = FALSE]
       YR <- Ys[idx, , drop = FALSE]
       # FDH has its own estimator. Passed to .dea_radial(), "fdh" fell through
@@ -279,7 +284,7 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
     endpoint_path = path, volatility = vol, window = as.integer(window),
     window_used = window_used,
     eligible = if (is.null(grid)) NULL else grid[eligible],
-    kappa = kappa, B = B, B_select = as.integer(B_select), alpha = alpha,
+    replace = replace, kappa = kappa, B = B, B_select = as.integer(B_select), alpha = alpha,
     orientation = ori, rts = rts, n = n, p = p, q = q, dmu = object$dmu,
     fit = object, total_time = proc.time()[["elapsed"]] - t0, call = call
   ), class = "dea_subsample")
@@ -362,7 +367,11 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
 }
 
 print.dea_subsample <- function(x, ...) {
-  cat("--- Subsampling intervals (m out of n) ---\n")
+  cat(if (isTRUE(x$replace)) {
+    "--- m-bootstrap intervals (m out of n, with replacement) ---\n"
+  } else {
+    "--- Subsampling intervals (m out of n) ---\n"
+  })
   cat("model: radial, ", x$rts, ", ",
     if (x$orientation == "in") "input" else "output", " orientation\n",
     sep = ""
@@ -456,7 +465,8 @@ plot.dea_subsample <- function(x, sort = TRUE, ...) {
       )
     },
     main = paste0(
-      "Subsampling, m = ", x$m, " of n = ", x$n,
+      if (isTRUE(x$replace)) "m-bootstrap" else "Subsampling",
+      ", m = ", x$m, " of n = ", x$n,
       ", B = ", x$B
     ), ...
   )

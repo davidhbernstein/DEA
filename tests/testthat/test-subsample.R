@@ -48,9 +48,7 @@ test_that("the interval inverts the scaled statistic with the right exponent", {
 })
 
 test_that("the subsample is drawn without replacement, used as reference", {
-  # Without replacement is the whole point -- with replacement is the n out of
-  # n bootstrap this exists to replace. A subsample of size m spans a smaller
-  # technology, so output-oriented every replicated score is no larger than the
+  # A subsample of size m spans a smaller technology, so output-oriented every replicated score is no larger than the
   # full-sample one, and input-oriented no smaller.
   f <- sub_fixture(60, ori = "out")
   r <- suppressWarnings(dea_subsample(f$fit,
@@ -64,10 +62,24 @@ test_that("the subsample is drawn without replacement, used as reference", {
     progress = FALSE
   ))
   expect_gt(min(ri$boot - ri$table$eff, na.rm = TRUE), -1e-8)
-  # A draw WITH replacement would put duplicate reference rows in and could not
-  # produce a hull smaller than m distinct points; the inequality above is what
-  # distinguishes them in aggregate, and the dimensions pin the rest.
   expect_equal(dim(r$boot), c(60L, 40L))
+  # The inequalities hold with replacement too, so the draw itself is rebuilt:
+  # the same seed, sample.int() both ways, scored by dea().
+  for (rep in c(FALSE, TRUE)) {
+    r <- suppressWarnings(dea_subsample(f$fit,
+      m = 15, B = 3, seed = 2, progress = FALSE, replace = rep
+    ))
+    set.seed(2)
+    b <- vapply(1:3, function(k) {
+      i <- sample.int(60, 15, replace = rep)
+      suppressWarnings(dea(f$sim$x, f$sim$y,
+        rts = "vrs", orientation = "out", slack = FALSE,
+        xref = f$sim$x[i, ], yref = f$sim$y[i, , drop = FALSE]
+      ))$eff
+    }, numeric(60))
+    expect_equal(unname(r$boot), unname(b), tolerance = 1e-8)
+    expect_identical(r$replace, rep)
+  }
 })
 
 test_that("the volatility rule ignores grid points without a full window", {
@@ -225,4 +237,29 @@ test_that("dea_subsample() on an FDH fit subsamples FDH", {
     yref = s$y[idx, ]
   ))
   expect_equal(unname(r$boot[, 1]), unname(fd$eff), tolerance = 1e-8)
+})
+
+test_that("replace = TRUE is the m-bootstrap, and says so", {
+  f <- sub_fixture(40)
+  g <- function(...) {
+    suppressWarnings(dea_subsample(f$fit,
+      B = 50, B_select = 20, seed = 1, progress = FALSE, ...
+    ))
+  }
+  a <- g()
+  # The default is unchanged, and 1 is accepted for TRUE as in other flags.
+  expect_identical(a$table, g(replace = FALSE)$table)
+  b <- g(replace = TRUE)
+  expect_identical(b$table, g(replace = 1)$table)
+  expect_false(identical(a$boot, b$boot))
+  expect_output(print(a), "Subsampling intervals")
+  expect_output(print(b), "with replacement")
+  expect_output(print(g(replace = 1)), "with replacement")
+  expect_error(g(replace = "yes"), "`replace` must be TRUE or FALSE")
+  # Free disposal goes through its own estimator and takes the option too.
+  h <- dea(f$sim$x, f$sim$y, rts = "fdh", orientation = "out")
+  r <- suppressWarnings(dea_subsample(h,
+    m = 15, B = 50, seed = 1, progress = FALSE, replace = TRUE
+  ))
+  expect_true(any(is.finite(r$table$ci_lower)))
 })
