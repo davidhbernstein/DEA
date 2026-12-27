@@ -6,11 +6,11 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Confidence intervals by the m out of n bootstrap — dea_subsample"><meta name="description" content="Subsampling intervals for radial efficiency scores: draw \(m &amp;lt; n\)
-observations without replacement, rescale by the estimator's convergence rate,
-and invert. Simar and Wilson (2011), with the data-driven choice of \(m\)
+observations, without replacement unless replace = TRUE, rescale by the
+estimator's convergence rate, and invert. Simar and Wilson (2011), with the data-driven choice of \(m\)
 following Politis, Romano and Wolf."><meta property="og:description" content="Subsampling intervals for radial efficiency scores: draw \(m &amp;lt; n\)
-observations without replacement, rescale by the estimator's convergence rate,
-and invert. Simar and Wilson (2011), with the data-driven choice of \(m\)
+observations, without replacement unless replace = TRUE, rescale by the
+estimator's convergence rate, and invert. Simar and Wilson (2011), with the data-driven choice of \(m\)
 following Politis, Romano and Wolf."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -52,8 +52,8 @@ following Politis, Romano and Wolf."></head><body>
 
     <div class="ref-description section level2">
     <p>Subsampling intervals for radial efficiency scores: draw \(m &lt; n\)
-observations without replacement, rescale by the estimator's convergence rate,
-and invert. Simar and Wilson (2011), with the data-driven choice of \(m\)
+observations, without replacement unless <code>replace = TRUE</code>, rescale by the
+estimator's convergence rate, and invert. Simar and Wilson (2011), with the data-driven choice of \(m\)
 following Politis, Romano and Wolf.</p>
     </div>
 
@@ -61,7 +61,8 @@ following Politis, Romano and Wolf.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">dea_subsample</span><span class="op">(</span><span class="va">object</span>, m <span class="op">=</span> <span class="cn">NULL</span>, B <span class="op">=</span> <span class="fl">2000</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>              m_grid <span class="op">=</span> <span class="cn">NULL</span>, B_select <span class="op">=</span> <span class="fl">200L</span>, window <span class="op">=</span> <span class="fl">3L</span>,</span>
-<span>              seed <span class="op">=</span> <span class="cn">NULL</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, progress <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>              seed <span class="op">=</span> <span class="cn">NULL</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, progress <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>              replace <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'dea_subsample'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
@@ -105,6 +106,12 @@ comparable across <code>m</code>.</p></dd>
 <dt id="arg-seed-ncores-progress">seed, ncores, progress<a class="anchor" aria-label="anchor" href="#arg-seed-ncores-progress"></a></dt>
 <dd><p>As in <code><a href="dea_boot.html">dea_boot</a></code>.</p></dd>
 
+<dt id="arg-replace">replace<a class="anchor" aria-label="anchor" href="#arg-replace"></a></dt>
+<dd><p><code>FALSE</code>, the default, draws each subsample without
+replacement (subsampling). <code>TRUE</code> draws it with replacement, the
+\(m\)-bootstrap. Both are in Simar and Wilson (2011). See ‘With
+replacement’.</p></dd>
+
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>An object of class <code>"dea_subsample"</code>.</p></dd>
 
@@ -121,7 +128,7 @@ estimate. <code>FALSE</code> keeps the data order.</p></dd>
     <p>An object of class <code>"dea_subsample"</code> whose <code>table</code> has one row per DMU
 with <code>eff</code>, <code>bias_corrected</code>, <code>ci_lower</code>, <code>ci_upper</code> and
 <code>n_valid</code>. Also <code>m</code>, <code>m_grid</code>, <code>endpoint_path</code>,
-<code>volatility</code>, <code>eligible</code> and <code>kappa</code>.</p>
+<code>volatility</code>, <code>eligible</code>, <code>kappa</code> and <code>replace</code>.</p>
 <p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the intervals one row per DMU, as
 <code><a href="dea_boot.html">plot.dea_boot</a></code> does, and returns the plotted rows invisibly.</p>
     </div>
@@ -239,6 +246,22 @@ score. Where the question allows a choice, use the output orientation for
 intervals.</p>
     </div>
     <div class="section level2">
+    <h2 id="with-replacement">With replacement<a class="anchor" aria-label="anchor" href="#with-replacement"></a></h2>
+    <p>Simar and Wilson (2011) give two consistent schemes with \(m &lt; n\): drawing
+without replacement, the default here, and with it, the \(m\)-bootstrap,
+<code>replace = TRUE</code>. A repeated DMU adds nothing to a technology, so at the
+same \(m\) the second has fewer distinct reference DMUs. Coverage of nominal
+95% intervals on the same samples: <code>dea_sim(n, p, q, returns = 0.9)</code>,
+variable returns, output orientation, <code>B = 200</code>, \(m\) chosen by the
+rule, 200 samples per row, <code>NA</code> counted as a miss.</p><table class="table table"><tr><td></td><td>interior, without</td><td>with</td><td>frontier, without</td><td>with</td><td>frontier <code>NA</code>, without</td><td>with</td><td>mean \(m\), without</td><td>with</td></tr><tr><td>\(n=100, p=2, q=1\)</td><td>0.920</td><td>0.925</td><td>0.648</td><td>0.658</td><td>0.119</td><td>0.079</td><td>21</td><td>27</td></tr><tr><td>\(n=100, p=2, q=2\)</td><td>0.882</td><td>0.883</td><td>0.806</td><td>0.814</td><td>0.098</td><td>0.072</td><td>17</td><td>22</td></tr><tr><td>\(n=100, p=3, q=2\)</td><td>0.826</td><td>0.832</td><td>0.713</td><td>0.720</td><td>0.102</td><td>0.071</td><td>21</td><td>26</td></tr><tr><td>\(n=200, p=2, q=1\)</td><td>0.949</td><td>0.954</td><td>0.697</td><td>0.712</td><td>0.179</td><td>0.138</td><td>33</td><td>41</td></tr><tr><td>\(n=200, p=2, q=2\)</td><td>0.918</td><td>0.917</td><td>0.826</td><td>0.837</td><td>0.125</td><td>0.098</td><td>24</td><td>33</td></tr><tr><td>\(n=200, p=3, q=2\)</td><td>0.860</td><td>0.854</td><td>0.750</td><td>0.767</td><td>0.142</td><td>0.076</td><td>34</td><td>46</td></tr></table><p><strong>It changes little.</strong> Interior coverage moves by at most 0.006 either
+way. Frontier coverage rises by 0.007 to 0.017, and fewer frontier DMUs are left
+without an interval. The rule chooses a larger \(m\) with replacement, which
+works against the difference; a fixed <code>m</code> was not compared. Neither reaches
+nominal coverage at \(p + q\) of 4 or 5. The script and every number are in
+<code>tools/subsample_replace.R</code> and <code>tools/subsample_replace_results.csv</code>
+in the package's development repository.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH estimators of
 multivariate efficiency scores. <em>Journal of Multivariate Analysis</em> 97,
@@ -264,7 +287,7 @@ alternative to, <code><a href="dea_sim.html">dea_rate</a></code> for the exponen
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Subsampling intervals (m out of n) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model: radial, vrs, output orientation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> n = 80   m = 20  (supplied)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   1.43 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   0.68 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> mean interval width: 0.1246   mean correction: 0.0432</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> usable replications: median 200 of 200, fewest 40</span>
@@ -292,7 +315,7 @@ alternative to, <code><a href="dea_sim.html">dea_rate</a></code> for the exponen
 <span class="r-out co"><span class="r-pr">#&gt;</span> --- Subsampling intervals (m out of n) ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> model: radial, vrs, output orientation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> n = 80   m = 35  (minimum volatility)   kappa = 0.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   B_select = 50   4.51 sec</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B = 200   B_select = 50   2.37 sec</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> m chosen from: 20 25 30 35 40 45 50</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

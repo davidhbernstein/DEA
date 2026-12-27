@@ -114,6 +114,12 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
   `efficiency(fit, "score")` refuses such a fit, because the ratio is
   not an efficiency score.
 
+- [`dea_subsample()`](https://davidhbernstein.github.io/DEA/reference/dea_subsample.md)
+  gains `replace = TRUE`, which draws each subsample with replacement:
+  the m-bootstrap of Simar and Wilson (2011). The default is unchanged.
+  The help page compares the two, whose coverage is within 0.02 in every
+  design.
+
 - [`dea_mean()`](https://davidhbernstein.github.io/DEA/reference/dea_mean.md)
   gains `variance = "corrected"`, the variance of Simar and Zelenyuk
   (2020), which adds the squared bias estimate and so widens the
@@ -125,8 +131,9 @@ Work toward 1.2.0, aimed at CRAN in April 2027. The version is
 - [`dea_reg()`](https://davidhbernstein.github.io/DEA/reference/dea_reg.md)
   gains `interval = "basic"`, the interval in equations 22 and 23 of
   Simar and Wilson (2007). The default is still the percentile interval.
-  The help page compares their coverage: `"basic"` does better on the
-  intercept and no better on the slopes.
+  The help page compares their coverage on two designs: `"basic"` does
+  better on the intercept in one and worse in the other, and no better
+  on the slopes.
 
 - [`dea_rts_test()`](https://davidhbernstein.github.io/DEA/reference/dea_rts_test.md)
   prints a caution when the subsample size it chose is the smallest or

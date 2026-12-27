@@ -213,12 +213,25 @@ same width. Their coverage on the design above, from the same draws on
 | Algorithm \#2, slope 1   | 0.926           | 0.926      | 0.912          | 0.914     |
 | Algorithm \#2, slope 2   | 0.932           | 0.916      | 0.890          | 0.892     |
 
-`"basic"` covers the intercept better, by 0.03 to 0.12, though still
-short of nominal. On the slopes, which are usually the question, it is
-level or slightly worse: the largest differences are -0.028 (paired
-standard error 0.007) and -0.016 (0.006). `"percentile"` therefore stays
-the default. The script is `tools/reg_interval_coverage.R` in the
-package's development repository.
+`"basic"` covers the intercept better here, by 0.03 to 0.12, though
+still short of nominal. On the slopes, which are usually the question,
+it is level or slightly worse: the largest differences are -0.028
+(paired standard error 0.007) and -0.016 (0.006).
+
+The intercept result depends on the design. On one near Simar and
+Wilson's own, with one covariate \\z\\, \\\beta = (0.5, 0.5)\\ and
+\\\sigma = 1\\, the percentile interval covers better under Algorithm
+\#2 (1000 samples at \\n = 100\\, 500 at \\n = 400\\, `L2 = 2000`):
+
+|           |                 |            |                 |            |
+|-----------|-----------------|------------|-----------------|------------|
+|           | percentile, 100 | basic, 100 | percentile, 400 | basic, 400 |
+| intercept | 0.943           | 0.893      | 0.948           | 0.942      |
+| slope     | 0.947           | 0.928      | 0.944           | 0.938      |
+
+`"percentile"` therefore stays the default. The scripts are
+`tools/reg_interval_coverage.R` and `tools/reg_interval_coverage_2.R` in
+the package's development repository.
 
 The script that measures the first table is
 `horserace/twostage_experiment.R` in the package's development

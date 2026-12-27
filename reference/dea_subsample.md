@@ -1,16 +1,17 @@
 # Confidence intervals by the m out of n bootstrap
 
 Subsampling intervals for radial efficiency scores: draw \\m \< n\\
-observations without replacement, rescale by the estimator's convergence
-rate, and invert. Simar and Wilson (2011), with the data-driven choice
-of \\m\\ following Politis, Romano and Wolf.
+observations, without replacement unless `replace = TRUE`, rescale by
+the estimator's convergence rate, and invert. Simar and Wilson (2011),
+with the data-driven choice of \\m\\ following Politis, Romano and Wolf.
 
 ## Usage
 
 ``` r
 dea_subsample(object, m = NULL, B = 2000, alpha = 0.05,
               m_grid = NULL, B_select = 200L, window = 3L,
-              seed = NULL, ncores = 1L, progress = interactive())
+              seed = NULL, ncores = 1L, progress = interactive(),
+              replace = FALSE)
 
 # S3 method for class 'dea_subsample'
 print(x, ...)
@@ -68,6 +69,12 @@ plot(x, sort = TRUE, ...)
   As in
   [`dea_boot`](https://davidhbernstein.github.io/DEA/reference/dea_boot.md).
 
+- replace:
+
+  `FALSE`, the default, draws each subsample without replacement
+  (subsampling). `TRUE` draws it with replacement, the \\m\\-bootstrap.
+  Both are in Simar and Wilson (2011). See ‘With replacement’.
+
 - x:
 
   An object of class `"dea_subsample"`.
@@ -87,7 +94,8 @@ plot(x, sort = TRUE, ...)
 
 An object of class `"dea_subsample"` whose `table` has one row per DMU
 with `eff`, `bias_corrected`, `ci_lower`, `ci_upper` and `n_valid`. Also
-`m`, `m_grid`, `endpoint_path`, `volatility`, `eligible` and `kappa`.
+`m`, `m_grid`, `endpoint_path`, `volatility`, `eligible`, `kappa` and
+`replace`.
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 intervals one row per DMU, as
@@ -269,6 +277,36 @@ subsampling. Which DMUs are affected cannot be seen in practice, since
 it depends on the true score. Where the question allows a choice, use
 the output orientation for intervals.
 
+## With replacement
+
+Simar and Wilson (2011) give two consistent schemes with \\m \< n\\:
+drawing without replacement, the default here, and with it, the
+\\m\\-bootstrap, `replace = TRUE`. A repeated DMU adds nothing to a
+technology, so at the same \\m\\ the second has fewer distinct reference
+DMUs. Coverage of nominal 95% intervals on the same samples:
+`dea_sim(n, p, q, returns = 0.9)`, variable returns, output orientation,
+`B = 200`, \\m\\ chosen by the rule, 200 samples per row, `NA` counted
+as a miss.
+
+|  |  |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|----|
+|  | interior, without | with | frontier, without | with | frontier `NA`, without | with | mean \\m\\, without | with |
+| \\n=100, p=2, q=1\\ | 0.920 | 0.925 | 0.648 | 0.658 | 0.119 | 0.079 | 21 | 27 |
+| \\n=100, p=2, q=2\\ | 0.882 | 0.883 | 0.806 | 0.814 | 0.098 | 0.072 | 17 | 22 |
+| \\n=100, p=3, q=2\\ | 0.826 | 0.832 | 0.713 | 0.720 | 0.102 | 0.071 | 21 | 26 |
+| \\n=200, p=2, q=1\\ | 0.949 | 0.954 | 0.697 | 0.712 | 0.179 | 0.138 | 33 | 41 |
+| \\n=200, p=2, q=2\\ | 0.918 | 0.917 | 0.826 | 0.837 | 0.125 | 0.098 | 24 | 33 |
+| \\n=200, p=3, q=2\\ | 0.860 | 0.854 | 0.750 | 0.767 | 0.142 | 0.076 | 34 | 46 |
+
+**It changes little.** Interior coverage moves by at most 0.006 either
+way. Frontier coverage rises by 0.007 to 0.017, and fewer frontier DMUs
+are left without an interval. The rule chooses a larger \\m\\ with
+replacement, which works against the difference; a fixed `m` was not
+compared. Neither reaches nominal coverage at \\p + q\\ of 4 or 5. The
+script and every number are in `tools/subsample_replace.R` and
+`tools/subsample_replace_results.csv` in the package's development
+repository.
+
 ## References
 
 Jeong, S.-O. and Simar, L. (2006). Linearly interpolated FDH estimators
@@ -301,7 +339,7 @@ r
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, output orientation
 #> n = 80   m = 20  (supplied)   kappa = 0.5
-#> B = 200   1.43 sec
+#> B = 200   0.68 sec
 #> 
 #> mean interval width: 0.1246   mean correction: 0.0432
 #> usable replications: median 200 of 200, fewest 40
@@ -329,7 +367,7 @@ summary(sel)
 #> --- Subsampling intervals (m out of n) ---
 #> model: radial, vrs, output orientation
 #> n = 80   m = 35  (minimum volatility)   kappa = 0.5
-#> B = 200   B_select = 50   4.51 sec
+#> B = 200   B_select = 50   2.37 sec
 #> 
 #> m chosen from: 20 25 30 35 40 45 50
 #> 
