@@ -58,14 +58,20 @@ then.
   and a test, after Kneip, Simar and Wilson (2015), for `dea()` fits under
   `"vrs"` and `"crs"`. The usual mean plus or minus two standard errors is
   centred in the wrong place at any sample size once p + q exceeds two or three.
-  `?dea_mean` tabulates the test's measured size: it holds in higher dimensions
-  and rejects a true null too often in low ones, up to 19% at a nominal 5% (#8,
-  D3).
+  `?dea_mean` tabulates the test's measured size. It rejects a true null too
+  often in low dimensions, up to 19% at a nominal 5%, and in higher ones it
+  holds in some designs and not in others (#8, D3).
 * New `dea_congestion()`: input congestion after Färe, Grosskopf and Lovell,
   the ratio of the output scores with and without the chosen inputs held at
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
   reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
   fit, because the ratio is not an efficiency score.
+* `dea_mean()` gains `variance = "corrected"`, the variance of Simar and
+  Zelenyuk (2020), which adds the squared bias estimate and so widens the
+  interval. The default is unchanged. The help page tabulates its effect: it
+  raises coverage, most where p + q is above 3, and does not by itself make the
+  interval nominal at n = 100. The page now also gives a design where the
+  default interval covers 72%.
 * `dea_reg()` gains `interval = "basic"`, the interval in equations 22 and 23 of
   Simar and Wilson (2007). The default is still the percentile interval. The
   help page compares their coverage: `"basic"` does better on the intercept and

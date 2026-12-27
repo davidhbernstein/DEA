@@ -13,7 +13,8 @@ or three inputs and outputs, because the scores' bias does not average out.
 }
 \usage{
 dea_mean(object, mu = NULL, alpha = 0.05, splits = 20L,
-         centre = c("full", "subset"), seed = NULL, ncores = 1L)
+         centre = c("full", "subset"), seed = NULL, ncores = 1L,
+         variance = c("plain", "corrected"))
 
 \method{print}{dea_mean}(x, digits = 4, \dots)
 }
@@ -35,6 +36,10 @@ centres the interval on all \eqn{n} scores, \code{"subset"} on
 restored afterwards.}
 \item{ncores}{Number of forked processes for the splits. The draws for a given
 \code{seed} depend on whether it is 1.}
+\item{variance}{\code{"plain"}, the default, uses the variance of the scores, as
+Kneip, Simar and Wilson (2015) do. \code{"corrected"} adds the square of the
+estimated bias to it (Simar and Zelenyuk 2020), which widens the interval. See
+Details.}
 \item{x}{A \code{dea_mean} object.}
 \item{digits}{Decimal places to print.}
 \item{\dots}{Ignored.}
@@ -45,7 +50,8 @@ An object of class \code{"dea_mean"}: \code{estimate} (the bias-corrected mean),
 \code{bias_splits} (the average bias estimate and the one from each split),
 \code{se}, \code{ci}, \code{mu}, \code{statistic} and \code{p_value} (\code{NA}
 without \code{mu}), \code{sigma} (the standard deviation of the scores, divisor
-\eqn{n}), \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
+\eqn{n}, without the correction whichever \code{variance} is asked for),
+\code{variance}, \code{kappa}, \code{n_kappa}, \code{centre}, \code{splits},
 \code{alpha}, the fit and its dimensions.
 }
 \details{
@@ -64,6 +70,14 @@ estimate is \eqn{B = (\bar\mu_{n/2} - \bar\mu_n)/(2^\kappa - 1)}, averaged over
 \eqn{\kappa < 1/2} the interval is therefore wider than \eqn{n} DMUs would
 suggest, and it has to be: what the correction leaves of the bias shrinks more
 slowly than \eqn{n^{-1/2}}.
+
+\strong{Variance.} \eqn{\sigma^2} averages the scores' squared distances from
+their own mean, which is itself biased. Simar and Zelenyuk (2020) measure them
+from the bias-corrected mean instead, which gives \eqn{\sigma^2 + B^2}.
+\code{variance = "corrected"} puts that in the standard error. The correction
+vanishes as \eqn{n} grows, leaves the estimate alone, and can only widen the
+interval, so a test that already rejects too rarely will reject more rarely
+still.
 
 \strong{Centre.} With \eqn{n_\kappa < n}, \code{"subset"} has the nominal
 coverage in the limit but depends on which DMUs are drawn. \code{"full"} has the
@@ -117,14 +131,69 @@ Read it in three parts.
 not evidence there. The paper reports the same: 82\% coverage of a 95\%
 interval at \eqn{p = 2, q = 1, n = 100}.
 \item \strong{In more dimensions} \code{"full"} kept its size in every design
-tried, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5 to 14\%
-of the time.
+of this table, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5
+to 14\% of the time. Neither holds everywhere: see the harder design below.
 }
-With exponential inefficiency the pattern is the same and mostly milder; output
-oriented, \eqn{\phi} then has such a heavy tail that even the true scores reject
-8 to 11\% of the time at \eqn{n = 100}. The script and every number are in
-\code{tools/d3_size.R} and \code{tools/d3_size_results.csv} in the package's
-development repository.
+\strong{The corrected variance.} The next table compares
+\code{variance = "plain"} and \code{"corrected"} on the same samples, with the
+same bias estimates: the designs above at \eqn{n = 100}, on fresh seeds.
+\tabular{llrrrrr}{
+\code{rts} \tab orientation \tab \eqn{p, q} \tab full, plain \tab full, corrected \tab subset, plain \tab subset, corrected \cr
+vrs \tab in \tab 1, 1 \tab 8.6 \tab 8.2 \tab 8.6 \tab 8.2 \cr
+vrs \tab in \tab 2, 1 \tab 15.1 \tab 13.5 \tab 15.1 \tab 13.5 \cr
+vrs \tab in \tab 2, 2 \tab 6.3 \tab 3.2 \tab 10.7 \tab 6.7 \cr
+vrs \tab in \tab 3, 2 \tab 2.9 \tab 1.0 \tab 13.2 \tab 5.3 \cr
+vrs \tab out \tab 1, 1 \tab 9.3 \tab 9.1 \tab 9.3 \tab 9.1 \cr
+vrs \tab out \tab 2, 1 \tab 14.0 \tab 13.1 \tab 14.0 \tab 13.1 \cr
+vrs \tab out \tab 2, 2 \tab 4.5 \tab 2.9 \tab 13.5 \tab 9.1 \cr
+vrs \tab out \tab 3, 2 \tab 4.5 \tab 2.5 \tab 14.8 \tab 9.8 \cr
+crs \tab in \tab 1, 1 \tab 5.7 \tab 5.7 \tab 5.7 \tab 5.7 \cr
+crs \tab in \tab 2, 1 \tab 8.7 \tab 8.6 \tab 8.7 \tab 8.6 \cr
+crs \tab in \tab 2, 2 \tab 12.5 \tab 10.5 \tab 12.5 \tab 10.5 \cr
+crs \tab in \tab 3, 2 \tab 3.9 \tab 2.0 \tab 8.5 \tab 6.0 \cr
+crs \tab out \tab 1, 1 \tab 6.7 \tab 6.6 \tab 6.7 \tab 6.6 \cr
+crs \tab out \tab 2, 1 \tab 7.1 \tab 7.1 \tab 7.1 \tab 7.1 \cr
+crs \tab out \tab 2, 2 \tab 13.0 \tab 12.1 \tab 13.0 \tab 12.1 \cr
+crs \tab out \tab 3, 2 \tab 3.6 \tab 2.4 \tab 9.6 \tab 7.5
+}
+\itemize{
+\item \strong{It does not cure the worst cases.} Where \eqn{n_\kappa = n} it
+lowers the rejection rate by at most 2 points, and with \eqn{p + q = 3} under
+\code{"vrs"} the rate stays at 13 to 14\%.
+\item \strong{It helps \code{"subset"} most}, by 2 to 8 points where
+\eqn{n_\kappa < n}, though every one of those rates is still above 5\%.
+\item \strong{\code{"full"} becomes more conservative} there, having been at or
+below about 6\% already.
+}
+At \eqn{n = 400} the changes are smaller: at most 4 points with \code{"subset"}
+and 1.4 with \code{"full"}.
+
+\strong{A harder design.} Simar and Zelenyuk's own has inputs uniform on
+\eqn{[0, 1]}, one output and much more inefficiency,
+\eqn{\phi = 1 + |N(0, 1)|}. Coverage of nominal 95\% intervals under
+\code{"vrs"}, output oriented (1000 samples at \eqn{n = 100}, 500 at
+\eqn{n = 500}, 20 splits; simulation error 0.008 to 0.015):
+\tabular{llrrrr}{
+\eqn{p, q} \tab \eqn{n} \tab full, plain \tab full, corrected \tab subset, plain \tab subset, corrected \cr
+1, 1 \tab 100 \tab 0.828 \tab 0.836 \tab 0.828 \tab 0.836 \cr
+1, 1 \tab 500 \tab 0.914 \tab 0.914 \tab 0.914 \tab 0.914 \cr
+3, 1 \tab 100 \tab 0.723 \tab 0.788 \tab 0.692 \tab 0.750 \cr
+3, 1 \tab 500 \tab 0.964 \tab 0.970 \tab 0.872 \tab 0.896
+}
+So \code{"full"} is not always cautious in higher dimensions: with three
+inputs, one output and 100 DMUs it misses the true mean 28\% of the time here.
+The correction helps, by up to 6.5 points, and is not enough.
+
+The plain columns of the second table differ from the first by simulation error alone, and
+that error is not small. The largest difference is at \eqn{n = 400}, output
+oriented, \eqn{p, q = 2, 1} under \code{"vrs"}: 15.0\% there and 9.6\% on the
+fresh samples.
+
+With exponential inefficiency the pattern is the same as in the first table
+and mostly milder; output oriented, \eqn{\phi} then has such a heavy tail that
+even the true scores reject 8 to 11\% of the time at \eqn{n = 100}. The scripts and every number are in
+\code{tools/d3_size.R} and \code{tools/mean_variance_size.R}, with their
+\code{_results.csv} files, and \code{tools/mean_variance_sz_design.R}, in the package's development repository.
 }
 \references{
 Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:
@@ -138,6 +207,11 @@ Statistics} 34, 435--456. \doi{10.1080/07350015.2015.1049747}
 Simar, L. and Wilson, P. W. (2020). Technical, allocative and overall
 efficiency: estimation and inference. \emph{European Journal of Operational
 Research} 282, 1164--1176. \doi{10.1016/j.ejor.2019.10.011}
+
+Simar, L. and Zelenyuk, V. (2020). Improving finite sample approximation by
+central limit theorems for estimates from data envelopment analysis.
+\emph{European Journal of Operational Research} 284, 1002--1015.
+\doi{10.1016/j.ejor.2020.01.036}
 }
 \seealso{\code{\link{dea_boot}} and \code{\link{dea_subsample}} for intervals
 on individual scores, \code{\link{dea_rts_test}} for a test of returns to
