@@ -98,27 +98,28 @@ paper's further splitting and is not offered: do not subtract two
 The paper's guarantees are limits, and at ordinary sample sizes the test can
 reject a true null too often. The table gives the percentage of samples in which
 a 5\% test rejects the true mean, for half-normal inefficiency with mean 0.3 on
-smooth frontiers (1000 samples at \eqn{n = 100}, 500 at \eqn{n = 400}, 10 splits;
-simulation error about 0.7 and 1.0 points at a true 5\%). \dQuote{naive} is the
-mean plus or minus 1.96 \eqn{\sigma/\sqrt n} with no correction.
+smooth frontiers (1000 samples at each \eqn{n}, 10 splits). The simulation
+error is 0.7 points at a true 5\%, 1.1 at 15\% and at most 1.6 anywhere.
+\dQuote{naive} is the mean plus or minus 1.96 \eqn{\sigma/\sqrt n} with no
+correction.
 \tabular{llrrrrrrr}{
 \code{rts} \tab orientation \tab \eqn{p, q} \tab naive, 100 \tab full, 100 \tab subset, 100 \tab naive, 400 \tab full, 400 \tab subset, 400 \cr
-vrs \tab in \tab 1, 1 \tab 23.3 \tab 8.7 \tab 8.7 \tab 14.4 \tab 7.8 \tab 7.8 \cr
-vrs \tab in \tab 2, 1 \tab 70.4 \tab 18.9 \tab 18.9 \tab 57.2 \tab 15.8 \tab 15.8 \cr
-vrs \tab in \tab 2, 2 \tab 100.0 \tab 4.1 \tab 11.7 \tab 100.0 \tab 4.8 \tab 12.6 \cr
-vrs \tab in \tab 3, 2 \tab 100.0 \tab 2.1 \tab 10.2 \tab 100.0 \tab 0.6 \tab 12.8 \cr
-vrs \tab out \tab 1, 1 \tab 21.9 \tab 10.9 \tab 10.9 \tab 12.0 \tab 7.8 \tab 7.8 \cr
-vrs \tab out \tab 2, 1 \tab 60.4 \tab 15.1 \tab 15.1 \tab 44.0 \tab 15.0 \tab 15.0 \cr
-vrs \tab out \tab 2, 2 \tab 98.5 \tab 5.8 \tab 14.4 \tab 99.6 \tab 1.0 \tab 9.4 \cr
-vrs \tab out \tab 3, 2 \tab 99.8 \tab 4.2 \tab 14.2 \tab 100.0 \tab 0.0 \tab 8.4 \cr
-crs \tab in \tab 1, 1 \tab 4.5 \tab 5.7 \tab 5.7 \tab 4.2 \tab 4.6 \tab 4.6 \cr
-crs \tab in \tab 2, 1 \tab 23.1 \tab 9.4 \tab 9.4 \tab 12.6 \tab 6.8 \tab 6.8 \cr
-crs \tab in \tab 2, 2 \tab 89.6 \tab 12.5 \tab 12.5 \tab 87.6 \tab 10.4 \tab 10.4 \cr
-crs \tab in \tab 3, 2 \tab 100.0 \tab 1.9 \tab 9.3 \tab 100.0 \tab 0.6 \tab 6.4 \cr
-crs \tab out \tab 1, 1 \tab 6.8 \tab 6.0 \tab 6.0 \tab 5.2 \tab 4.6 \tab 4.6 \cr
-crs \tab out \tab 2, 1 \tab 21.0 \tab 9.6 \tab 9.6 \tab 13.4 \tab 7.8 \tab 7.8 \cr
-crs \tab out \tab 2, 2 \tab 76.1 \tab 13.3 \tab 13.3 \tab 70.4 \tab 8.6 \tab 8.6 \cr
-crs \tab out \tab 3, 2 \tab 95.7 \tab 4.4 \tab 11.3 \tab 98.0 \tab 0.4 \tab 7.4
+vrs \tab in \tab 1, 1 \tab 24.3 \tab 9.0 \tab 9.0 \tab 12.9 \tab 5.3 \tab 5.3 \cr
+vrs \tab in \tab 2, 1 \tab 71.4 \tab 14.5 \tab 14.5 \tab 59.2 \tab 13.7 \tab 13.7 \cr
+vrs \tab in \tab 2, 2 \tab 100.0 \tab 5.1 \tab 12.9 \tab 100.0 \tab 3.7 \tab 11.9 \cr
+vrs \tab in \tab 3, 2 \tab 100.0 \tab 1.9 \tab 11.4 \tab 100.0 \tab 1.1 \tab 10.4 \cr
+vrs \tab out \tab 1, 1 \tab 19.0 \tab 9.1 \tab 9.1 \tab 11.6 \tab 6.4 \tab 6.4 \cr
+vrs \tab out \tab 2, 1 \tab 60.4 \tab 15.5 \tab 15.5 \tab 46.6 \tab 11.4 \tab 11.4 \cr
+vrs \tab out \tab 2, 2 \tab 98.2 \tab 6.9 \tab 13.7 \tab 99.3 \tab 1.6 \tab 8.9 \cr
+vrs \tab out \tab 3, 2 \tab 100.0 \tab 5.3 \tab 12.4 \tab 100.0 \tab 0.1 \tab 7.5 \cr
+crs \tab in \tab 1, 1 \tab 6.3 \tab 6.8 \tab 6.8 \tab 6.8 \tab 7.1 \tab 7.1 \cr
+crs \tab in \tab 2, 1 \tab 21.3 \tab 9.5 \tab 9.5 \tab 12.2 \tab 5.7 \tab 5.7 \cr
+crs \tab in \tab 2, 2 \tab 87.8 \tab 12.7 \tab 12.7 \tab 86.6 \tab 8.4 \tab 8.4 \cr
+crs \tab in \tab 3, 2 \tab 99.5 \tab 2.3 \tab 8.9 \tab 100.0 \tab 0.8 \tab 6.9 \cr
+crs \tab out \tab 1, 1 \tab 7.2 \tab 6.6 \tab 6.6 \tab 5.1 \tab 5.0 \tab 5.0 \cr
+crs \tab out \tab 2, 1 \tab 17.5 \tab 6.7 \tab 6.7 \tab 10.6 \tab 6.1 \tab 6.1 \cr
+crs \tab out \tab 2, 2 \tab 73.5 \tab 13.4 \tab 13.4 \tab 71.9 \tab 8.0 \tab 8.0 \cr
+crs \tab out \tab 3, 2 \tab 96.1 \tab 3.9 \tab 9.6 \tab 98.7 \tab 0.3 \tab 7.3
 }
 
 Read it in three parts.
@@ -126,13 +127,15 @@ Read it in three parts.
 \item \strong{The uncorrected interval is unusable} beyond two dimensions.
 \item \strong{Where \eqn{n_\kappa = n}} (\eqn{p + q \le 3} under \code{"vrs"},
 \eqn{\le 4} under \code{"crs"}) the test over-rejects, worst at the largest
-\eqn{p + q} in that range: 15 to 19\% under \code{"vrs"} with
-\eqn{p + q = 3}, and little better at \eqn{n = 400}. A p-value near 0.05 is
+\eqn{p + q} in that range: about 15\% under \code{"vrs"} with
+\eqn{p + q = 3} at \eqn{n = 100}, and 11 to 14\% at \eqn{n = 400}. A
+p-value near 0.05 is
 not evidence there. The paper reports the same: 82\% coverage of a 95\%
 interval at \eqn{p = 2, q = 1, n = 100}.
-\item \strong{In more dimensions} \code{"full"} kept its size in every design
-of this table, and is conservative at \eqn{n = 400}. \code{"subset"} rejected 5
-to 14\% of the time. Neither holds everywhere: see the harder design below.
+\item \strong{In more dimensions} \code{"full"} rejected 1.9 to 6.9\% of the
+time at \eqn{n = 100}, close to nominal, and is conservative at \eqn{n = 400},
+at most 3.7\%. \code{"subset"} rejected 7 to 14\% of the time. Neither holds
+everywhere: see the harder design below.
 }
 \strong{The corrected variance.} The next table compares
 \code{variance = "plain"} and \code{"corrected"} on the same samples, with the
@@ -184,16 +187,22 @@ So \code{"full"} is not always cautious in higher dimensions: with three
 inputs, one output and 100 DMUs it misses the true mean 28\% of the time here.
 The correction helps, by up to 6.5 points, and is not enough.
 
-The plain columns of the second table differ from the first by simulation error alone, and
-that error is not small. The largest difference is at \eqn{n = 400}, output
-oriented, \eqn{p, q = 2, 1} under \code{"vrs"}: 15.0\% there and 9.6\% on the
-fresh samples.
+The plain columns of the second table differ from the first by at most 2.4
+points, which is simulation error. An earlier version of the first table, with
+500 samples at \eqn{n = 400}, read 15.0\% at \eqn{n = 400}, output oriented,
+\eqn{p, q = 2, 1} under \code{"vrs"}. Its own seeds give 15.0 again; the
+current table's give 11.4 and the second table's samples 9.6. At 15\% the
+standard error with 500 samples is 1.6 points, so that cell was high by
+chance.
 
-With exponential inefficiency the pattern is the same as in the first table
-and mostly milder; output oriented, \eqn{\phi} then has such a heavy tail that
-even the true scores reject 8 to 11\% of the time at \eqn{n = 100}. The scripts and every number are in
-\code{tools/d3_size.R} and \code{tools/mean_variance_size.R}, with their
-\code{_results.csv} files, and \code{tools/mean_variance_sz_design.R}, in the package's development repository.
+With exponential inefficiency (in the earlier run only) the pattern is the
+same as in the first table and mostly milder; output oriented, \eqn{\phi} then
+has such a heavy tail that even the true scores reject 8 to 11\% of the time at
+\eqn{n = 100}. The scripts are \code{tools/d3_size.R}, with both runs of the
+first table in \code{d3_size_results.csv} and \code{d3_size_results_2.csv},
+\code{tools/mean_variance_size.R} with its \code{_results.csv}, and
+\code{tools/mean_variance_sz_design.R}, in the package's development
+repository.
 }
 \references{
 Kneip, A., Simar, L. and Wilson, P. W. (2015). When bias kills the variance:

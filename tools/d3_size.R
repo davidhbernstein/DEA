@@ -2,6 +2,19 @@
 #
 # Run from the package root:
 #   Rscript tools/d3_size.R <reps> <splits> <ncores> <out.rds> [n ...]
+#     [seed0=<s>] [ineff=hnorm|exp]
+#
+# SEEDS. Sample k of row i of the grid that is run uses seed 1000 i + k, or
+# seed0 + 10000 i + k when seed0 is given. Two runs:
+#   d3_size_results.csv     each n run on its own, no seed0, both
+#                           inefficiencies; 1000 samples at n = 100, 500 at 400
+#   d3_size_results_2.csv   half-normal only, 1000 samples at each n:
+#     Rscript tools/d3_size.R 1000 10 4 a.rds 100 seed0=50000000 ineff=hnorm
+#     Rscript tools/d3_size.R 1000 10 4 b.rds 400 seed0=60000000 ineff=hnorm
+# The second exists because one cell of the first, n = 400, vrs, output,
+# p = 2, q = 1, read 15.0%: rerun on its own seeds it gives 15.0 again, and on
+# the new ones 11.4. With 500 samples a rate near 15% has a standard error of
+# 1.6 points, so a gap of that size is chance.
 #
 # DESIGNS. f(x) = (prod x)^(r/p), r = 0.8 for vrs and 1 for crs, the DEA score
 # computed under the technology that generated the data. u is half-normal or
@@ -30,7 +43,18 @@ reps <- as.integer(a[1])
 splits <- as.integer(a[2])
 nc <- as.integer(a[3])
 out <- a[4]
-ns <- if (length(a) > 4) as.integer(a[-(1:4)]) else c(100L, 400L)
+opt <- a[-(1:4)]
+kv <- grepl("=", opt, fixed = TRUE)
+ns <- if (any(!kv)) as.integer(opt[!kv]) else c(100L, 400L)
+val <- function(key, default) {
+  hit <- opt[kv & startsWith(opt, paste0(key, "="))]
+  if (length(hit)) sub("^[^=]*=", "", hit[1]) else default
+}
+seed0 <- val("seed0", NA)
+ineffs <- strsplit(val("ineff", "hnorm,exp"), ",")[[1]]
+seed_of <- function(i, k) {
+  if (is.na(seed0)) 1000L * i + k else as.integer(seed0) + 10000L * i + k
+}
 
 s <- 0.3 * sqrt(pi / 2)
 truth <- list(
@@ -80,7 +104,7 @@ one <- function(seed, g) {
 
 G <- expand.grid(
   pq = 1:4, n = ns, rts = c("vrs", "crs"), ori = c("in", "out"),
-  ineff = c("hnorm", "exp"), stringsAsFactors = FALSE
+  ineff = ineffs, stringsAsFactors = FALSE
 )
 G$p <- c(1, 2, 2, 3)[G$pq]
 G$q <- c(1, 1, 2, 2)[G$pq]
@@ -90,7 +114,7 @@ res <- vector("list", nrow(G))
 for (i in seq_len(nrow(G))) {
   t0 <- proc.time()[[3]]
   r <- parallel::mclapply(seq_len(reps), function(k) {
-    tryCatch(one(1000L * i + k, G[i, ]), error = function(e) {
+    tryCatch(one(seed_of(i, k), G[i, ]), error = function(e) {
       conditionMessage(e)
     })
   }, mc.cores = nc)
