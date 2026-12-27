@@ -138,30 +138,30 @@ results from one frontier.
 The paper's guarantees are limits, and at ordinary sample sizes the test
 can reject a true null too often. The table gives the percentage of
 samples in which a 5% test rejects the true mean, for half-normal
-inefficiency with mean 0.3 on smooth frontiers (1000 samples at \\n =
-100\\, 500 at \\n = 400\\, 10 splits; simulation error about 0.7 and 1.0
-points at a true 5%). “naive” is the mean plus or minus 1.96
+inefficiency with mean 0.3 on smooth frontiers (1000 samples at each
+\\n\\, 10 splits). The simulation error is 0.7 points at a true 5%, 1.1
+at 15% and at most 1.6 anywhere. “naive” is the mean plus or minus 1.96
 \\\sigma/\sqrt n\\ with no correction.
 
 |  |  |  |  |  |  |  |  |  |
 |----|----|----|----|----|----|----|----|----|
 | `rts` | orientation | \\p, q\\ | naive, 100 | full, 100 | subset, 100 | naive, 400 | full, 400 | subset, 400 |
-| vrs | in | 1, 1 | 23.3 | 8.7 | 8.7 | 14.4 | 7.8 | 7.8 |
-| vrs | in | 2, 1 | 70.4 | 18.9 | 18.9 | 57.2 | 15.8 | 15.8 |
-| vrs | in | 2, 2 | 100.0 | 4.1 | 11.7 | 100.0 | 4.8 | 12.6 |
-| vrs | in | 3, 2 | 100.0 | 2.1 | 10.2 | 100.0 | 0.6 | 12.8 |
-| vrs | out | 1, 1 | 21.9 | 10.9 | 10.9 | 12.0 | 7.8 | 7.8 |
-| vrs | out | 2, 1 | 60.4 | 15.1 | 15.1 | 44.0 | 15.0 | 15.0 |
-| vrs | out | 2, 2 | 98.5 | 5.8 | 14.4 | 99.6 | 1.0 | 9.4 |
-| vrs | out | 3, 2 | 99.8 | 4.2 | 14.2 | 100.0 | 0.0 | 8.4 |
-| crs | in | 1, 1 | 4.5 | 5.7 | 5.7 | 4.2 | 4.6 | 4.6 |
-| crs | in | 2, 1 | 23.1 | 9.4 | 9.4 | 12.6 | 6.8 | 6.8 |
-| crs | in | 2, 2 | 89.6 | 12.5 | 12.5 | 87.6 | 10.4 | 10.4 |
-| crs | in | 3, 2 | 100.0 | 1.9 | 9.3 | 100.0 | 0.6 | 6.4 |
-| crs | out | 1, 1 | 6.8 | 6.0 | 6.0 | 5.2 | 4.6 | 4.6 |
-| crs | out | 2, 1 | 21.0 | 9.6 | 9.6 | 13.4 | 7.8 | 7.8 |
-| crs | out | 2, 2 | 76.1 | 13.3 | 13.3 | 70.4 | 8.6 | 8.6 |
-| crs | out | 3, 2 | 95.7 | 4.4 | 11.3 | 98.0 | 0.4 | 7.4 |
+| vrs | in | 1, 1 | 24.3 | 9.0 | 9.0 | 12.9 | 5.3 | 5.3 |
+| vrs | in | 2, 1 | 71.4 | 14.5 | 14.5 | 59.2 | 13.7 | 13.7 |
+| vrs | in | 2, 2 | 100.0 | 5.1 | 12.9 | 100.0 | 3.7 | 11.9 |
+| vrs | in | 3, 2 | 100.0 | 1.9 | 11.4 | 100.0 | 1.1 | 10.4 |
+| vrs | out | 1, 1 | 19.0 | 9.1 | 9.1 | 11.6 | 6.4 | 6.4 |
+| vrs | out | 2, 1 | 60.4 | 15.5 | 15.5 | 46.6 | 11.4 | 11.4 |
+| vrs | out | 2, 2 | 98.2 | 6.9 | 13.7 | 99.3 | 1.6 | 8.9 |
+| vrs | out | 3, 2 | 100.0 | 5.3 | 12.4 | 100.0 | 0.1 | 7.5 |
+| crs | in | 1, 1 | 6.3 | 6.8 | 6.8 | 6.8 | 7.1 | 7.1 |
+| crs | in | 2, 1 | 21.3 | 9.5 | 9.5 | 12.2 | 5.7 | 5.7 |
+| crs | in | 2, 2 | 87.8 | 12.7 | 12.7 | 86.6 | 8.4 | 8.4 |
+| crs | in | 3, 2 | 99.5 | 2.3 | 8.9 | 100.0 | 0.8 | 6.9 |
+| crs | out | 1, 1 | 7.2 | 6.6 | 6.6 | 5.1 | 5.0 | 5.0 |
+| crs | out | 2, 1 | 17.5 | 6.7 | 6.7 | 10.6 | 6.1 | 6.1 |
+| crs | out | 2, 2 | 73.5 | 13.4 | 13.4 | 71.9 | 8.0 | 8.0 |
+| crs | out | 3, 2 | 96.1 | 3.9 | 9.6 | 98.7 | 0.3 | 7.3 |
 
 Read it in three parts.
 
@@ -169,15 +169,15 @@ Read it in three parts.
 
 - **Where \\n\_\kappa = n\\** (\\p + q \le 3\\ under `"vrs"`, \\\le 4\\
   under `"crs"`) the test over-rejects, worst at the largest \\p + q\\
-  in that range: 15 to 19% under `"vrs"` with \\p + q = 3\\, and little
-  better at \\n = 400\\. A p-value near 0.05 is not evidence there. The
-  paper reports the same: 82% coverage of a 95% interval at \\p = 2, q =
-  1, n = 100\\.
+  in that range: about 15% under `"vrs"` with \\p + q = 3\\ at \\n =
+  100\\, and 11 to 14% at \\n = 400\\. A p-value near 0.05 is not
+  evidence there. The paper reports the same: 82% coverage of a 95%
+  interval at \\p = 2, q = 1, n = 100\\.
 
-- **In more dimensions** `"full"` kept its size in every design of this
-  table, and is conservative at \\n = 400\\. `"subset"` rejected 5 to
-  14% of the time. Neither holds everywhere: see the harder design
-  below.
+- **In more dimensions** `"full"` rejected 1.9 to 6.9% of the time at
+  \\n = 100\\, close to nominal, and is conservative at \\n = 400\\, at
+  most 3.7%. `"subset"` rejected 7 to 14% of the time. Neither holds
+  everywhere: see the harder design below.
 
 **The corrected variance.** The next table compares `variance = "plain"`
 and `"corrected"` on the same samples, with the same bias estimates: the
@@ -234,18 +234,22 @@ So `"full"` is not always cautious in higher dimensions: with three
 inputs, one output and 100 DMUs it misses the true mean 28% of the time
 here. The correction helps, by up to 6.5 points, and is not enough.
 
-The plain columns of the second table differ from the first by
-simulation error alone, and that error is not small. The largest
-difference is at \\n = 400\\, output oriented, \\p, q = 2, 1\\ under
-`"vrs"`: 15.0% there and 9.6% on the fresh samples.
+The plain columns of the second table differ from the first by at most
+2.4 points, which is simulation error. An earlier version of the first
+table, with 500 samples at \\n = 400\\, read 15.0% at \\n = 400\\,
+output oriented, \\p, q = 2, 1\\ under `"vrs"`. Its own seeds give 15.0
+again; the current table's give 11.4 and the second table's samples 9.6.
+At 15% the standard error with 500 samples is 1.6 points, so that cell
+was high by chance.
 
-With exponential inefficiency the pattern is the same as in the first
-table and mostly milder; output oriented, \\\phi\\ then has such a heavy
-tail that even the true scores reject 8 to 11% of the time at \\n =
-100\\. The scripts and every number are in `tools/d3_size.R` and
-`tools/mean_variance_size.R`, with their `_results.csv` files, and
-`tools/mean_variance_sz_design.R`, in the package's development
-repository.
+With exponential inefficiency (in the earlier run only) the pattern is
+the same as in the first table and mostly milder; output oriented,
+\\\phi\\ then has such a heavy tail that even the true scores reject 8
+to 11% of the time at \\n = 100\\. The scripts are `tools/d3_size.R`,
+with both runs of the first table in `d3_size_results.csv` and
+`d3_size_results_2.csv`, `tools/mean_variance_size.R` with its
+`_results.csv`, and `tools/mean_variance_sz_design.R`, in the package's
+development repository.
 
 ## References
 

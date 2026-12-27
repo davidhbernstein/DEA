@@ -175,18 +175,21 @@ paper's further splitting and is not offered: do not subtract two
     <p>The paper's guarantees are limits, and at ordinary sample sizes the test can
 reject a true null too often. The table gives the percentage of samples in which
 a 5% test rejects the true mean, for half-normal inefficiency with mean 0.3 on
-smooth frontiers (1000 samples at \(n = 100\), 500 at \(n = 400\), 10 splits;
-simulation error about 0.7 and 1.0 points at a true 5%). “naive” is the
-mean plus or minus 1.96 \(\sigma/\sqrt n\) with no correction.</p><table class="table table"><tr><td><code>rts</code></td><td>orientation</td><td>\(p, q\)</td><td>naive, 100</td><td>full, 100</td><td>subset, 100</td><td>naive, 400</td><td>full, 400</td><td>subset, 400</td></tr><tr><td>vrs</td><td>in</td><td>1, 1</td><td>23.3</td><td>8.7</td><td>8.7</td><td>14.4</td><td>7.8</td><td>7.8</td></tr><tr><td>vrs</td><td>in</td><td>2, 1</td><td>70.4</td><td>18.9</td><td>18.9</td><td>57.2</td><td>15.8</td><td>15.8</td></tr><tr><td>vrs</td><td>in</td><td>2, 2</td><td>100.0</td><td>4.1</td><td>11.7</td><td>100.0</td><td>4.8</td><td>12.6</td></tr><tr><td>vrs</td><td>in</td><td>3, 2</td><td>100.0</td><td>2.1</td><td>10.2</td><td>100.0</td><td>0.6</td><td>12.8</td></tr><tr><td>vrs</td><td>out</td><td>1, 1</td><td>21.9</td><td>10.9</td><td>10.9</td><td>12.0</td><td>7.8</td><td>7.8</td></tr><tr><td>vrs</td><td>out</td><td>2, 1</td><td>60.4</td><td>15.1</td><td>15.1</td><td>44.0</td><td>15.0</td><td>15.0</td></tr><tr><td>vrs</td><td>out</td><td>2, 2</td><td>98.5</td><td>5.8</td><td>14.4</td><td>99.6</td><td>1.0</td><td>9.4</td></tr><tr><td>vrs</td><td>out</td><td>3, 2</td><td>99.8</td><td>4.2</td><td>14.2</td><td>100.0</td><td>0.0</td><td>8.4</td></tr><tr><td>crs</td><td>in</td><td>1, 1</td><td>4.5</td><td>5.7</td><td>5.7</td><td>4.2</td><td>4.6</td><td>4.6</td></tr><tr><td>crs</td><td>in</td><td>2, 1</td><td>23.1</td><td>9.4</td><td>9.4</td><td>12.6</td><td>6.8</td><td>6.8</td></tr><tr><td>crs</td><td>in</td><td>2, 2</td><td>89.6</td><td>12.5</td><td>12.5</td><td>87.6</td><td>10.4</td><td>10.4</td></tr><tr><td>crs</td><td>in</td><td>3, 2</td><td>100.0</td><td>1.9</td><td>9.3</td><td>100.0</td><td>0.6</td><td>6.4</td></tr><tr><td>crs</td><td>out</td><td>1, 1</td><td>6.8</td><td>6.0</td><td>6.0</td><td>5.2</td><td>4.6</td><td>4.6</td></tr><tr><td>crs</td><td>out</td><td>2, 1</td><td>21.0</td><td>9.6</td><td>9.6</td><td>13.4</td><td>7.8</td><td>7.8</td></tr><tr><td>crs</td><td>out</td><td>2, 2</td><td>76.1</td><td>13.3</td><td>13.3</td><td>70.4</td><td>8.6</td><td>8.6</td></tr><tr><td>crs</td><td>out</td><td>3, 2</td><td>95.7</td><td>4.4</td><td>11.3</td><td>98.0</td><td>0.4</td><td>7.4</td></tr></table><p>Read it in three parts.</p><ul><li><p><strong>The uncorrected interval is unusable</strong> beyond two dimensions.</p></li>
+smooth frontiers (1000 samples at each \(n\), 10 splits). The simulation
+error is 0.7 points at a true 5%, 1.1 at 15% and at most 1.6 anywhere.
+“naive” is the mean plus or minus 1.96 \(\sigma/\sqrt n\) with no
+correction.</p><table class="table table"><tr><td><code>rts</code></td><td>orientation</td><td>\(p, q\)</td><td>naive, 100</td><td>full, 100</td><td>subset, 100</td><td>naive, 400</td><td>full, 400</td><td>subset, 400</td></tr><tr><td>vrs</td><td>in</td><td>1, 1</td><td>24.3</td><td>9.0</td><td>9.0</td><td>12.9</td><td>5.3</td><td>5.3</td></tr><tr><td>vrs</td><td>in</td><td>2, 1</td><td>71.4</td><td>14.5</td><td>14.5</td><td>59.2</td><td>13.7</td><td>13.7</td></tr><tr><td>vrs</td><td>in</td><td>2, 2</td><td>100.0</td><td>5.1</td><td>12.9</td><td>100.0</td><td>3.7</td><td>11.9</td></tr><tr><td>vrs</td><td>in</td><td>3, 2</td><td>100.0</td><td>1.9</td><td>11.4</td><td>100.0</td><td>1.1</td><td>10.4</td></tr><tr><td>vrs</td><td>out</td><td>1, 1</td><td>19.0</td><td>9.1</td><td>9.1</td><td>11.6</td><td>6.4</td><td>6.4</td></tr><tr><td>vrs</td><td>out</td><td>2, 1</td><td>60.4</td><td>15.5</td><td>15.5</td><td>46.6</td><td>11.4</td><td>11.4</td></tr><tr><td>vrs</td><td>out</td><td>2, 2</td><td>98.2</td><td>6.9</td><td>13.7</td><td>99.3</td><td>1.6</td><td>8.9</td></tr><tr><td>vrs</td><td>out</td><td>3, 2</td><td>100.0</td><td>5.3</td><td>12.4</td><td>100.0</td><td>0.1</td><td>7.5</td></tr><tr><td>crs</td><td>in</td><td>1, 1</td><td>6.3</td><td>6.8</td><td>6.8</td><td>6.8</td><td>7.1</td><td>7.1</td></tr><tr><td>crs</td><td>in</td><td>2, 1</td><td>21.3</td><td>9.5</td><td>9.5</td><td>12.2</td><td>5.7</td><td>5.7</td></tr><tr><td>crs</td><td>in</td><td>2, 2</td><td>87.8</td><td>12.7</td><td>12.7</td><td>86.6</td><td>8.4</td><td>8.4</td></tr><tr><td>crs</td><td>in</td><td>3, 2</td><td>99.5</td><td>2.3</td><td>8.9</td><td>100.0</td><td>0.8</td><td>6.9</td></tr><tr><td>crs</td><td>out</td><td>1, 1</td><td>7.2</td><td>6.6</td><td>6.6</td><td>5.1</td><td>5.0</td><td>5.0</td></tr><tr><td>crs</td><td>out</td><td>2, 1</td><td>17.5</td><td>6.7</td><td>6.7</td><td>10.6</td><td>6.1</td><td>6.1</td></tr><tr><td>crs</td><td>out</td><td>2, 2</td><td>73.5</td><td>13.4</td><td>13.4</td><td>71.9</td><td>8.0</td><td>8.0</td></tr><tr><td>crs</td><td>out</td><td>3, 2</td><td>96.1</td><td>3.9</td><td>9.6</td><td>98.7</td><td>0.3</td><td>7.3</td></tr></table><p>Read it in three parts.</p><ul><li><p><strong>The uncorrected interval is unusable</strong> beyond two dimensions.</p></li>
 <li><p><strong>Where \(n_\kappa = n\)</strong> (\(p + q \le 3\) under <code>"vrs"</code>,
 \(\le 4\) under <code>"crs"</code>) the test over-rejects, worst at the largest
-\(p + q\) in that range: 15 to 19% under <code>"vrs"</code> with
-\(p + q = 3\), and little better at \(n = 400\). A p-value near 0.05 is
+\(p + q\) in that range: about 15% under <code>"vrs"</code> with
+\(p + q = 3\) at \(n = 100\), and 11 to 14% at \(n = 400\). A
+p-value near 0.05 is
 not evidence there. The paper reports the same: 82% coverage of a 95%
 interval at \(p = 2, q = 1, n = 100\).</p></li>
-<li><p><strong>In more dimensions</strong> <code>"full"</code> kept its size in every design
-of this table, and is conservative at \(n = 400\). <code>"subset"</code> rejected 5
-to 14% of the time. Neither holds everywhere: see the harder design below.</p></li>
+<li><p><strong>In more dimensions</strong> <code>"full"</code> rejected 1.9 to 6.9% of the
+time at \(n = 100\), close to nominal, and is conservative at \(n = 400\),
+at most 3.7%. <code>"subset"</code> rejected 7 to 14% of the time. Neither holds
+everywhere: see the harder design below.</p></li>
 </ul><p><strong>The corrected variance.</strong> The next table compares
 <code>variance = "plain"</code> and <code>"corrected"</code> on the same samples, with the
 same bias estimates: the designs above at \(n = 100\), on fresh seeds.</p><table class="table table"><tr><td><code>rts</code></td><td>orientation</td><td>\(p, q\)</td><td>full, plain</td><td>full, corrected</td><td>subset, plain</td><td>subset, corrected</td></tr><tr><td>vrs</td><td>in</td><td>1, 1</td><td>8.6</td><td>8.2</td><td>8.6</td><td>8.2</td></tr><tr><td>vrs</td><td>in</td><td>2, 1</td><td>15.1</td><td>13.5</td><td>15.1</td><td>13.5</td></tr><tr><td>vrs</td><td>in</td><td>2, 2</td><td>6.3</td><td>3.2</td><td>10.7</td><td>6.7</td></tr><tr><td>vrs</td><td>in</td><td>3, 2</td><td>2.9</td><td>1.0</td><td>13.2</td><td>5.3</td></tr><tr><td>vrs</td><td>out</td><td>1, 1</td><td>9.3</td><td>9.1</td><td>9.3</td><td>9.1</td></tr><tr><td>vrs</td><td>out</td><td>2, 1</td><td>14.0</td><td>13.1</td><td>14.0</td><td>13.1</td></tr><tr><td>vrs</td><td>out</td><td>2, 2</td><td>4.5</td><td>2.9</td><td>13.5</td><td>9.1</td></tr><tr><td>vrs</td><td>out</td><td>3, 2</td><td>4.5</td><td>2.5</td><td>14.8</td><td>9.8</td></tr><tr><td>crs</td><td>in</td><td>1, 1</td><td>5.7</td><td>5.7</td><td>5.7</td><td>5.7</td></tr><tr><td>crs</td><td>in</td><td>2, 1</td><td>8.7</td><td>8.6</td><td>8.7</td><td>8.6</td></tr><tr><td>crs</td><td>in</td><td>2, 2</td><td>12.5</td><td>10.5</td><td>12.5</td><td>10.5</td></tr><tr><td>crs</td><td>in</td><td>3, 2</td><td>3.9</td><td>2.0</td><td>8.5</td><td>6.0</td></tr><tr><td>crs</td><td>out</td><td>1, 1</td><td>6.7</td><td>6.6</td><td>6.7</td><td>6.6</td></tr><tr><td>crs</td><td>out</td><td>2, 1</td><td>7.1</td><td>7.1</td><td>7.1</td><td>7.1</td></tr><tr><td>crs</td><td>out</td><td>2, 2</td><td>13.0</td><td>12.1</td><td>13.0</td><td>12.1</td></tr><tr><td>crs</td><td>out</td><td>3, 2</td><td>3.6</td><td>2.4</td><td>9.6</td><td>7.5</td></tr></table><ul><li><p><strong>It does not cure the worst cases.</strong> Where \(n_\kappa = n\) it
@@ -205,15 +208,21 @@ and 1.4 with <code>"full"</code>.</p>
 \(n = 500\), 20 splits; simulation error 0.008 to 0.015):</p><table class="table table"><tr><td>\(p, q\)</td><td>\(n\)</td><td>full, plain</td><td>full, corrected</td><td>subset, plain</td><td>subset, corrected</td></tr><tr><td>1, 1</td><td>100</td><td>0.828</td><td>0.836</td><td>0.828</td><td>0.836</td></tr><tr><td>1, 1</td><td>500</td><td>0.914</td><td>0.914</td><td>0.914</td><td>0.914</td></tr><tr><td>3, 1</td><td>100</td><td>0.723</td><td>0.788</td><td>0.692</td><td>0.750</td></tr><tr><td>3, 1</td><td>500</td><td>0.964</td><td>0.970</td><td>0.872</td><td>0.896</td></tr></table><p>So <code>"full"</code> is not always cautious in higher dimensions: with three
 inputs, one output and 100 DMUs it misses the true mean 28% of the time here.
 The correction helps, by up to 6.5 points, and is not enough.</p>
-<p>The plain columns of the second table differ from the first by simulation error alone, and
-that error is not small. The largest difference is at \(n = 400\), output
-oriented, \(p, q = 2, 1\) under <code>"vrs"</code>: 15.0% there and 9.6% on the
-fresh samples.</p>
-<p>With exponential inefficiency the pattern is the same as in the first table
-and mostly milder; output oriented, \(\phi\) then has such a heavy tail that
-even the true scores reject 8 to 11% of the time at \(n = 100\). The scripts and every number are in
-<code>tools/d3_size.R</code> and <code>tools/mean_variance_size.R</code>, with their
-<code>_results.csv</code> files, and <code>tools/mean_variance_sz_design.R</code>, in the package's development repository.</p>
+<p>The plain columns of the second table differ from the first by at most 2.4
+points, which is simulation error. An earlier version of the first table, with
+500 samples at \(n = 400\), read 15.0% at \(n = 400\), output oriented,
+\(p, q = 2, 1\) under <code>"vrs"</code>. Its own seeds give 15.0 again; the
+current table's give 11.4 and the second table's samples 9.6. At 15% the
+standard error with 500 samples is 1.6 points, so that cell was high by
+chance.</p>
+<p>With exponential inefficiency (in the earlier run only) the pattern is the
+same as in the first table and mostly milder; output oriented, \(\phi\) then
+has such a heavy tail that even the true scores reject 8 to 11% of the time at
+\(n = 100\). The scripts are <code>tools/d3_size.R</code>, with both runs of the
+first table in <code>d3_size_results.csv</code> and <code>d3_size_results_2.csv</code>,
+<code>tools/mean_variance_size.R</code> with its <code>_results.csv</code>, and
+<code>tools/mean_variance_sz_design.R</code>, in the package's development
+repository.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
