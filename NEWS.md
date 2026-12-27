@@ -66,6 +66,10 @@ then.
   the DMU's own levels. It reuses `dea_weak()`'s solver, which now accepts a
   reference set internally (#8, C6). `efficiency(fit, "score")` refuses such a
   fit, because the ratio is not an efficiency score.
+* `dea_rts_test()` prints a caution when the subsample size it chose is the
+  smallest or largest it could choose, and returns which as `m_end`. With two
+  outputs the test rejects a true null too often at the smallest; the help page
+  tabulates it. No result changes.
 * `dea_boot()` gains `method = "heterogeneous"`, the bootstrap of Simar and
   Wilson (2000), which lets the inefficiency distribution vary with the
   input-output mix. The default, `method = "homogeneous"`, is unchanged (#8,

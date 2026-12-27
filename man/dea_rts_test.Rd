@@ -85,6 +85,10 @@ the observed \eqn{n^\kappa(1-S_n)} and the \code{B} by 2 matrix of
 \item{m_grid, critical_path, volatility}{Subsampling with \code{m} chosen:
 the candidates, the \eqn{1-\alpha} quantile of \code{boot_tau} at each, and
 the volatility the choice minimised.}
+\item{m_end}{Whether the chosen \code{m} is the \code{"smallest"} or the
+\code{"largest"} size the rule could choose, or \code{"inside"}. \code{NA} when
+\code{m} was supplied and under the bootstrap. \code{print()} adds a caution at
+either end; see \strong{Size in more dimensions}.}
 
 \code{plot()} draws the null distribution of each statistic with the observed
 value and the critical value marked: the statistic itself under the
@@ -314,6 +318,20 @@ subsample, mean of ratios \tab 100 \tab 0.008 \tab 0.085 \tab 0.074 \cr
 With two outputs it over-rejects at \eqn{n = 100}, significantly in all four
 cells, and not at 200 or 400. The bootstrap's mean of ratios stays at 0.207,
 0.207 and 0.210 at \eqn{p = 3, q = 2}, so more data does not repair it.
+
+\strong{The size depends on the \eqn{m} the rule picks.} The same samples, split
+by whether it stopped at the smallest or the largest size it could choose; each
+range covers both statistics and \eqn{n = 100} and 200:
+\tabular{lccc}{
+                             \tab smallest \eqn{m} \tab in between \tab largest \eqn{m} \cr
+\eqn{p=2, q=1}               \tab 0.004--0.009 \tab 0.000--0.017 \tab 0.000--0.015 \cr
+\eqn{q=2}, \eqn{p=2} and \eqn{3} \tab 0.119--0.314 \tab 0.030--0.110 \tab 0.008--0.038
+}
+The rule stopped at the smallest size in 8 to 28\% of samples and at the largest
+in 11 to 41\%. \code{print()} therefore adds a caution when it stops at either
+end. With two or more outputs, a rejection at the smallest \eqn{m} is weak
+evidence, and so is a non-rejection at the largest. Refit with other values of
+\code{m} and see whether the verdict holds.
 
 So: \strong{subsampling is the only method with useful power whose size held at
 \eqn{n = 200} and above}, though it is conservative when \eqn{q = 1}. With two

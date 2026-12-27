@@ -335,6 +335,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
   h <- NA_real_
   kappa <- NA_real_
   m_used <- NA_integer_
+  m_end <- NA_character_
   grid <- NULL
   vol <- NULL
   crit_path <- NULL
@@ -484,6 +485,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
         )
       }
       m_used <- grid[elig[which.min(vol[elig])]]
+      m_end <- .rtst_m_end(m_used, grid[elig])
     } else {
       m_used <- as.integer(m)
     }
@@ -524,7 +526,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
     statistic = stat, p_value = p_global, reject = p_global < alpha,
     table = tab, boot = boot_stat, boot_ratio = boot_ratio,
     h0 = h0, alternative = "vrs", orientation = orientation,
-    method = method, kappa = kappa, m = m_used, m_grid = grid,
+    method = method, kappa = kappa, m = m_used, m_end = m_end, m_grid = grid,
     critical_path = crit_path, volatility = vol,
     boot_tau = boot_tau, tau = tau_obs,
     B = B, alpha = alpha, alpha_individual = alpha_ind,
@@ -539,6 +541,55 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
     n = n, p = p, q = q, dmu = dmu,
     total_time = proc.time()[["elapsed"]] - t0, call = call
   ), class = "dea_rts_test")
+}
+
+# Did the volatility rule stop at an end of the sizes it could choose from?
+# That matters because the test's size moves with m. Under a true cone, output
+# oriented, 1000 replications of horserace/inference_study.R per cell at n = 100
+# and 200, split by the m each sample chose, the two statistics reject at 5%:
+#
+#                       smallest m       in between       largest m
+#   p = 2, q = 1      0.004 - 0.009    0.000 - 0.017    0.000 - 0.015
+#   q = 2 (p = 2, 3)  0.119 - 0.314    0.030 - 0.110    0.008 - 0.038
+#
+# and 8-28% of samples stop at the smallest, 11-41% at the largest. So print()
+# says when it happened and which way it cuts. NA when `m` was supplied or the
+# rule had only one size to choose.
+.rtst_m_end <- function(m, eligible) {
+  if (length(eligible) < 2L) {
+    return(NA_character_)
+  }
+  if (m == min(eligible)) {
+    "smallest"
+  } else if (m == max(eligible)) {
+    "largest"
+  } else {
+    "inside"
+  }
+}
+
+.rtst_m_caution <- function(x) {
+  if (!isTRUE(x$m_end %in% c("smallest", "largest"))) {
+    return(invisible(NULL))
+  }
+  cat("\nCaution: m = ", x$m, " is the ", x$m_end, " size the rule could ",
+    "choose, and the\ntest's size depends on m. ",
+    if (x$q == 1L) {
+      "With one output it rejects a true null less\noften than alpha."
+    } else if (x$m_end == "smallest") {
+      paste0(
+        "At the smallest, with two or more outputs, it\nrejects a true null ",
+        "too often: be wary of a rejection."
+      )
+    } else {
+      paste0(
+        "At the largest it rejects a true null less\noften than alpha: ",
+        "not rejecting says little."
+      )
+    },
+    "\nTry other values of `m`; see ?dea_rts_test.\n",
+    sep = ""
+  )
 }
 
 # The common (0, 1] score: theta input-oriented, 1/phi output-oriented. See
@@ -614,6 +665,7 @@ print.dea_rts_test <- function(x, ...) {
     format(1 / (x$B + 1), digits = 3), "\n",
     sep = ""
   )
+  .rtst_m_caution(x)
   if (sub) {
     cat(paste0(
       "\nper-DMU tests: not available under subsampling ",
