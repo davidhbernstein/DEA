@@ -80,6 +80,29 @@ than nominal and its test rejects a true null less often. A rejection under
 
 \strong{Odd n.} The second half has one DMU more than the first.
 
+\strong{Variance correction.} The estimate of \eqn{\sigma^2} averages squared
+deviations from the plain mean, but the interval is centred on the
+bias-corrected one. Simar and Zelenyuk (2020) centre the deviations there too,
+which adds \eqn{B^2}; \code{variance = "corrected"} does this. On their
+design (\eqn{x \sim U(0, 1)^p}, Cobb--Douglas frontier with exponents 0.4,
+0.2, 0.1, one output, output inefficiency \eqn{1 + |N(0, 1)|}, true mean
+\eqn{1 + \sqrt{2/\pi}}, \code{rts = "vrs"}, output orientation, 20 splits),
+the coverage of nominal 95\% intervals was (Monte Carlo standard errors in
+brackets):
+\tabular{lrrrr}{
+ \tab \code{centre = "full"} \tab \tab \code{centre = "subset"} \tab \cr
+ \tab \code{"ksw"} \tab \code{"corrected"} \tab \code{"ksw"} \tab \code{"corrected"} \cr
+\eqn{p = 1}, \eqn{n = 100} \tab 0.828 (0.012) \tab 0.836 (0.012) \tab 0.828 \tab 0.836 \cr
+\eqn{p = 1}, \eqn{n = 500} \tab 0.914 (0.013) \tab 0.914 (0.013) \tab 0.914 \tab 0.914 \cr
+\eqn{p = 3}, \eqn{n = 100} \tab 0.723 (0.014) \tab 0.788 (0.013) \tab 0.692 \tab 0.750 \cr
+\eqn{p = 3}, \eqn{n = 500} \tab 0.964 (0.008) \tab 0.970 (0.008) \tab 0.872 \tab 0.896
+}
+with 1000 replications at \eqn{n = 100} and 500 at \eqn{n = 500}. With
+\eqn{p + q = 2} the two agree, since the bias is small against
+\eqn{\sigma}. With \eqn{p + q = 4} the correction widens the interval by a
+median 15\% at \eqn{n = 100} and 6\% at \eqn{n = 500}, and raises coverage by
+0.6 to 6.5 points. Both still fall short of 95\% at \eqn{n = 100}.
+
 \strong{Not covered.} \code{"nirs"} and \code{"ndrs"} have no theorem.
 \code{"fdh"} has one, but the paper's own coverage of a nominal 95\% interval
 is 47\% at \eqn{p = q = 1}, \eqn{n = 100}, and lower in more dimensions, so it
