@@ -471,13 +471,7 @@ dea_rts_test <- function(x, y, data = NULL, h0 = c("crs", "nirs", "ndrs"),
       }
       vol <- .sub_volatility(crit_path, window)
       el <- .sub_eligible(length(grid), window)
-      if (el$window < as.integer(window)) {
-        warning("The grid of ", length(grid), " candidates is too short for a ",
-          "window of ", window, "; the volatility rule used a window of ",
-          el$window, " instead.",
-          call. = FALSE
-        )
-      }
+      .sub_warn_window(length(grid), window, el$window)
       elig <- el$idx[is.finite(vol[el$idx])]
       if (!length(elig)) {
         stop("No candidate m produced a usable critical value. Raise ",
