@@ -170,28 +170,11 @@ dea <- function(x, y, data = NULL,
     .dea_report_mult_unsolved(mult$status, out$status, n, super)
   }
 
-  eff <- out$eff
-  eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
-  names(eff) <- d$dmu
-
-  sx <- out$sx
-  sy <- out$sy
-  if (!is.null(sx)) {
-    # The tolerance is applied in the SOLVER's units, before unscaling. Applied
-    # after, it made `efficient` depend on the units of the data: multiplying
-    # every column by 1000 turned 2 of 50 DMUs from efficient to not.
-    sx <- .dea_zero_slack(sx, XR, sc$sx)
-    sy <- .dea_zero_slack(sy, YR, sc$sy)
-    sx <- sweep(sx, 2L, sc$sx, "*") # back into the caller's units
-    sy <- sweep(sy, 2L, sc$sy, "*")
-    dimnames(sx) <- list(d$dmu, colnames(X))
-    dimnames(sy) <- list(d$dmu, colnames(Y))
-  }
-  L <- out$lambda
-  if (!is.null(L)) {
-    L <- .dea_clean_lambda(L, X, Y, XR, YR)
-    dimnames(L) <- list(d$dmu, d$ref)
-  }
+  tl <- .dea_radial_tail(out, X, Y, XR, YR, sc, d)
+  eff <- tl$eff
+  sx <- tl$sx
+  sy <- tl$sy
+  L <- tl$lambda
 
   structure(list(
     eff = eff, model = "radial", rts = rts, orientation = orientation,
@@ -294,6 +277,36 @@ dea <- function(x, y, data = NULL,
     K[, m] <- a
   }
   sort(ord[!dom])
+}
+
+# The tail that dea() and dea_nd() share, once: scores within TOL_EFF of 1
+# snapped to 1, slacks zeroed and unscaled, lambda cleaned, names attached.
+# Written out twice until 1.2.0, so a fix to one had to be remembered in the
+# other.
+.dea_radial_tail <- function(out, X, Y, XR, YR, sc, d) {
+  eff <- out$eff
+  eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
+  names(eff) <- d$dmu
+
+  sx <- out$sx
+  sy <- out$sy
+  if (!is.null(sx)) {
+    # The tolerance is applied in the SOLVER's units, before unscaling. Applied
+    # after, it made `efficient` depend on the units of the data: multiplying
+    # every column by 1000 turned 2 of 50 DMUs from efficient to not.
+    sx <- .dea_zero_slack(sx, XR, sc$sx)
+    sy <- .dea_zero_slack(sy, YR, sc$sy)
+    sx <- sweep(sx, 2L, sc$sx, "*") # back into the caller's units
+    sy <- sweep(sy, 2L, sc$sy, "*")
+    dimnames(sx) <- list(d$dmu, colnames(X))
+    dimnames(sy) <- list(d$dmu, colnames(Y))
+  }
+  L <- out$lambda
+  if (!is.null(L)) {
+    L <- .dea_clean_lambda(L, X, Y, XR, YR)
+    dimnames(L) <- list(d$dmu, d$ref)
+  }
+  list(eff = eff, sx = sx, sy = sy, lambda = L)
 }
 
 .dea_radial <- function(Xs, Ys, XRs, YRs, rts, orientation, super, slack,
