@@ -169,26 +169,12 @@ dea_nd <- function(x, y, data = NULL, nd_x = NULL, nd_y = NULL,
 
   .dea_report_unsolved(out$status, n, d$self, "dea_nd")
 
-  eff <- out$eff
-  eff[is.finite(eff) & abs(eff - 1) < .DEA_CONSTANTS$TOL_EFF] <- 1
-  names(eff) <- d$dmu
-
-  sx <- out$sx
-  sy <- out$sy
-  if (!is.null(sx)) {
-    # Zeroed in the solver's units, before unscaling, as in dea().
-    sx <- .dea_zero_slack(sx, XR, sc$sx)
-    sy <- .dea_zero_slack(sy, YR, sc$sy)
-    sx <- sweep(sx, 2L, sc$sx, "*")
-    sy <- sweep(sy, 2L, sc$sy, "*")
-    dimnames(sx) <- list(d$dmu, colnames(X))
-    dimnames(sy) <- list(d$dmu, colnames(Y))
-  }
-  L <- out$lambda
-  if (!is.null(L)) {
-    L <- .dea_clean_lambda(L, X, Y, XR, YR)
-    dimnames(L) <- list(d$dmu, d$ref)
-  }
+  # Snapped, zeroed in the solver's units and unscaled exactly as in dea().
+  tl <- .dea_radial_tail(out, X, Y, XR, YR, sc, d)
+  eff <- tl$eff
+  sx <- tl$sx
+  sy <- tl$sy
+  L <- tl$lambda
 
   structure(list(
     eff = eff, model = "radial", rts = rts, orientation = orientation,
