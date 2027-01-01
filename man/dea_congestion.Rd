@@ -81,16 +81,20 @@ The measure compares two frontiers estimated from the same finite sample, and
 the frontier with the equality row is estimated from far fewer feasible
 combinations. On \code{\link{dea_sim}} data, whose data-generating process has
 no congestion at all, the default call (every input congested, \code{"vrs"})
-reports \eqn{C < 1} for a sizeable share of DMUs. Five seeds at each size:
-\tabular{lrrrr}{
-inputs \tab \eqn{n} \tab mean \eqn{C} \tab share with \eqn{C < 1} \tab smallest \eqn{C} \cr
-1 \tab 50 \tab 0.990 \tab 9.2\% \tab 0.41 \cr
-1 \tab 200 \tab 0.998 \tab 3.5\% \tab 0.57 \cr
-1 \tab 800 \tab 0.999 \tab 2.4\% \tab 0.36 \cr
-2 \tab 50 \tab 0.979 \tab 26\% \tab 0.40 \cr
-2 \tab 200 \tab 0.985 \tab 20\% \tab 0.10 \cr
-2 \tab 800 \tab 0.996 \tab 7.0\% \tab 0.24
+reports \eqn{C < 1} for a sizeable share of DMUs. On 100 seeds at each size
+(standard errors of the shares 0.2 to 1.0 points):
+\tabular{lrrrrr}{
+inputs \tab \eqn{n} \tab mean \eqn{C} \tab share with \eqn{C < 1} \tab smallest \eqn{C}, typical sample \tab smallest \eqn{C}, any \cr
+1 \tab 50 \tab 0.994 \tab 7.1\% \tab 0.83 \tab 0.19 \cr
+1 \tab 200 \tab 0.998 \tab 3.1\% \tab 0.84 \tab 0.18 \cr
+1 \tab 800 \tab 0.999 \tab 1.7\% \tab 0.83 \tab 0.26 \cr
+2 \tab 50 \tab 0.973 \tab 23\% \tab 0.52 \tab 0.11 \cr
+2 \tab 200 \tab 0.988 \tab 14\% \tab 0.51 \tab 0.10 \cr
+2 \tab 800 \tab 0.995 \tab 8.3\% \tab 0.47 \tab 0.22
 }
+\dQuote{Typical sample} is the median over the seeds of each sample's smallest
+\eqn{C}; \dQuote{any} is the smallest in all 100. The script is
+\code{tools/merge_congestion_null.R} in the package's development repository.
 The mean goes to 1 as \eqn{n} grows, as it should, but slowly, and a few DMUs at
 the edge of the input range can show large spurious congestion at any sample
 size. A finding of congestion for a handful of DMUs is therefore weak evidence

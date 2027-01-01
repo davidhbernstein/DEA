@@ -84,9 +84,11 @@ output than any convex combination of the reference DMUs has no feasible score:
 its \code{eff}, \code{estar}, \code{learning} and \code{size} are \code{NA},
 with status 2, and a warning names it. This is common. On
 \code{\link{dea_sim}} data with two inputs and one output, 100 random pairs per
-seed and five seeds, 89\% of pairs at \eqn{n = 50} and 87\% at \eqn{n = 200}
-were infeasible under \code{"vrs"} or \code{"nirs"} in input orientation, and
-none under \code{"crs"} or \code{"ndrs"}. Output orientation does not have this
+seed and 100 seeds, 86\% of pairs at \eqn{n = 50} and 84\% at \eqn{n = 200}
+(standard errors 0.7 and 0.5 points) were infeasible under \code{"vrs"} or
+\code{"nirs"} in input orientation, and none under \code{"crs"} or
+\code{"ndrs"}. The script is \code{tools/merge_congestion_null.R} in the
+package's development repository. Output orientation does not have this
 problem for merged units, whose inputs are sums. Which technology fits a merger
 question is a modelling choice, and \code{dea_merge()} does not make it.
 
