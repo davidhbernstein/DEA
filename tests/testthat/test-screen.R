@@ -56,6 +56,38 @@ test_that(".dea_screen() keeps exactly the undominated rows", {
   expect_identical(.dea_screen(X[1, , drop = FALSE], Y[1, , drop = FALSE]), 1L)
 })
 
+test_that(".dea_screen() drops rows whose dominators are dominated too", {
+  # Chains: each row is dominated by the one before it, and only the head of
+  # each chain survives. Comparing with kept rows alone has to drop them all.
+  brute <- function(X, Y) {
+    n <- nrow(X)
+    which(!vapply(seq_len(n), function(j) {
+      any(vapply(seq_len(n), function(k) {
+        all(X[k, ] <= X[j, ]) && all(Y[k, ] >= Y[j, ]) &&
+          (any(X[k, ] < X[j, ]) || any(Y[k, ] > Y[j, ]))
+      }, logical(1)))
+    }, logical(1)))
+  }
+  X <- cbind(c(1, 2, 3, 4, 2, 3), c(1, 2, 3, 4, 1, 1))
+  Y <- cbind(c(4, 3, 2, 1, 5, 4))
+  expect_identical(.dea_screen(X, Y), brute(X, Y))
+  set.seed(11)
+  for (k in 1:40) {
+    n <- sample(c(10, 40, 90), 1)
+    p <- sample(1:3, 1)
+    q <- sample(1:2, 1)
+    X <- matrix(sample(1:3, n * p, TRUE), n, p)
+    Y <- matrix(sample(1:3, n * q, TRUE), n, q)
+    if (k %% 2 == 0) {
+      X <- matrix(runif(n * p), n, p)
+      Y <- matrix(runif(n * q), n, q)
+      X[2:4, ] <- X[1, ]
+      Y[2:4, ] <- Y[1, ]
+    }
+    expect_identical(.dea_screen(X, Y), brute(X, Y), label = paste("case", k))
+  }
+})
+
 test_that("dea() gives the same answer with and without the screen", {
   for (pq in list(c(2, 1), c(5, 3))) {
     for (s in 1) {

@@ -266,19 +266,32 @@ dea <- function(x, y, data = NULL,
 # 5e-8. test-screen.R pins those.
 #
 # Sorted by row sum first (a dominator's sum is strictly larger), so each row
-# is compared only with the rows before it: n^2 / 2 comparisons, about 0.3 s
-# at n = 2000 against the 10 to 40 s the programs take.
+# is compared only with the rows before it that were kept.
 .dea_screen <- function(X, Y) {
   n <- nrow(X)
   A <- cbind(-X, Y) # dominance is "at least as large" in all of A
+  d <- ncol(A)
   ord <- order(-rowSums(A))
-  As <- A[ord, , drop = FALSE]
+  At <- t(A[ord, , drop = FALSE])
+  # Compared only with the rows kept so far. Dominance is transitive, so a row
+  # dominated by an earlier row is also dominated by an earlier row that is not
+  # itself dominated: the rows dropped are exactly those a comparison with
+  # every earlier row drops, and the keepers are usually few.
+  K <- matrix(0, d, n)
+  m <- 0L
   dom <- logical(n)
-  for (i in seq_len(n)[-1L]) {
-    a <- As[i, ]
-    B <- As[seq_len(i - 1L), , drop = FALSE]
-    ge <- rowSums(B >= rep(a, each = nrow(B))) == ncol(A)
-    if (any(ge & rowSums(B > rep(a, each = nrow(B))) > 0L)) dom[i] <- TRUE
+  for (i in seq_len(n)) {
+    a <- At[, i]
+    if (m > 0L) {
+      Km <- K[, seq_len(m), drop = FALSE]
+      ge <- colSums(Km >= a) == d
+      if (any(ge) && any(colSums(Km[, ge, drop = FALSE] > a) > 0L)) {
+        dom[i] <- TRUE
+        next
+      }
+    }
+    m <- m + 1L
+    K[, m] <- a
   }
   sort(ord[!dom])
 }
