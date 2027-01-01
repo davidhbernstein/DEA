@@ -105,40 +105,40 @@ exponential inefficiencies a quarter of the replications failed; on the
 truncated normal design of the examples, none did. Restarting the optimiser
 does not help: it stops eventually, at intercepts from about -80 to -400.
 
-\strong{On a design whose \eqn{\beta} is known}, 200 replications at
-\eqn{n = 150}, against a nominal 95\% interval:
+\strong{On a design whose \eqn{\beta} is known}, 1000 samples at
+\eqn{n = 150} (\code{L1 = 100}, \code{L2 = 1000}), against a nominal 95\%
+interval. The simulation error of a coverage is 0.6 to 1.5 points:
 
 \tabular{lrrr}{
                         \tab Algorithm #1 \tab Algorithm #2 \tab OLS on \eqn{\hat\delta} \cr
-  intercept, bias       \tab  -0.070 \tab  -0.039 \tab  +0.052 \cr
-  intercept, coverage   \tab   0.650 \tab   0.785 \tab   0.440 \cr
-  slope 1, bias         \tab  -0.015 \tab  +0.005 \tab  -0.160 \cr
-  slope 1, coverage     \tab   0.900 \tab   0.905 \tab   0.065 \cr
-  slope 2, bias         \tab  +0.009 \tab  -0.001 \tab  +0.083 \cr
-  slope 2, coverage     \tab   0.885 \tab   0.920 \tab   0.000
+  intercept, bias       \tab  -0.065 \tab  -0.031 \tab  +0.056 \cr
+  intercept, coverage   \tab   0.687 \tab   0.852 \tab   0.387 \cr
+  slope 1, bias         \tab  -0.021 \tab  -0.004 \tab  -0.166 \cr
+  slope 1, coverage     \tab   0.922 \tab   0.941 \tab   0.036 \cr
+  slope 2, bias         \tab  +0.011 \tab  +0.002 \tab  +0.084 \cr
+  slope 2, coverage     \tab   0.901 \tab   0.930 \tab   0.000
 }
 
 Read the slope rows first. \strong{The naive route's intervals essentially
-never contain the truth} --- 0.065 and 0.000 against a nominal 0.95 --- and its
-slope bias is ten times Algorithm #2's. Two things are wrong with it at once
+never contain the truth} --- 0.036 and 0.000 against a nominal 0.95 --- and its
+slope biases, -0.166 and +0.084, dwarf Algorithm #2's. Two things are wrong
+with it at once
 and the table cannot separate them: the likelihood is misspecified, because the
 data generating process is truncated, and the standard errors describe a
 sampling distribution the scores do not have.
 
-\strong{One cell goes the other way, and it is worth saying so.} On the
-\emph{intercept point estimate} OLS is no worse: its bias is +0.052 against
-Algorithm #2's -0.039, in the opposite direction and of much the same size, and
-paired across the 200 datasets the difference in absolute error does not
-resolve. The case against the naive route rests on the slopes and on the
-intervals, not on every number in the table.
+\strong{The intercept is the closest call.} Its bias is +0.056 under OLS and
+-0.031 under Algorithm #2, in opposite directions. Paired across the 1000
+samples, OLS's absolute error on the intercept is larger by 0.014 (standard
+error 0.0015). An earlier run with 200 samples could not separate the two.
 
 Between the two algorithms: \strong{#2 is nearer the truth for every
-coefficient}, and comparing them on the same 200 datasets rather than as two
-samples, decisively so (paired \eqn{|t|} of 13.4, 3.8 and 4.4). On interval
-\emph{coverage} it beats #1 on the intercept, +0.135 with a paired standard
-error of 0.027; for the slopes both sit near 0.90 and the difference is not
-resolvable at this many replications. \strong{Neither reaches nominal coverage
-on the intercept}, which is where the frontier bias concentrates.
+coefficient}, and comparing them on the same 1000 samples rather than as two
+sets, decisively so (paired \eqn{|t|} of 32.0, 8.1 and 9.6). \strong{It also
+covers better for every coefficient}: by 0.165 on the intercept (paired
+standard error 0.013), and by 0.019 (0.007) and 0.029 (0.009) on the two
+slopes. \strong{Neither reaches nominal coverage on the intercept}, which is
+where the frontier bias concentrates: 0.852 for #2 and 0.687 for #1.
 
 \strong{Which interval.} Write \eqn{\hat\beta} for the estimate and
 \eqn{q_{lo}, q_{hi}} for the quantiles of its bootstrap replications.
@@ -148,22 +148,22 @@ on the intercept}, which is where the frontier bias concentrates.
 23 of Simar and Wilson (2007). The paper calls its own interval a percentile
 interval, so check the formula rather than the name when comparing software.
 The two have the same width. Their coverage on the design above, from the same
-draws on 500 samples at each \eqn{n} (\code{L2 = 1000}, nominal 95\%):
+draws on 1000 samples at each \eqn{n} (\code{L2 = 1000}, nominal 95\%):
 
 \tabular{lrrrr}{
                           \tab percentile, 150 \tab basic, 150 \tab percentile, 60 \tab basic, 60 \cr
-  Algorithm #1, intercept \tab 0.658 \tab 0.758 \tab 0.764 \tab 0.884 \cr
-  Algorithm #1, slope 1   \tab 0.900 \tab 0.896 \tab 0.906 \tab 0.890 \cr
-  Algorithm #1, slope 2   \tab 0.876 \tab 0.868 \tab 0.880 \tab 0.852 \cr
-  Algorithm #2, intercept \tab 0.824 \tab 0.850 \tab 0.802 \tab 0.876 \cr
-  Algorithm #2, slope 1   \tab 0.926 \tab 0.926 \tab 0.912 \tab 0.914 \cr
-  Algorithm #2, slope 2   \tab 0.932 \tab 0.916 \tab 0.890 \tab 0.892
+  Algorithm #1, intercept \tab 0.687 \tab 0.758 \tab 0.748 \tab 0.894 \cr
+  Algorithm #1, slope 1   \tab 0.922 \tab 0.920 \tab 0.908 \tab 0.894 \cr
+  Algorithm #1, slope 2   \tab 0.901 \tab 0.892 \tab 0.872 \tab 0.850 \cr
+  Algorithm #2, intercept \tab 0.852 \tab 0.884 \tab 0.786 \tab 0.878 \cr
+  Algorithm #2, slope 1   \tab 0.941 \tab 0.938 \tab 0.909 \tab 0.910 \cr
+  Algorithm #2, slope 2   \tab 0.930 \tab 0.930 \tab 0.906 \tab 0.897
 }
 
-\code{"basic"} covers the intercept better here, by 0.03 to 0.12, though still
+\code{"basic"} covers the intercept better here, by 0.03 to 0.15, though still
 short of nominal. On the slopes, which are usually the question, it is level or
-slightly worse: the largest differences are -0.028 (paired standard error
-0.007) and -0.016 (0.006).
+slightly worse: the largest differences are -0.022 (paired standard error
+0.005) and -0.014 (0.005).
 
 The intercept result depends on the design. On one near Simar and Wilson's own,
 with one covariate \eqn{z}, \eqn{\beta = (0.5, 0.5)} and \eqn{\sigma = 1}, the
@@ -177,11 +177,10 @@ percentile interval covers better under Algorithm #2 (1000 samples at
 }
 
 \code{"percentile"} therefore stays the default. The scripts are
-\code{tools/reg_interval_coverage.R} and \code{tools/reg_interval_coverage_2.R}
-in the package's development repository.
-
-The script that measures the first table is \code{horserace/twostage_experiment.R} in the
-package's development repository; a smaller version of it is a test.
+\code{tools/reg_interval_coverage.R}, which gives both tables on the first
+design with \code{seed0 = 90000000}, and \code{tools/reg_interval_coverage_2.R},
+in the package's development repository. A smaller version of the first
+table's experiment is a test.
 
 \strong{What is not bootstrapped.} The covariates. \code{z} is fixed, exactly
 as in the paper; the resampling is of the error term and, under Algorithm #2,
