@@ -223,14 +223,12 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
     if (progress) cat("\r", strrep(" ", 30), "\r", sep = "")
     vol <- .sub_volatility(path, window)
     el <- .sub_eligible(length(grid), window)
-    if (el$window < as.integer(window)) {
-      warning("The grid of ", length(grid), " candidates is too short for a ",
-        "window of ", window, "; the volatility rule used a window of ",
-        el$window, " instead. A narrower window is a weaker rule -- pass ",
-        "a longer `m_grid`, or `m` directly.",
-        call. = FALSE
+    .sub_warn_window(length(grid), window, el$window,
+      advice = paste0(
+        " A narrower window is a weaker rule -- pass ",
+        "a longer `m_grid`, or `m` directly."
       )
-    }
+    )
     # A candidate whose own endpoints could not be computed at all cannot be
     # chosen, and neither can one whose window straddles such a gap.
     eligible <- el$idx[is.finite(vol[el$idx])]
@@ -365,6 +363,20 @@ dea_subsample <- function(object, m = NULL, B = 2000, alpha = 0.05,
     }
   }
   list(idx = seq_len(k), window = 0L)
+}
+
+# The warning for a grid too short for the asked window, shared by
+# dea_subsample() and dea_rts_test(). `used` is .sub_eligible()'s window;
+# `advice` is any sentence the caller adds after the first.
+.sub_warn_window <- function(k, window, used, advice = "") {
+  if (used < as.integer(window)) {
+    warning("The grid of ", k, " candidates is too short for a ",
+      "window of ", window, "; the volatility rule used a window of ",
+      used, " instead.", advice,
+      call. = FALSE
+    )
+  }
+  invisible(NULL)
 }
 
 print.dea_subsample <- function(x, ...) {
