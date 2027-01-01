@@ -165,27 +165,33 @@ returns.
 \section{How well it works, measured}{
 \code{dea_sim(returns = 1)} draws a cone, so H0 is exactly true and the size of
 the test can be measured rather than assumed. Rejection rate at a nominal 5\%,
-output oriented, \code{B = 400}, 200 replications (100 at \eqn{n = 150}):
+output oriented, \code{B = 400}, \eqn{p = 2}, \eqn{q = 1}, 500 samples per
+column, the bootstrap and \code{rDEA} on the same samples (simulation error
+under 1 point for the rates up to 4\% and 1.6 to 1.9 points for the rest).
+The \code{npsf} row is from an earlier run, 200 samples (100 at \eqn{n = 150}).
+The script is \code{tools/rts_size_power.R} in the package's development
+repository:
 \tabular{lrrrr}{
                    \tab n=60, r=1 \tab n=150, r=1 \tab n=60, r=0.8 \tab n=60, r=0.6 \cr
-ratio of means     \tab 0.025 \tab 0.000 \tab 0.020 \tab 0.155 \cr
-mean of ratios     \tab 0.050 \tab 0.010 \tab 0.185 \tab 0.780 \cr
-\code{rDEA}        \tab 0.025 \tab 0.000 \tab 0.035 \tab 0.175 \cr
+ratio of means     \tab 0.006 \tab 0.002 \tab 0.024 \tab 0.160 \cr
+mean of ratios     \tab 0.032 \tab 0.018 \tab 0.220 \tab 0.790 \cr
+\code{rDEA}        \tab 0.006 \tab 0.006 \tab 0.036 \tab 0.166 \cr
 \code{npsf}        \tab 0.315 \tab 0.240 \tab 0.680 \tab 0.990
 }
 Three things to take from it.
 
 \strong{On this design \code{mean_of_ratios} is the more powerful statistic},
-0.780 against 0.155 at \eqn{r = 0.6} with a paired \eqn{t} of \eqn{-18.2}, at a
-size no worse. \strong{But in more dimensions its bootstrap version rejects a true
+0.790 against 0.160 at \eqn{r = 0.6} with a paired \eqn{t} of 29.1, at a size
+that is higher but still below 5\%. \strong{But in more dimensions its bootstrap version rejects a true
 null far too often} --- see \strong{Size in more dimensions} below --- so read
 this as a statement about \eqn{p = 2}, \eqn{q = 1}, not as a general
 recommendation.
 
 \strong{The size is conservative, not nominal, and the power is low.} At
-\eqn{r = 0.8} the ratio of means rejects 2.0\% of the time, below its own size; at
-\eqn{r = 0.6} --- an elasticity of scale of 0.6, which is not subtle --- 15.5\%.
-\code{rDEA::rts.test} sits at 3.5\% and 17.5\% on the same datasets, so this is
+\eqn{n = 60} the ratio of means rejects a true null 0.6\% of the time. At
+\eqn{r = 0.8} it rejects 2.4\%, only slightly above its size; at \eqn{r = 0.6}
+--- an elasticity of scale of 0.6, which is not subtle --- 16.0\%.
+\code{rDEA::rts.test} sits at 3.6\% and 16.6\% on the same samples, so this is
 the 2002 procedure and not this implementation of it. Do not read a failure to
 reject as evidence for constant returns at these sample sizes.
 
@@ -225,7 +231,9 @@ There are \strong{no per-DMU tests} under subsampling. A given DMU appears in on
 whichever draws happened to include the DMU.
 
 \strong{What it buys, measured.} Same design as above, both methods on the same
-datasets in every replication, 200 replications, \code{B = 400}:
+datasets in every replication, 200 replications, \code{B = 400}. These are
+other samples than the first table's, so its bootstrap rows differ from that
+table's by simulation error, up to 3.5 points here:
 \tabular{lrrrrrr}{
                    \tab n=60, r=1 \tab r=0.8 \tab r=0.6 \tab n=200, r=1 \tab r=0.8 \tab r=0.6 \cr
 bootstrap, ratio of means \tab 0.020 \tab 0.020 \tab 0.155 \tab 0.005 \tab 0.440 \tab 0.990 \cr
@@ -301,7 +309,10 @@ Monte Carlo standard errors are 0.030 at most. This is the 2002 procedure and
 not this implementation of it: \code{rDEA::rts.test} rejects 25.0\% of the time
 on the same 200 datasets at \eqn{p = 3, q = 2} (\code{pvalue48}), a paired
 difference of \eqn{-0.005} (se 0.015), and the two packages agree on the
-observed statistic to 6e-8.
+observed statistic to 6e-8. On 300 fresh samples the bootstrap at
+\eqn{p = 2, q = 2} rejects 0.013 with the ratio of means and 0.113 with the
+mean of ratios (standard errors 0.007 and 0.018), so the over-rejection there
+is, if anything, larger than the table shows.
 
 \strong{Subsampling needs a moderate sample for this.} A second study on fresh
 samples from the same designs, \code{B = 400}, nominal 5\%, 1000 replications at
